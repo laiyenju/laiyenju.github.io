@@ -33,8 +33,6 @@ function lightFor(ms) {
     bg: bgFor(alt),
   };
 }
-// page and text colours for this sky, and the home page's sky behind the building (sky.js)
-function applyTheme(L) { siteSky.paintHome(L.bg); if (siteSky.paintSky && L.az != null) siteSky.paintSky(L); }
 
 /* ================= scenes ================= */
 const C = {
@@ -1546,6 +1544,7 @@ let LIGHT = lightFor(Date.now());
    (short ones keep their true length, tall ones are drawn in), and it fades with the distance from the building's
    foot, to `far` of its strength at `reach` (bare scenes, whose shadow lies on the page). */
 const SHADOW = { reach: 6, far: .3 };
+const GROUND_MARGIN = .6; // the ground kept around a building, in ground units (day.js PLATE)
 const worlds = new Map();
 const ANG = 16; // turntable steps (22.5° each)
 function getWorld(scene, opts, rot = 0, keep = true) {
@@ -1575,6 +1574,7 @@ function getWorld(scene, opts, rot = 0, keep = true) {
   const em = [], emc = [], emk = [];
   const api = {
     emissive(fn, kind = 'all') {
+      if (pure) { fn(); return; } // printed in daylight (day.js PRINT): no window is lit
       const before = e.pix.slice();
       fn();
       for (let i = 0; i < e.pix.length; i++) if (e.pix[i] !== before[i]) { em.push(i); emc.push(e.pix[i]); emk.push(kind); }
@@ -1633,6 +1633,14 @@ function getWorld(scene, opts, rot = 0, keep = true) {
       }
     }
   }
+  // the horizon: the row of the picture where the ground ends and the sky begins (day.js placeSky), just behind the
+  // building's own ground: the back corner of its platform (day.js PLATE.margin), or of the ground it is drawn on. It
+  // comes from the building, not from its shadow, so it stays where it is as the sun moves; the shadow is cut there.
+  let horizon = 0;
+  if (foot) {
+    const m = GROUND_MARGIN, [fx0, fy0, fx1, fy1] = foot;
+    horizon = Math.floor(Math.min(...[[fx0 - m, fy0 - m], [fx1 + m, fy0 - m], [fx0 - m, fy1 + m], [fx1 + m, fy1 + m]].map(([x, y]) => e.project(x, y, 0).sy))) - 2;
+  } else if (!pure) { const k = e.ground.indexOf(1); horizon = k < 0 ? 0 : Math.floor(k / e.W) - 1; }
   // crop around the building itself (not its shadow), centred on it, so it stays in the middle at any hour
   let x0 = e.W, y0 = e.H, x1 = 0, y1 = 0;
   for (let iy = 0; iy < e.H; iy++) for (let ix = 0; ix < e.W; ix++) {
@@ -1657,7 +1665,7 @@ function getWorld(scene, opts, rot = 0, keep = true) {
   }
   const pad = [y0 - sy0, sx1 - x1, sy1 - y1, x0 - sx0];
   const view = document.createElement('canvas'); view.width = sx1 - sx0 + 1; view.height = sy1 - sy0 + 1;
-  const w = { key, scene, sc, e, canvas, view, crop: [sx0, sy0, view.width, view.height], pad, opts, em: Int32Array.from(lit), flood: Int32Array.from(flood), rim: Int32Array.from(rim), movers, MARK, bare, pure, foot, fade };
+  const w = { key, scene, sc, e, canvas, view, crop: [sx0, sy0, view.width, view.height], pad, opts, em: Int32Array.from(lit), flood: Int32Array.from(flood), rim: Int32Array.from(rim), movers, MARK, bare, pure, foot, fade, horizon };
   if (!keep) return w;
   worlds.set(key, w);
   while (worlds.size > 6) worlds.delete(worlds.keys().next().value);
@@ -1698,7 +1706,7 @@ function drawWorld(w, t) {
     for (let i = 0; i < pix.length; i++) {
       if (!e.ground[i] || e.zb[i] !== e.groundZ[i]) continue;
       const p = pix[i];
-      if (p === w.MARK) { pix[i] = 0; continue; }
+      if (p === w.MARK || i < w.horizon * e.W) { pix[i] = 0; continue; }
       const a = Math.round(cl((255 - (p & 255)) / 255 * .62, 0, .5) * (w.fade ? w.fade[i] : 255));
       pix[i] = ((a << 24) | (62 << 16) | (30 << 8) | 34) >>> 0;
     }

@@ -2,6 +2,11 @@
 # Fields (all text in English): slug (in the link, a-z and -), year, title, sub (one line),
 # role, problem, did (what Yen did), result, url (only public pages; leave empty for private repos),
 # url_label (link text; default "open the portfolio").
+# Optional, for the margin beside the text (README 2.4): marginalia, a list of label, value and highlight (true: large, in
+#   the accent; one per work). Notes 1, 2 and 3 stand beside the problem, what Yen did and the result. Only facts the
+#   text above also says, or that Yen can show. Leave it out and the page is one column.
+# Optional, a drawing of the product's screen: panel (title, head, count, rows of kind and found, action, button, foot,
+#   caption). It is example data; the caption must say so.
 - slug: readwise-to-remarkable
   year: "2026"
   title: Readwise → reMarkable
@@ -10,6 +15,14 @@
   problem: Saved articles stayed in Readwise Reader. Reading them on the reMarkable 2 meant exporting files by hand every day.
   did: Yen built a nightly job on GitHub Actions. At 00:30 Taipei time it collects the tagged articles, turns them into EPUB or PDF with images, adds paragraph-by-paragraph translations, and makes a Daily Digest with its own cover. The files go to Google Drive, and the reMarkable syncs them.
   result: A new issue is on the reMarkable every morning. No computer needs to stay on.
+  marginalia:
+    - label: Impact
+      value: A new issue every morning
+      highlight: true
+    - label: Key trade-off
+      value: Runs on GitHub Actions at 00:30, so no computer needs to stay on.
+    - label: Stack
+      value: Readwise Reader · GitHub Actions · EPUB and PDF · Google Drive · reMarkable 2
 - slug: design-lint
   year: "2026"
   title: Design Lint
@@ -18,6 +31,28 @@
   problem: In-house designers and agencies drift from the design system, and checking a file by hand takes a long time.
   did: Yen designed and built a Figma plugin that checks components, color tokens, text styles, corner radius and text contrast (WCAG AA or AAA) against the approved library. Each finding jumps to its layer, and agencies need only view access to the library.
   result: In progress. The rules and automated tests are done; testing inside Figma is next.
+  marginalia:
+    - label: Status
+      value: Rules done, testing in Figma next
+      highlight: true
+    - label: Key decision
+      value: Agencies need only view access to the library.
+    - label: Checks
+      value: Components · color tokens · text styles · corner radius · contrast (WCAG AA or AAA)
+  panel:
+    title: Figma, Design Lint
+    head: "Card / Product card"
+    count: 5 findings
+    action: Go to layer
+    rows:
+      - { kind: Component, found: Button is not from the library }
+      - { kind: Color, found: "#FF5500 is not a color token" }
+      - { kind: Text style, found: 13 px text has no style }
+      - { kind: Corner radius, found: 7 px is not in the scale }
+      - { kind: Contrast, found: "3.2 : 1, AA needs 4.5 : 1" }
+    button: Run scan
+    foot: Checked against the approved library
+    caption: A drawing of the plugin, with example data. Not a screenshot.
 - slug: fubon-design-system
   year: "2024–25"
   title: Fubon Digital Experience
@@ -26,6 +61,14 @@
   problem: Six subsidiaries in one financial group each built their own interfaces, so customers met a different experience at every company.
   did: Yen ran the program that set up one design system for all six subsidiaries, and the way designers and engineers work with it.
   result: One customer experience across the subsidiaries, and about 20% faster development.
+  marginalia:
+    - label: Impact
+      value: About 20% faster development
+      highlight: true
+    - label: Scope
+      value: Six subsidiaries, one design system.
+    - label: Who works with it
+      value: Designers and engineers.
   url: https://github.com/laiyenju/portfolio
 - slug: vibe-check
   year: "2025"
@@ -35,6 +78,14 @@
   problem: Teams were starting to build interfaces with AI tools, but nobody had compared how well the tools follow a design.
   did: Yen compared Gemini 3 Pro, Claude Sonnet 4.5 and Figma Make on the same design briefs, across seven dimensions, with a focus on Builder Mode workflows.
   result: A comparison the team can use to choose a tool for each kind of work.
+  marginalia:
+    - label: Scope
+      value: Three tools, seven dimensions
+      highlight: true
+    - label: Method
+      value: The same design briefs for every tool, with a focus on Builder Mode.
+    - label: Tools
+      value: Gemini 3 Pro · Claude Sonnet 4.5 · Figma Make
   url: https://www.figma.com/deck/vrzBeWCaFCrrbcEfoR7bUF
   url_label: open the presentation
 - slug: genie-ai
@@ -45,4 +96,12 @@
   problem: Marketers spent hours pulling first-party and ad data together by hand before they could decide anything.
   did: "Yen led the product: a GA4 module that brings the data into one place, and AI that automates the manual analysis."
   result: The platform turns the combined data into insights that marketing teams act on.
+  marginalia:
+    - label: Impact
+      value: Manual analysis, automated
+      highlight: true
+    - label: Product
+      value: A GA4 module that brings the data into one place.
+    - label: Data
+      value: First-party data · ad data · GA4
   url: https://github.com/laiyenju/portfolio

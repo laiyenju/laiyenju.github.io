@@ -9,8 +9,11 @@ const CITY = siteSky.CITY; // where Yen is: assets/js/sky.js
 // a note's slug is its file name without .html: /published/2026-10-29-markdown-styles.html → #note-2026-10-29-markdown-styles
 const NOTES = (SITE.notes || []).map(n => ({ ...n, slug: decodeURIComponent(n.url.split('/').pop()).replace(/\.html?$/, '') }));
 const WORKS = (SITE.works || []).map(w => ({ slug: w.slug, year: String(w.year || ''), title: w.title, sub: w.sub || '', role: w.role || '',
-  problem: w.problem || '', did: w.did || '', result: w.result || '', url: w.url || '', urlLabel: w.url_label || '' }));
+  problem: w.problem || '', did: w.did || '', result: w.result || '', url: w.url || '', urlLabel: w.url_label || '', notes: w.marginalia || [], panel: w.panel || null }));
 const BIO = 'Yen decides what gets built, then builds some of it. Writes about how those decisions get made.';
+
+// each sentence stays whole on its own line where there is room for it (day.css .note span)
+const BIO_HTML = BIO.split(/(?<=\.) /).map(t => `<span>${t}</span>`).join(' ');
 
 const pad = n => String(n).padStart(2, '0');
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -31,7 +34,7 @@ const REAL_MD = pad(REAL.m) + '-' + pad(REAL.d);
    Required: date, scene, name, zh (Chinese name; no_zh: true leaves it out), place, did.
    Optional: with, extra, map, country (default "Japan"). */
 const MEMORIES = (SITE.days || []).map(d => ({ date: String(d.date), scene: d.scene, name: d.name, zh: d.zh, noZh: !!d.no_zh,
-  place: d.place, did: d.did, with: d.with, extra: d.extra, map: d.map, country: d.country }));
+  place: d.place, did: d.did, with: d.with, extra: d.extra, map: d.map, country: d.country, coords: d.coords }));
 // a day can have more than one building: the first keeps the date as its id, the next ones get date-2, date-3 …
 { const seen = {}; for (const m of MEMORIES) { seen[m.date] = (seen[m.date] || 0) + 1; m.id = seen[m.date] > 1 ? `${m.date}-${seen[m.date]}` : m.date; } }
 const byDate = (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id);
@@ -44,11 +47,13 @@ function checkMemory(m) {
   if (missing.length) console.warn(`Memory "${m.name || m.date}" is missing: ${missing.join(', ')}`);
   return !missing.length;
 }
-/* Each fact is said once, in one place: when (the accent line above the title, or the date card in the timeline),
+/* Each fact is said once, in one place: when (the accent line above the title, or the top line in the timeline),
    what (the title), where (the line under it, a Google Maps link) and what happened (the sentence). */
 function placeFor(m) {
   return `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.map || m.name + ', ' + m.place)}" target="_blank" rel="noopener">${escHtml(m.place)} ↗</a>`;
 }
+// a place's name for labels, and as a title: the Chinese name smaller beside it, or whole on its own line
+const namesOf = m => m.zh && !m.noZh ? { name: `${m.name}, ${m.zh}`, title: `${escHtml(m.name)} <span class="zh" lang="zh-Hant">${escHtml(m.zh)}</span>` } : { name: m.name, title: escHtml(m.name) };
 // "Seven years ago · January 22, 2019": the one place a past building says when
 function whenTag(date, nowY) { const d = parseDay(date); return `${ago(nowY - d.y)} · ${LONG_MON[d.m - 1]} ${d.d}, ${d.y}`; }
 // "Yen {did}[ with {with}].[ {extra}]" (HTML)
@@ -62,7 +67,7 @@ const LITTLE = (SITE.little || []).map(l => { const [y, m, d] = String(l.date).s
 
 /* ================= day ================= */
 const state = { ang: 0, day: REAL_DAY, minute: REAL.h * 60 + REAL.min, followNow: true, items: [], index: 0 };
-// the rewind (drag the time in the date card): min is the minute shown when it is not now (null = now). state.minute stays the real time.
+// the rewind (drag the building, or the time in the top line): min is the minute shown when it is not now (null = now). state.minute stays the real time.
 const AT = { min: null, mark: null, drag: null, marks: null, anim: 0, raf: 0, want: 0, idle: 0, bake: 0, swingT: 0, wm: null, wheelT: 0, keyT: 0, teaseT: 0, user: false, teasing: false };
 // rewound earlier in this tab (here, or before going to a note: sky.js shownMs): the sky starts at that minute
 { const m = Math.floor((siteSky.shownMs() - (state.day - CITY.tz * 3600e3)) / 60e3); if (m >= 0 && m < state.minute) { AT.min = m; LIGHT = lightFor(minuteMs()); } }
@@ -76,60 +81,38 @@ function buildItems() {
   const items = MEMORIES.filter(m => m.date.slice(5) === md && +m.date.slice(0, 4) < dd.y && checkMemory(m))
     .sort(byDate).map(m => {
       const year = +m.date.slice(0, 4);
-      return { date: m.date, id: m.id, scene: m.scene, opts: {}, label: String(year), pastView: true, tag: whenTag(m.date, dd.y), name: m.zh && !m.noZh ? `${m.name}\u00a0· ${m.zh}` : m.name, meta: placeFor(m), html: sentenceFor(m) };
+      return { date: m.date, id: m.id, scene: m.scene, opts: {}, label: String(year), pastView: true, tag: whenTag(m.date, dd.y), ...namesOf(m), meta: placeFor(m), html: sentenceFor(m) };
     });
   // a place in days.yml dated today is today's building, in place of home or the office
   if (here) items.push({ scene: here.scene, opts: { shiba: little.some(l => l.kind === 'shiba'), notes: NOTES }, label: 'Today', about: true, id: todayISO(),
-    name: here.zh && !here.noZh ? `${here.name}\u00a0· ${here.zh}` : here.name, meta: placeFor(here), html: sentenceFor(here) + (extra ? ' ' + escHtml(extra) : '') });
+    ...namesOf(here), meta: placeFor(here), html: sentenceFor(here) + (extra ? ' ' + escHtml(extra) : '') });
   else items.push({
     scene: base, opts: { shiba: little.some(l => l.kind === 'shiba'), notes: NOTES }, label: 'Today', about: true, id: todayISO(),
     // on a trip (sky.js TRIPS) with no place for today in days.yml, the building is still home or the office, the title is the city
     name: CITY !== siteSky.HOME ? `Yen is in ${CITY.name} today.` : base === 'home' ? 'Yen is at home today.' : 'Yen is at the office today.',
     place: base === 'home' ? 'home' : 'the office',
-    // the date card already says the weekday: only a holiday's name is news here
+    // the top line already says the weekday: only a holiday's name is news here
     meta: r.holiday ? escHtml(r.holiday) : '',
-    note: BIO + (extra ? ' ' + extra : ''),
+    html: BIO_HTML + (extra ? ` <span>${escHtml(extra)}</span>` : ''),
   });
   state.items = items; state.index = items.length - 1;
 }
 
 /* ================= ui ================= */
 const $ = id => document.getElementById(id);
-const stage = $('stage'), thumbsEl = $('thumbs'), group = $('group');
+const stage = $('stage'), thumbsEl = $('thumbs');
 let mainWorld = null;
-// The stage box has one fixed size for every building, so the text under it never moves.
-let STAGE = { w: 300, h: 300 };
-function sizeStage() {
-  const wide = innerWidth >= 900;
-  let h, lift = 0;
-  const words = $('group').querySelector('.tools').offsetHeight + $('group').querySelector('.caption').offsetHeight;
-  if (wide) {
-    // wide screens: the phone's stack (building, words) under the date card. The building takes what the card's
-    // row (--card-top + the card, day.css), the words and a 32px bottom margin leave, between 260 and 760px (as large
-    // as the screen allows, so the moving details are easy to see); any room left is split above and below, so the
-    // building and its words sit in the middle of the screen under the card.
-    const room = innerHeight - (document.querySelector('.top').offsetHeight + 4) - 32 - words;
-    h = Math.round(cl(room, 260, 760));
-    lift = Math.max(0, Math.round((room - h) / 2));
-  } else {
-    // phones: the building gets 60% of the screen height, and gives some of it back, down to 36%, when the words would
-    // run under the buttons at the bottom: who Yen is has to be on the first screen. A longer day's words may still run
-    // below it, the page scrolls. No taller than 1.25x the screen's width, though: the width is what limits a building
-    // on a phone, and a taller box only leaves empty room above it, under the date card.
-    // Any space left is split above and below, so the building and its words stay together.
-    const room = innerHeight - 76 - $('cmdbar').offsetHeight - (words + 8 + 12);
-    h = Math.round(cl(Math.min(innerHeight * .6, group.clientWidth * 1.25, Math.max(room, innerHeight * .36)), 200, 620));
-    lift = Math.max(0, Math.round((room - h) / 2));
-  }
-  STAGE = { w: wide ? Math.min(group.clientWidth, 900) : group.clientWidth, h };
-  stage.style.width = STAGE.w + 'px'; stage.style.height = STAGE.h + 'px';
-  group.style.paddingTop = lift ? lift + 'px' : '';
-  // the timeline's box is this one, a little smaller (--tl-k, day.css), from the same top: on every screen the
-  // building shrinks a little going in, towards its top, so the room under the date card does not grow
-  const root = document.documentElement.style;
-  let top = 0; // from the layout, not the screen: the stage shrinks a little as the page scrolls (--p)
-  for (let e = stage; e; e = e.offsetParent) top += e.offsetTop;
-  root.setProperty('--stage-top', top + 'px'); root.setProperty('--stage-w', STAGE.w + 'px'); root.setProperty('--stage-h', STAGE.h + 'px');
+/* The building is as large as the page leaves room for (day.css .stage): the screen, less the top line, the arc, the
+   words and the dock. The words keep the height of the longest of today's years, so the building stays the same size
+   from one year to the next. */
+function fitWords() {
+  const cap = document.querySelector('.caption');
+  cap.style.minHeight = '';
+  if (state.items.length < 2) return;
+  let h = 0;
+  for (const it of state.items) { putWords(it); h = Math.max(h, cap.offsetHeight); }
+  putWords(state.items[state.index]);
+  cap.style.minHeight = h + 'px';
 }
 const disp = document.createElement('canvas');
 disp.className = 'bld';
@@ -141,31 +124,34 @@ stage.append(plate, disp);
 function innerOf(w) { const [t, r, b, l] = w.pad; return [l, t, w.view.width - l - r, w.view.height - t - b]; }
 function fitCanvas(w) {
   if (disp.width !== w.view.width || disp.height !== w.view.height) { disp.width = w.view.width; disp.height = w.view.height; }
-  // sized and placed by the building alone; negative margins let the shadow spill past the stage, uncut
-  const [, , iw, ih] = innerOf(w), [t, r, b, l] = w.pad;
-  const f = homeScale(iw, ih);
+  // wide ones (a park, a street) take under half of a wide screen, so there is sky over them.
+  // sized by the building and the platform under it: how far the platform reaches past the building, in model pixels
+  const [ix, iy, iw, ih] = innerOf(w), P = w.bare && !w.pure ? plateFor(w) : null;
+  const under = P && !P.none ? Math.max(0, P.by0 + P.cv.height - (w.crop[1] + iy + ih)) : 0;
+  const f = pixelScale(Math.max(iw, P && !P.none ? P.cv.width : 0), ih + under, stage.clientWidth * (small() ? .94 : .46), stage.clientHeight * .9, 4.4);
+  stage.style.paddingBottom = Math.round(under * f) + 'px';
+  // placed by the building alone; negative margins let the shadow spill past its box, uncut
+  const [t, r, b, l] = w.pad;
   disp.style.width = Math.round(disp.width * f) + 'px'; disp.style.height = Math.round(disp.height * f) + 'px';
   disp.style.margin = `${-t * f}px ${-r * f}px ${-b * f}px ${-l * f}px`;
   placePlate(w, f);
 }
+// screen pixels per model pixel for something w × h in a box, whole where it can be (wholePixels)
+function pixelScale(w, h, boxW, boxH, most) { return wholePixels(Math.max(.4, Math.min(boxW / w, boxH / h, most))); }
 
 /* The platform: a building with no ground of its own (bare scenes; home has its sidewalk) stands on a faint slab of
    square tiles, so it does not float. It is drawn at the engine's own pixels, in its projection, from the
    building's footprint (where it touches the ground, plateFor). Then .6 unit of margin
-   around it, whole tiles of about 1 unit, and a thin edge facing us. Its colour is the page's ink, very faint, so it
-   follows the sky. The shadow is in the building's picture, above it, so it falls on the slab. */
-const PLATE = { margin: .6, tile: 1, depth: .3,
+   around it, whole tiles of about 1 unit, and a thin edge facing us. Its colour is the page's ink (sky.js), very faint, so
+   it follows the sky. The shadow is in the building's picture, above it, so it falls on the slab. */
+const PLATE = { margin: GROUND_MARGIN, tile: 1, depth: .3,
   night: { top: .06, line: .12, right: .17, left: .11 }, // light ink on a dark ground
   day: { top: .1, line: .17, right: .27, left: .19 },    // dark ink on a light ground: a little more, or the slab is lost and the building floats
 };
-function inkRGB() {
-  const g = document.createElement('canvas').getContext('2d');
-  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#222';
-  const h = g.fillStyle; // the browser gives it back as #rrggbb
-  return h[0] === '#' ? [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)) : [34, 34, 34];
-}
+// a colour of the page as it is meant to be now (sky.js: siteSky.page), not where its slow change on screen has got to
+const rgbOf = name => [1, 3, 5].map(k => parseInt(siteSky.page[name].slice(k, k + 2), 16));
 function plateFor(w) {
-  const e = w.e, ink = inkRGB(), key = ink.join(','), A = ink[0] + ink[1] + ink[2] < 384 ? PLATE.day : PLATE.night;
+  const e = w.e, ink = rgbOf('ink'), key = ink.join(','), A = siteSky.page.dark ? PLATE.night : PLATE.day;
   if (w._plate && w._plate.key === key) return w._plate;
   // around the footprint, in ground units (scenes.js getWorld: foot)
   if (!w.foot) return (w._plate = { key, none: true });
@@ -219,35 +205,33 @@ function placePlate(w = mainWorld, f) {
   plate.hidden = false;
   placeSky();
 }
-/* The sky (day.css .sky) reaches down to the horizon: the back corner of the platform, a little inside it, so the
-   building stands on the ground and the sky is behind it; with no platform (home has its own ground), 85% down the
-   building's picture. From the layout, not the screen: the stage shrinks as the page scrolls (--p), towards its
-   bottom, so its bottom edge is where it always is. The stars fill the sky in whole pixels, the same every night. */
+/* The horizon: one straight line across the page, just behind the building's own ground (scenes.js getWorld: horizon).
+   The sky ends there and the page begins (day.css .sky, .ground); the shadow is cut there too. --base is the height of
+   the building's foot, and --glow the width of the light that falls from its windows after dark (.glow). The stars fill
+   the sky in whole pixels, the same every night. */
 const skyEl = $('sky'), starsEl = $('stars');
 let HORIZON = 0;
-const SKY_FADE = 128; // px under the horizon over which the sky melts into the ground (day.css --sky-fade)
-document.documentElement.style.setProperty('--sky-fade', SKY_FADE + 'px');
 function placeSky() {
-  if (!skyEl) return;
-  const st = stage.getBoundingClientRect(), k = st.height / (stage.offsetHeight || 1) || 1;
-  const hero = document.querySelector('.hero').getBoundingClientRect();
-  const on = plate.hidden ? disp : plate, r = on.getBoundingClientRect();
-  const y = on === plate ? r.top + r.height * .12 : r.top + r.height * .85;
-  const h = Math.round(st.bottom - hero.top - (st.bottom - y) / k) + SKY_FADE;
-  if (h === HORIZON || !(h > SKY_FADE)) return;
-  HORIZON = h; skyEl.style.setProperty('--horizon', h + 'px');
-  const W = Math.ceil(skyEl.clientWidth), H = h - SKY_FADE;
-  if (starsEl.width !== W || starsEl.height !== H) {
-    starsEl.width = W; starsEl.height = H; starsEl.style.width = W + 'px'; starsEl.style.height = H + 'px';
-    const g = starsEl.getContext('2d'); let q = 20261109;
-    const rnd = () => (q = q * 16807 % 2147483647) / 2147483647;
-    // about one star per 9000 px², fainter towards the horizon, one in seven a 2px one
-    for (let n = Math.round(W * H / 9000); n--;) {
-      const x = Math.floor(rnd() * W), sy = rnd() * H * .85, a = (.25 + rnd() * .55) * (1 - sy / H), z = rnd() < .15 ? 2 : 1;
-      g.fillStyle = `rgba(236,231,221,${a.toFixed(2)})`; g.fillRect(x, Math.floor(sy), z, z);
-    }
+  const w = mainWorld;
+  if (!w || w.pure) return;
+  const f = parseFloat(disp.style.width) / disp.width, [ix, iy, iw, ih] = innerOf(w), top = stage.offsetTop + disp.offsetTop;
+  const y = Math.round(top + (w.horizon - w.crop[1]) * f), root = document.documentElement.style, W = skyEl.clientWidth;
+  if (y <= 0 || !W) return;
+  HORIZON = y;
+  root.setProperty('--horizon', y + 'px');
+  root.setProperty('--base', Math.round(top + (iy + ih) * f) + 'px');
+  root.setProperty('--glow', Math.round(iw * f * 2.3) + 'px');
+  if (starsEl.width === W && starsEl.height === y) return;
+  starsEl.width = W; starsEl.height = y; starsEl.style.width = W + 'px'; starsEl.style.height = y + 'px';
+  const g = starsEl.getContext('2d'); let q = 20261109;
+  const rnd = () => (q = q * 16807 % 2147483647) / 2147483647;
+  const dot = (x, y, a, w = 1, h = w) => { g.fillStyle = `rgba(234,229,220,${a.toFixed(2)})`; g.fillRect(x, y, w, h); };
+  // about one star per 9000 px², fainter towards the horizon; one in seven is 2px, one in fifteen twinkles (a small cross)
+  for (let n = Math.round(W * y / 9000); n--;) {
+    const x = Math.floor(rnd() * W), sy = Math.floor(rnd() * y * .9), a = (.35 + rnd() * .6) * (1 - .8 * sy / y), kind = rnd();
+    if (kind < .065) { dot(x - 4, sy, a * .35, 9, 1); dot(x, sy - 4, a * .35, 1, 9); dot(x - 1, sy, a * .8, 3, 1); dot(x, sy - 1, a * .8, 1, 3); }
+    else dot(x, sy, a, kind < .2 ? 2 : 1);
   }
-  updateMore();
 }
 // into the timeline: the platform is drawn into the building's middle, faster and faster, like dust into a vacuum.
 // It goes as a ghost above the timeline as it comes in (the home page goes under it), and stays away until we are back.
@@ -327,27 +311,25 @@ function nearestFrame(it, a) {
   for (let k = 0; k <= ANG / 2; k++) { if (set[(a + k) % ANG]) return set[(a + k) % ANG]; if (set[(a - k + ANG) % ANG]) return set[(a - k + ANG) % ANG]; }
   return null;
 }
-function renderText() {
-  const it = state.items[state.index];
-  if (document.getElementById('tl').hidden) dialTo(todayISO(), cardSub(), true);
-  $('capName').textContent = it.name;
+function putWords(it) {
+  $('capName').innerHTML = it.title || escHtml(it.name);
   $('capMeta').innerHTML = it.meta; $('capMeta').hidden = !it.meta;
-  if (it.html) $('capNote').innerHTML = it.html; else $('capNote').textContent = it.note;
+  $('capNote').innerHTML = it.html;
   $('capTag').hidden = !it.pastView; if (it.pastView) $('capTag').textContent = it.tag;
-  geoLine();
+  $('capGeo').hidden = !!it.pastView;
+}
+function renderText() {
+  if (tl.hidden) headerNow();
+  putWords(state.items[state.index]);
 }
 /* Above today's title: the city the sky is worked out for (CITY, sky.js) and its point, to 0.01° (about a
-   kilometre: the city, never an address). A past day says nothing here: its place is the link under its name. */
+   kilometre: the city, never an address). The orange dot beside it is the clock's, running: not Yen's position. A past day says nothing here: its place is the link under its name. */
 const deg = (v, pos, neg) => `${Math.abs(v).toFixed(2)}°\u00a0${v < 0 ? neg : pos}`;
-function geoLine() {
-  const it = state.items[state.index], el = $('capGeo');
-  if (!it || !el) return;
-  el.hidden = !!it.pastView;
-  el.textContent = `${CITY.name}  ${deg(CITY.lat, 'N', 'S')}  ${deg(CITY.lon, 'E', 'W')}`;
-}
+$('capGeo').textContent = `${CITY.name}  ${deg(CITY.lat, 'N', 'S')}  ${deg(CITY.lon, 'E', 'W')}`;
 function renderThumbs() {
   thumbsEl.innerHTML = '';
   thumbsEl.classList.toggle('none', state.items.length < 2);
+  if (state.items.length < 2) return;
   state.items.forEach((it, k) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'thumb'; b.setAttribute('role', 'tab');
@@ -358,21 +340,10 @@ function renderThumbs() {
     b.append(c, s);
     b.addEventListener('click', () => go(k));
     thumbsEl.append(b);
-    it.thumb = c;
+    // printed as in the timeline: daylight colours at any hour
+    const img = printed(it.scene), f = Math.min(120 / img.width, 108 / img.height), w = img.width * f, h = img.height * f;
+    c.getContext('2d').drawImage(img, (120 - w) / 2, (108 - h) / 2, w, h);
   });
-  paintThumbs();
-}
-function paintThumbs() {
-  state.items.forEach(it => {
-    if (!it.thumb) return;
-    const w = getWorld(it.scene, it.opts, 0);
-    drawWorld(w, 1.3);
-    const g = it.thumb.getContext('2d'), [sx, sy, sw, sh] = innerOf(w);
-    const k = Math.min(120 / sw, 108 / sh), dw = sw * k, dh = sh * k;
-    g.clearRect(0, 0, 120, 108); g.imageSmoothingEnabled = true;
-    g.drawImage(w.view, sx, sy, sw, sh, (120 - dw) / 2, (108 - dh) / 2, dw, dh);
-  });
-  if (mainWorld) { drawWorld(mainWorld, clockT()); blit(mainWorld.view); }
 }
 function mount(animated) {
   const it = state.items[state.index];
@@ -416,31 +387,38 @@ function renderPast(date) {
     const main = o.id === id;
     return { date: o.date, id: o.id, scene: o.scene, opts: {}, label: labelFor(o), main, pastView: true,
       tag: whenTag(o.date, now),
-      name: o.zh && !o.noZh ? `${o.name}\u00a0· ${o.zh}` : o.name, meta: placeFor(o), html: sentenceFor(o) };
+      ...namesOf(o), meta: placeFor(o), html: sentenceFor(o) };
   });
   state.index = Math.max(0, state.items.findIndex(it => it.main));
-  renderText(); renderThumbs(); sizeStage(); mount(false);
-  ctaFor('Today');
+  renderText(); renderThumbs(); fitWords(); mount(false);
+  setView('Today');
   scrollTo(0, 0);
 }
-// the buttons beside the date card. The right one names the view you are in: Today on the home page (today's or a
-// past day's), Timeline in the timeline. Pressing it: on today's page it opens the timeline; anywhere else it goes back to today.
-// On a work or a note: ← Work / ← Notes on the card's left goes back to the list, Home on its right.
-function ctaFor(word) {
-  if (word === 'Today' && AT.min != null && !state.pastDate) word = 'Now'; // rewound: the button brings the time back
-  const back = word === 'Work' || word === 'Notes';
-  $('backBtn').hidden = !back; $('homeBtn').hidden = !back; $('tlBtn').hidden = back;
-  if (back) { $('backText').textContent = word; $('backBtn').setAttribute('aria-label', word === 'Work' ? 'Back to all work' : 'Back to all notes'); }
-  else { $('tlBtn').classList.toggle('now', word === 'Now'); $('tlText').textContent = word; $('tlBtn').setAttribute('aria-label', word === 'Now' ? 'Now. Back to the time now' : `${word}. ${word === 'Today' && !state.pastDate ? 'Open the timeline' : 'Back to today'}`); }
+/* The top line. Right: on today's page a pill with the view you are in, Today, which opens the timeline (rewound it says
+   Now and brings the time back). In the timeline, and on a past day, the pill opens into both views, Today | Timeline,
+   the one you are in raised (on a past day neither is, and both lead away). On a work or a note there is only Home.
+   Left: the name, or the way back: from the timeline to Home, from a work or a note to its list. */
+function setView(view) {
+  const inTl = view === 'Timeline', read = view === 'Work' || view === 'Notes', today = view === 'Today' && !state.pastDate, now = today && AT.min != null;
+  const tlb = $('tlBtn');
+  $('brand').hidden = read || inTl; $('backBtn').hidden = !(read || inTl);
+  $('backText').textContent = inTl ? 'Home' : view;
+  $('backBtn').setAttribute('aria-label', inTl ? 'Home' : view === 'Work' ? 'Back to all work' : 'Back to all notes');
+  $('seg').hidden = read; $('homeBtn').hidden = !read;
+  $('seg').classList.toggle('pill', today); $('todayBtn').hidden = today;
+  $('tlText').textContent = now ? 'Now' : today ? 'Today' : 'Timeline';
+  tlb.classList.toggle('now', now);
+  if (today || inTl) tlb.setAttribute('aria-current', 'page'); else tlb.removeAttribute('aria-current');
+  if (today) tlb.setAttribute('aria-label', now ? 'Now. Back to the time now' : 'Today. Open the timeline'); else tlb.removeAttribute('aria-label');
 }
 function exitPast() {
   if (!state.pastDate) return;
   state.pastDate = null;
   document.body.classList.remove('is-past');
-  ctaFor('Today');
+  setView('Today');
   renderDay();
 }
-function renderDay() { state.ang = 0; buildItems(); renderText(); renderThumbs(); sizeStage(); mount(false); }
+function renderDay() { state.ang = 0; buildItems(); renderText(); renderThumbs(); fitWords(); mount(false); }
 /* ================= check-ins (README 3.5) =================
    location.json on the checkin branch, written by .github/workflows/checkin.yml when an iPhone Shortcut checks Yen in:
    { day, place: home|office, label }, only what is unusual about that day, and never a time (the file is public).
@@ -512,9 +490,10 @@ for (const w of WORKS) {
 }
 const ALIASES = { 'ls notes/': 'ls notes', 'ls works/': 'ls works', 'whereis': 'whereis yen', 'cd': 'cd ~', 'cd ..': 'cd ~', 'notes': 'ls notes', 'works': 'ls works', 'about': 'whoami' };
 // plain-language labels on the buttons; the terminal still shows the real command being typed
+// (Clear only once there is something to clear: day.css)
 const CHIPS = [['About Yen', 'whoami'], ['Notes', 'ls notes'], ['Work', 'ls works'], ["Where's Yen", 'whereis yen'], ['Clear', 'clear']];
 let typing = false;
-function prompt(cmd) { return `<span class="prompt"><i>❯</i> <b>${esc(cmd)}</b></span>`; }
+function prompt(cmd) { return `<span class="prompt"><i>&gt;</i> <b>${esc(cmd)}</b></span>`; }
 async function run(raw, typed) {
   const cmd = raw.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!cmd || typing) return;
@@ -530,11 +509,11 @@ async function run(raw, typed) {
     addEventListener('scrollend', fin); setTimeout(fin, 900);
     return;
   }
+  // from the timeline, a work or a note: the output belongs to the page under it, so go back there first
+  if (openOverlay() && key !== 'timeline') closeOverlays();
+  if (key === 'timeline' && openOverlay()) { go2('#timeline'); return; }
   openTerm();
   typing = true;
-  // while a command types out and its output comes in, the empty input line and the buttons step away:
-  // one thing happens on the screen at a time. They come back once the output is in. (A row picked in a list opens at once.)
-  if (!key.startsWith('open ')) document.body.classList.add('term-busy');
   try {
     // In three beats you can follow: the screen settles on the line, the command types out behind a cursor
     // and waits a moment as if Enter were pressed, then the output comes in a row at a time.
@@ -554,11 +533,11 @@ async function run(raw, typed) {
     } else if (typed) b.textContent = raw;
     const fn = COMMANDS[key];
     const out = document.createElement('div'); out.className = 'result';
-    out.innerHTML = fn ? fn() : line(`Command not found: ${raw.trim()}. Try one of the buttons below.`, 'err');
+    out.innerHTML = fn ? fn() : line(`No command called “${raw.trim()}”. Try one of the buttons below, or help.`, 'err');
     block.append(out);
     if (key !== 'cd ~' && !openOverlay()) roomBelow(FOCUS.at, true);
     if (!still() && !quick) await reveal(out);
-  } finally { typing = false; document.body.classList.remove('term-busy'); }
+  } finally { typing = false; }
 }
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -583,13 +562,13 @@ async function reveal(out, total = 600) {
   await wait(units.length * step + 260);
   units.forEach(u => u.classList.remove('rise', 'in'));
 }
-// the line being typed goes near the top of the screen, just under the date card, so the eye knows where to look;
+// the line being typed goes near the top of the screen, just under the top line, so the eye knows where to look;
 // the output then reads downwards from there. The terminal grows empty room below when there is not enough page to scroll.
 const FOCUS = { at: 0 };
 // The room is worked out from the page as it stands, never by removing it first: taking it away even for a moment
 // shortens the page, the browser pulls the view up to fit, and the line jumps down just as the output arrives.
 function roomBelow(target, hold) {
-  const term = document.querySelector('.term'), base = Math.round(innerHeight * .3);
+  const term = document.querySelector('.term'), base = Math.max(Math.round(innerHeight * .3), dock.offsetHeight + 48);
   const now = parseFloat(getComputedStyle(term).paddingBottom) || 0;
   const content = document.documentElement.scrollHeight - now;
   term.style.paddingBottom = Math.max(base, target + innerHeight - content) + 'px';
@@ -597,7 +576,6 @@ function roomBelow(target, hold) {
   if (hold && Math.abs(scrollY - target) > 1 && Math.abs(scrollY - target) < innerHeight) scrollTo({ top: target, behavior: 'instant' });
 }
 function focusLine(block, now) {
-  // just under the date card (always at the top, the same on every screen)
   const below = document.querySelector('.top').offsetHeight + 20;
   FOCUS.at = Math.max(0, Math.round(scrollY + block.getBoundingClientRect().top - below));
   roomBelow(FOCUS.at);
@@ -619,47 +597,33 @@ logEl.addEventListener('click', ev => {
   const go = () => run(b.dataset.run, true);
   if (b.closest('.ls') && !still()) { lightRow(b); setTimeout(() => { go(); b.classList.remove('lit'); }, PICK); } else go();
 });
-// the buttons: one bar for the whole page (see placeBar). A button runs its command; run() brings the line into view.
-$('cmdForm').addEventListener('submit', ev => { ev.preventDefault(); const v = $('cmd').value; $('cmd').value = ''; run(v, false); });
-{
-  const d = document.createElement('button'); d.type = 'button'; d.className = 'arrow'; d.textContent = '❯'; d.title = 'Type a command';
-  d.addEventListener('click', () => { openTerm(); focusLine($('cmdForm')); $('cmd').focus({ preventScroll: true }); });
-  $('cmdbar').append(d);
-}
+/* The command dock, one row on every view: the commands as buttons, and on the left the command itself, so pointing at a
+   button shows what it types. That little window, or the / key, turns the row into a line to type on (.typing); Esc, or
+   leaving it, turns it back. run() brings the output into view. */
+$('cmdForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const v = $('cmd').value; $('cmd').value = '';
+  if (matchMedia('(pointer: coarse)').matches) $('cmd').blur(); // the phone's keyboard would cover the output
+  run(v, false);
+});
+const dock = $('dock');
+function openDock() { dock.classList.add('typing'); $('cmd').focus({ preventScroll: true }); }
+$('cmd').addEventListener('focus', () => dock.classList.add('typing'));
+$('cmd').addEventListener('blur', () => { dock.classList.remove('typing'); $('cmd').value = ''; });
+$('peek').addEventListener('click', openDock);
+dock.querySelector('.key').addEventListener('mousedown', ev => { ev.preventDefault(); if (dock.classList.contains('typing')) $('cmd').blur(); else openDock(); });
+const peek = cmd => { $('peekText').textContent = cmd || CHIPS[0][1]; };
 CHIPS.forEach(([label, c]) => {
-  const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.title = c;
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.cmd = c;
   b.addEventListener('click', () => run(c, true));
+  for (const t of ['pointerenter', 'focus']) b.addEventListener(t, () => peek(c));
+  for (const t of ['pointerleave', 'blur']) b.addEventListener(t, () => peek());
   $('cmdbar').append(b);
 });
-// when the bar is wider than the screen, fade its right edge so it reads as "swipe for more"
-// one bar, two homes. Phones: always fixed to the bottom (inside the terminal, CSS does the rest).
-// Wide screens: under today's words at the top; once the reader heads for the terminal it glides down
-// into the terminal and sticks to its bottom, and glides back up on the way out.
-let barReady = false;
-function placeBar(q) {
-  const bar = $('cmdbar'), up = bar.parentNode === $('barSlot');
-  // a little slack either side of the switch point, so a slow scroll does not bounce it back and forth
-  const home = innerWidth >= 900 && q < (up ? .45 : .35) ? $('barSlot') : $('cmdForm').parentNode;
-  if (bar.parentNode === home) { barReady = true; return; }
-  const a = bar.getBoundingClientRect();
-  home.append(bar); barEdge();
-  if (!barReady || matchMedia('(prefers-reduced-motion: reduce)').matches || innerWidth < 900) { barReady = true; return; }
-  const b = bar.getBoundingClientRect();
-  bar.style.transition = 'none';
-  bar.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px)`;
-  bar.style.opacity = '.4';
-  bar.getBoundingClientRect();
-  bar.style.transition = 'transform .5s cubic-bezier(.2, .8, .2, 1), opacity .5s ease';
-  bar.style.transform = ''; bar.style.opacity = '';
-  setTimeout(() => { bar.style.transition = ''; }, 520);
-}
-function barEdge() { const c = $('cmdbar'); c.classList.toggle('more-right', c.scrollLeft + c.clientWidth < c.scrollWidth - 4); }
-$('cmdbar').addEventListener('scroll', barEdge, { passive: true }); addEventListener('resize', barEdge); barEdge();
 // the terminal empty, as on a fresh page: what the home page looks like whenever it is come back to from another view
-// (the timeline, a work's page via Home, a past day). Only going back to a list (← Work, works/, or back from a note) keeps it.
-// Closed, the terminal is only the bar: the first screen has nothing below it to scroll to. A button, ❯ or `/` opens it.
-function clearTerm() { logEl.innerHTML = ''; $('cmd').value = ''; $('cmd').blur(); const t = document.querySelector('.term'); t.style.paddingBottom = ''; t.classList.remove('on'); onScroll(); }
-function openTerm() { document.querySelector('.term').classList.add('on'); }
+// (the timeline, a work, a past day). Only going back to a list (← Work, works/, or back from a note) keeps it.
+// Closed, the first screen has nothing below it to scroll to. The first command opens it.
+function clearTerm() { logEl.innerHTML = ''; $('cmd').value = ''; $('cmd').blur(); const t = document.querySelector('.term'); t.style.paddingBottom = ''; t.classList.remove('on'); dock.classList.remove('has-log'); updateMore(); }
+function openTerm() { document.querySelector('.term').classList.add('on'); dock.classList.add('has-log'); }
 
 /* overlays: one work (#work-<slug>), the timeline (#timeline), one day (#day-YYYY-MM-DD) */
 const reader = $('reader'), tl = $('tl');
@@ -667,12 +631,12 @@ const openOverlay = () => (!reader.hidden && reader) || (!tl.hidden && tl) || nu
 function go2(hash) { if (location.hash !== hash) { try { history.pushState(null, '', hash); } catch (e) { location.hash = hash; return; } } route(); }
 function showOverlay(el) {
   for (const o of [reader, tl]) o.hidden = o !== el;
-  ctaFor(location.hash.startsWith('#work-') ? 'Work' : location.hash.startsWith('#note-') ? 'Notes' : 'Timeline');
+  setView(location.hash.startsWith('#work-') ? 'Work' : location.hash.startsWith('#note-') ? 'Notes' : 'Timeline');
   el.scrollTop = 0; document.body.style.overflow = 'hidden'; updateMore();
 }
 function closeOverlays(keep) {
   if (!keep) clearTerm();
-  reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; ctaFor('Today'); document.body.classList.remove('tl-in');
+  reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; setView('Today'); document.body.classList.remove('tl-in');
   unrollPlate(420);
   if (state.pastDate) exitPast(); else renderText();
   if (location.hash) { try { history.pushState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; } }
@@ -687,27 +651,38 @@ function backToList() {
   if (list) { focusLine(list); lightRow(list.querySelector(`.ls [data-run="open ${READ.kind}/${READ.slug}"]`), true); }
   else setTimeout(() => run('ls ' + READ.kind, true), 60);
 }
+/* A work: three numbered parts, and in the margin what to take away from them (works.yml marginalia: label, value,
+   highlight), each beside the part it stands next to, the ones left over beside the last. On a phone each margin note
+   comes between the parts, where it stands in the page. With no marginalia the page is one column. */
+const PARTS = [['The problem', 'problem'], ['What Yen did', 'did'], ['The result', 'result']];
+const two = n => String(n).padStart(2, '0');
+function marginFor(w, k) {
+  const mine = w.notes.map((n, i) => ({ ...n, i })).filter(n => k === PARTS.length - 1 ? n.i >= k : n.i === k);
+  if (!mine.length) return '';
+  return `<aside class="margin">${mine.map(n => `<div class="mg${n.highlight ? ' hi' : ''}"><h3>[${two(n.i + 1)}] ${esc(n.label)}</h3><p>${esc(n.value)}</p></div>`).join('')}</aside>`;
+}
+// a drawing of the product's own screen, from works.yml panel (its rows are example data, and the caption says so)
+const panelOf = p => !p ? '' : `<figure class="panel"><div class="pn" lang="en">
+    <div class="pn-bar"><i></i><i></i><i></i><span>${esc(p.title)}</span></div>
+    <div class="pn-row head"><span>${esc(p.head)}</span><span>${esc(p.count)}</span></div>
+    ${p.rows.map(r => `<div class="pn-row"><b>${esc(r.kind)}</b><span>${esc(r.found)}</span><em>${esc(p.action)}</em></div>`).join('')}
+    <div class="pn-row foot"><strong>${esc(p.button)}</strong><span>${esc(p.foot)}</span></div></div>
+    <figcaption>${esc(p.caption)}</figcaption></figure>`;
 function openWork(slug) {
   const w = WORKS.find(x => x.slug === slug);
   if (!w) return;
   endNote();
-  $('readerBody').innerHTML = `
-    <h1>${esc(w.title)}</h1>
-    <p class="sub">${esc(w.sub)}</p>
-    <p class="byline">${esc(w.year)} · ${esc(w.role)}</p>
-    <h2>The problem</h2><p>${esc(w.problem)}</p>
-    <h2>What Yen did</h2><p>${esc(w.did)}</p>
-    <h2>The result</h2><p>${esc(w.result)}</p>
-    ${w.url ? `<p class="out"><a href="${w.url}" target="_blank" rel="noopener">${esc(w.urlLabel || 'open the portfolio')} ↗</a></p>` : ''}
-`;
+  const parts = PARTS.map(([title, key], k) => `<section class="part"><h2>${two(k + 1)} / ${title}</h2><p>${esc(w[key])}</p>${k === PARTS.length - 1 && w.url ? `<p class="out"><a href="${w.url}" target="_blank" rel="noopener">${esc(w.urlLabel || 'open the portfolio')} ↗</a></p>` : ''}</section>${marginFor(w, k)}`).join('');
+  $('readerBody').classList.toggle('has-margin', w.notes.length > 0);
+  $('readerBody').innerHTML = `<header class="work-head"><p class="byline">${esc(w.year)} · ${esc(w.role)}</p><h1>${esc(w.title)}</h1><p class="sub">${esc(w.sub)}</p>${panelOf(w.panel)}</header>${parts}`;
   // opened from the list in the terminal: going back (← Work) closes the page, and the list is still there underneath
   Object.assign(READ, { kind: 'works', slug: w.slug, fromList: !!logEl.querySelector(`.ls [data-run="open works/${w.slug}"]`) });
   showOverlay(reader);
   if (!still()) reveal($('readerBody'), 260); // the page prints in from the top, like cat, in about a quarter second
 }
-/* A note opens the way a work does: the same reader, the same card and buttons (← Notes, Home), the same way back.
+/* A note opens the way a work does: the same reader, the same top line (← Notes), the same way back.
    Its words are the note's own page (published/…), framed whole in the reader, so a note has one look to keep up,
-   the one in site.css. Framed, that page leaves out its own card and prints in from the top like a work
+   the one in site.css. Framed, that page leaves out its own top line and prints in from the top like a work
    (default.html, post.js: embedded). */
 function openNote(slug) {
   const n = NOTES.find(x => x.slug === slug);
@@ -726,7 +701,7 @@ function endNote() {
   if (!reader.classList.contains('is-note')) return;
   reader.classList.remove('is-note'); $('readerBody').replaceChildren();
 }
-// the framed note tells the page when Esc is pressed in it, and when a picture is opened large (the card steps aside)
+// the framed note tells the page when Esc is pressed in it, and when a picture is opened large (the top line and the dock step aside)
 addEventListener('message', ev => {
   if (ev.origin !== location.origin || !ev.data || typeof ev.data !== 'object') return;
   if (ev.data.note === 'escape' && !reader.hidden) closeOverlays();
@@ -746,7 +721,7 @@ function timelineEntries() {
   // every place in days.yml up to today, newest first; today's building (the last of today's places) is the today entry,
   // and today's earlier places stand before it like any other day's
   const kept = MEMORIES.filter(m => m.date <= todayISO() && checkMemory(m) && m !== here).sort(byDate).reverse();
-  const entry = m => ({ date: m.date, id: m.id, m, scene: m.scene, opts: {}, name: m.zh && !m.noZh ? `${m.name}\u00a0· ${m.zh}` : m.name, html: sentenceFor(m) });
+  const entry = m => ({ date: m.date, id: m.id, m, scene: m.scene, opts: {}, ...namesOf(m), html: sentenceFor(m) });
   return [Object.assign(here ? entry(here) : { date: todayISO(), id: todayISO(), scene: today.scene, name: today.name, html: today.meta }, { today: true, opts: today.opts })]
     .concat(kept.map(entry));
 }
@@ -754,19 +729,58 @@ function timelineEntries() {
    Days go left (oldest) to right (today), like the homepage. Changing day: the building
    dissolves, the date at the top turns like a dial, and the next building is built from the ground up.
    Tapping the building opens that day's record. */
-const TL = { list: [], idx: 0, busy: false };
+const TL = { list: [], idx: 0, quiet: 0 };
 function tlEntries() { return timelineEntries().slice().reverse(); }
-function pureImage(x) {
-  const w = getWorld(x.scene, Object.assign({}, x.opts, { pure: true, notes: [], shiba: false }), 0);
+/* In the timeline, and for the years under today's building, a building is a specimen: the building only, no shadow or
+   people. printed: in its daylight colours at any hour. drawing: for the days not chosen, nearly white, with a line
+   where the outline, the depth or the colour steps (day.css .tl-nb takes the colour out and fades it). Both come from
+   one bake of the model (some 20–200ms on a computer) and are kept, so going from day to day never waits for one. */
+const PRINT = { n: 0, warm: 0, kr: 1, kg: 1, kb: 1, lit: 0, rim: 0, sat: 1, sx: .5, sy: -.1 };
+const prints = new Map();
+function print(scene) {
+  if (!prints.has(scene)) {
+    const now = LIGHT; LIGHT = PRINT; // the models are drawn in LIGHT (scenes.js)
+    try { const w = getWorld(scene, { pure: true, notes: [] }, 0, false); prints.set(scene, { colour: inColour(w), lines: inLines(w) }); } finally { LIGHT = now; }
+  }
+  return prints.get(scene);
+}
+const printed = scene => print(scene).colour, drawing = scene => print(scene).lines;
+// the picture's height down to the building's lowest pixel (the margin under it left out), so all stand on one line
+function standing({ e, crop: [cx, cy, W, H] }) {
+  for (let y = H - 1; y > 0; y--) for (let x = 0; x < W; x++) { const i = (y + cy) * e.W + x + cx; if (e.bakedPix[i] >>> 24 && !(e.ground[i] && e.bakedZ[i] === e.groundZ[i])) return y + 1; }
+  return H;
+}
+function inColour(w) {
   drawWorld(w, 0);
-  const c = document.createElement('canvas'); c.width = w.view.width; c.height = w.view.height; c.getContext('2d').drawImage(w.view, 0, 0);
+  const c = document.createElement('canvas'); c.width = w.view.width; c.height = standing(w); c.getContext('2d').drawImage(w.view, 0, 0);
   return c;
 }
-// The card's two lines. live (now: the home page, a work, a note): the time on top, rolling each second (sky.js rollClock),
-// and today's weekday under it ("Fri"). Otherwise (the timeline): the date on top, its digits turning like a dial, and
-// "Seven years ago" under it ("This year" earlier this year, "Today" on today); past: a day gone by, in the accent (.past-tag).
+function inLines(w) {
+  const { e, crop: [cx, cy, W] } = w, H = standing(w), P = e.bakedPix, Z = e.bakedZ, at = (x, y) => (y + cy) * e.W + x + cx;
+  const solid = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const i = at(x, y); return P[i] >>> 24 > 250 && !(e.ground[i] && Z[i] === e.groundZ[i]); };
+  const light = i => (P[i] & 255) * .3 + (P[i] >> 8 & 255) * .59 + (P[i] >> 16 & 255) * .11;
+  const step = (f, x, y) => { const v = f(at(x, y)); return Math.max(Math.abs(v - f(at(x + 1, y))), Math.abs(v - f(at(x, y + 1)))); };
+  // where the walls are all of one tone (glass, white concrete), smaller steps of colour draw them
+  let all = 0, seen = 0;
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (solid(x, y) && solid(x + 1, y) && solid(x, y + 1)) { all++; if (step(light, x, y) > 74) seen++; }
+  const tone = seen < all * .06 ? 26 : 74;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), img = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!solid(x, y)) continue;
+    const edge = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1);
+    // the lines; between them four light tones, so a wall in the shade still reads as one
+    const v = edge ? 34 : step(i => Z[i], x, y) > .45 ? 66 : step(light, x, y) > tone ? 112 : 190 + Math.round(light(at(x, y)) / 85) * 21;
+    img.data.set([v, v, v, 255], (y * W + x) * 4);
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+// The time in the top line. live (now: the home page, a work, a note): the time, rolling each second (sky.js rollClock),
+// and today's weekday beside it ("Fri"). Otherwise (the timeline): the date, its digits turning like a dial, and
+// "Seven years ago" beside it ("This year" earlier this year, "Today" on today); past: a day gone by, in the accent (.past-tag).
 // Both are in the same place at the same size, so nothing goes away in between: the time and the date sit on top of
-// each other and cross-fade (.face, day.css), and so does the line under them (two slots, the new words in the other).
+// each other and cross-fade (.face, day.css), and so do the words beside them (two slots, the new words in the other).
 function dialTo(iso, sub, live = false, past = false) {
   const el = $('date'), text = iso.replace(/-/g, '.');
   $('whenCard').classList.toggle('is-past-day', past);
@@ -870,86 +884,93 @@ function buildUp(cv, img, ms, token) {
     requestAnimationFrame(tick);
   });
 }
-// the home page's building: as large as its box allows (up to 4.4x), so the moving details are easy to see
-function homeScale(w, h) { return wholePixels(Math.max(.4, Math.min(STAGE.w / w, STAGE.h / h, 4.4) * .97)); }
-// the timeline's: the same building a little smaller (TL_K of the home page's size, on every screen). Whole pixels
-// when they stay between 75% and 90% of it; otherwise (a 1x screen: 3x would fall to 2x) exactly TL_K.
-const TL_K = .85;
-document.documentElement.style.setProperty('--tl-k', TL_K); // the timeline's box, made smaller the same way (day.css)
-function tlScale(w, h) {
-  const f = homeScale(w, h), t = f * TL_K, s = wholePixels(t);
-  return s <= f * .9 && s >= f * .75 ? s : t;
-}
+// the timeline's building: as large as its row allows, up to 3 screen pixels a model pixel (phones 1.8)
+const small = () => innerWidth < 700;
+function tlScale(w, h) { const st = $('tlStage'); return pixelScale(w, h, st.clientWidth * .8, st.clientHeight * .87, small() ? 1.8 : 3); }
 function fitTl(cv) {
   const f = tlScale(cv.width, cv.height);
   cv.style.width = Math.round(cv.width * f) + 'px'; cv.style.height = Math.round(cv.height * f) + 'px';
 }
-/* The ruler under the timeline: one stop per building, evenly spaced (buildings on the same day sit closer),
-   oldest on the left. No years on it: the date at the top already says when. Drag along it to scrub. */
+/* The ruler under the timeline: a tape under a fixed needle, like a tuning dial. One long mark for every building kept,
+   evenly spaced, oldest on the left, with its date under it (the year where it changes); nine short ones between (the
+   tape's own background, day.css). Changing day slides the tape; drag it to scrub, or tap a mark. */
+const stepOf = () => small() ? 60 : 80;
 function renderRuler() {
-  const list = TL.list, at = [0];
-  for (let k = 1; k < list.length; k++) at.push(at[k - 1] + (list[k].date === list[k - 1].date ? .5 : 1));
-  const span = at[at.length - 1] || 1, pos = k => list.length < 2 ? 50 : at[k] / span * 100;
-  let h = '';
-  list.forEach((x, k) => { h += `<span class="dot" data-k="${k}" style="left:${pos(k)}%"></span>`; });
-  h += `<span class="needle" id="needle"></span>`;
-  $('rulerTrack').innerHTML = h;
-  TL.pos = pos;
+  const list = TL.list;
+  $('tape').innerHTML = list.map((x, k) => {
+    const [y, m, d] = x.date.split('-'), was = k ? list[k - 1].date : '';
+    return `<span class="mark" style="--k:${k}">${x.date === was ? '' : `<span>${x.today ? 'Today' : `${m}.${d}`}</span>`}${y === was.slice(0, 4) ? '' : `<b>${y}</b>`}</span>`;
+  }).join('');
 }
+function slideTape(px = TL.idx * stepOf()) { $('rulerTrack').style.setProperty('--tape', -px + 'px'); }
 function markRuler() {
-  $('rulerTrack').querySelectorAll('.dot').forEach(d => d.classList.toggle('on', +d.dataset.k === TL.idx));
-  $('needle').style.left = TL.pos(TL.idx) + '%';
-  const x = TL.list[TL.idx], t = $('rulerTrack');
+  const x = TL.list[TL.idx], t = $('rulerTrack'), d = parseDay(x.date);
   t.setAttribute('aria-valuenow', TL.idx + 1);
-  layoutRow();
   t.setAttribute('aria-valuetext', x.today ? 'Today' : `${x.name}, ${x.date}`);
+  $('tlMonth').textContent = `${MON[d.m - 1]} ${d.y}`;
+  if (!TL.drag) slideTape();
+  if (!TL.next) TL.next = setTimeout(drawNext, 120);
+  placeRow();
 }
-/* wide screens: the other days stand in a row either side of the chosen one, small and grey (not chosen yet), so the
-   timeline is not one building in an empty screen. The row runs past the screen's edges when there are many.
-   Click one to go to it. Phones: hidden (.tl-row in day.css), and not drawn. */
-const ROW = { box: 220, gap: 26 };
-function renderRow(at) {
-  const row = $('tlRow'); if (!row || innerWidth < 900) return;
-  const st = $('tlStage'), H = st.clientHeight * .6;
-  row.innerHTML = '';
-  TL.list.forEach((x, k) => {
-    const img = tlImage(x), c = document.createElement('canvas');
-    c.className = 'tl-nb'; c.dataset.k = k; c.width = img.width; c.height = img.height;
-    c.getContext('2d').drawImage(img, 0, 0);
-    const f = wholePixels(Math.min(ROW.box / img.width, H / img.height, 2.4) * .86);
-    c.style.width = Math.round(img.width * f) + 'px'; c.style.height = Math.round(img.height * f) + 'px';
-    row.append(c);
-  });
-  layoutRow(true, at);
+/* The other days stand either side of the chosen one as pencil drawings with their numbers. Tap one to go to it. A
+   drawing takes a moment to make (much longer on a phone), so only the three days either side are made, one at a time,
+   the nearest first; they wait while a day is changing, and the next ones are made as you come near them (markRuler). */
+const specimen = k => 'No. ' + String(k + 1).padStart(3, '0');
+function renderRow() { $('tlRow').innerHTML = ''; clearTimeout(TL.next); TL.next = setTimeout(drawNext, TL.fly ? MOVE : 0); } // after the building has flown in
+function drawNext() {
+  TL.next = 0;
+  if (tl.hidden) return;
+  if (performance.now() < TL.quiet) { TL.next = setTimeout(drawNext, 120); return; } // a building is being built: let it move
+  const row = $('tlRow'), made = new Set([...row.children].map(nb => +nb.dataset.k));
+  const i = [0, -1, 1, -2, 2, -3, 3].map(d => TL.idx + d).find(k => TL.list[k] && !made.has(k));
+  if (i == null) return;
+  const img = drawing(TL.list[i].scene), f = tlScale(img.width, img.height);
+  const nb = document.createElement('div'), c = document.createElement('canvas');
+  nb.dataset.k = i; nb.dataset.no = `${specimen(i)} · ${TL.list[i].today ? 'Today' : 'Past'}`;
+  c.width = img.width; c.height = img.height;
+  c.getContext('2d').drawImage(img, 0, 0);
+  c.style.width = Math.round(img.width * f) + 'px'; c.style.height = Math.round(img.height * f) + 'px';
+  nb.append(c); row.append(nb); placeRow();
+  TL.next = setTimeout(drawNext, 16);
 }
-// at: the day being chosen (on opening, before TL.idx is set), so the row starts where it belongs and does not slide in
-function layoutRow(first, at = TL.idx) {
-  const row = $('tlRow'); if (!row || !row.children.length || !TL.list[at]) return;
-  // the first ones stand close to the chosen one, clear of it: a wide building pushes them out a little
-  const img = tlImage(TL.list[at]), shown = img.width * tlScale(img.width, img.height);
-  const half = Math.max(Math.min($('tlStage').clientWidth / 2, 210), shown / 2), step = ROW.box + ROW.gap;
-  for (const c of row.children) {
-    const d = +c.dataset.k - at;
-    if (first) c.style.transition = 'none';
-    c.classList.toggle('on', d === 0);
-    // the chosen one hides here (the big canvas shows it); the rest keep their places either side
-    const x = d === 0 ? 0 : Math.sign(d) * (half + ROW.gap + ROW.box / 2 + (Math.abs(d) - 1) * step);
-    c.style.setProperty('--x', x.toFixed(1) + 'px');
-    if (first) { c.getBoundingClientRect(); c.style.transition = ''; }
+// their places, from the chosen one outwards: each stands clear of the one before it, and the first ones clear of the
+// name and the stamp under the chosen one. Only those the screen can show are painted
+function placeRow() {
+  const at = Math.max(0, TL.idx), W = $('tlStage').clientWidth, gap = small() ? 26 : 64, nbs = [];
+  for (const nb of $('tlRow').children) { nbs[+nb.dataset.k] = nb; nb.className = 'tl-nb far'; }
+  const img = printed(TL.list[at].scene), own = img.width * tlScale(img.width, img.height) / 2;
+  if (nbs[at]) nbs[at].className = 'tl-nb on'; // the chosen one hides here: the big canvas shows it
+  for (const dir of [-1, 1]) {
+    let x = own;
+    for (let k = at + dir; nbs[k]; k += dir) {
+      const half = nbs[k].firstChild.offsetWidth / 2;
+      x = Math.max(x + gap + half, k === at + dir && !small() ? 330 : 0);
+      nbs[k].className = 'tl-nb' + (x - half > W / 2 + 40 ? ' far' : '');
+      nbs[k].style.setProperty('--x', (dir * x).toFixed(1) + 'px');
+      // its number (about 120px wide) moves in when the edge of the screen cuts the building; no room under what shows, no number
+      const cut = Math.max(0, x + 60 + 24 - W / 2);
+      nbs[k].style.setProperty('--in', (-dir * cut).toFixed(1) + 'px');
+      nbs[k].classList.toggle('mute', cut > Math.max(0, half - 60));
+      x += half;
+    }
   }
 }
-function placeLine(x) {
-  if (!x.m) return 'Taiwan';
-  return (x.m.country || 'Japan') + (x.m.with ? ` · with ${listOf(x.m.with)}` : '');
+const countryOf = x => x.m ? x.m.country || 'Japan' : 'Taiwan';
+/* the stamp under the name: the building's number, its city and country, and how long the sun was up there that day
+   (sky.js daylight, from the date and the place's latitude; left out for a place with no coords) */
+function stampFor(x) {
+  const home = siteSky.HOME, at = x.m ? x.m.coords : [home.lat, home.lon], d = parseDay(x.date);
+  $('tlNo').textContent = specimen(TL.list.indexOf(x));
+  $('tlCity').textContent = (x.m ? x.m.place.split(', ').pop() : home.name) + ', '; $('tlPlace').textContent = countryOf(x);
+  $('tlSun').hidden = !at;
+  if (at) { const min = siteSky.daylight(d.y, d.m, d.d, at[0]); $('tlLight').textContent = `Daylight ${pad(Math.floor(min / 60))}h ${pad(min % 60)}m`; }
 }
-const tlImages = new Map();
-function tlImage(x) { const key = x.id + '|' + LIGHT.n.toFixed(2); if (!tlImages.has(key)) tlImages.set(key, pureImage(x)); return tlImages.get(key); }
 // no lock: a new change interrupts the running one, so quick swipes feel continuous
 async function showTlDay(k, first, fromP = 0, instant = false) {
   const next = cl(k, 0, TL.list.length - 1);
   if (next === TL.idx && !first) { settleBack(); return; }
   const token = ++TL.token, prev = TL.cur;
-  TL.idx = next;
+  TL.idx = next; TL.quiet = first ? 0 : performance.now() + 900;
   const x = TL.list[TL.idx], d = parseDay(x.date), years = fromDayMs(state.day).y - d.y;
   const still = instant || matchMedia('(prefers-reduced-motion: reduce)').matches, cv = $('tlc');
   try { history.replaceState(null, '', '#day-' + x.id); } catch (e) {}
@@ -957,15 +978,15 @@ async function showTlDay(k, first, fromP = 0, instant = false) {
   $('tlCap').classList.add('hide');
   dialTo(x.date, x.date === todayISO() ? 'Today' : ago(years), false, x.date !== todayISO());
   cv.classList.add('snapback'); cv.style.transform = '';
-  const img = tlImage(x);
+  const img = printed(x.scene);
   // quick chained swipes shorten the animation instead of queueing it
   const quick = performance.now() - (TL.last || 0) < 500; TL.last = performance.now();
   await dissolve(cv, prev, fromP, first || still ? 0 : (quick ? 120 : 200) * (1 - fromP), token);
   if (token !== TL.token) return;
   TL.cur = img;
   cv.width = img.width; cv.height = img.height; fitTl(cv);
-  $('tlName').textContent = x.m ? x.name : x.scene === 'home' ? 'Home' : 'The office';
-  $('tlPlace').textContent = placeLine(x);
+  $('tlName').innerHTML = x.m ? x.title : x.scene === 'home' ? 'Home' : 'The office';
+  $('tlNote').innerHTML = x.html || ''; stampFor(x);
   $('tlCap').classList.remove('hide');
   await buildUp(cv, img, first || still ? 0 : (quick ? 520 : 900), token);
 }
@@ -978,19 +999,18 @@ function openTl(date) {
   document.body.classList.add('tl-in'); // today's words step aside first, so the two captions never overlap
   TL.list = tlEntries(); TL.idx = -1; TL.cur = null; TL.token = (TL.token || 0) + 1;
   const k = Math.max(0, TL.list.findIndex(x => x.id === date));
-  $('tlBody').innerHTML = `<div class="tlm wrap">
-      <div class="tl-stage" id="tlStage" role="button" tabindex="0" aria-label="This day's building. Tap to read the day. Swipe left or right for other days."><div class="tl-row" id="tlRow" aria-hidden="true"></div><canvas id="tlc"></canvas></div>
-      <div class="tl-cap hide" id="tlCap"><div class="n" id="tlName"></div><div class="s" id="tlPlace"></div></div>
-    </div>
-    <div class="ruler"><div class="stats" id="tlStats"></div><div class="ruler-track" id="rulerTrack" role="slider" tabindex="0" aria-label="Days kept, oldest on the left" aria-valuemin="1" aria-valuemax="${TL.list.length}"></div></div>`;
+  $('tlBody').innerHTML = `<div class="tl-stage" id="tlStage" role="button" tabindex="0" aria-label="This day's building. Tap to read the day. Swipe left or right for other days."><div class="tl-mid" id="tlMid"><div class="tl-row" id="tlRow" aria-hidden="true"></div><canvas id="tlc"></canvas></div></div>
+    <div class="tl-cap hide" id="tlCap"><h2 class="n" id="tlName"></h2><p class="s" id="tlNote"></p>
+      <p class="stamp"><span id="tlNo"></span><span><span id="tlCity"></span><span id="tlPlace"></span></span><span id="tlSun"><svg viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1 10.5h18M4.5 10.5a5.5 5.5 0 0 1 11 0"/></svg><span id="tlLight"></span></span></p></div>
+    <div class="ruler"><div class="stats"><span id="tlStats"></span><span id="tlMonth"></span></div>
+      <div class="ruler-track" id="rulerTrack" role="slider" tabindex="0" aria-label="Days kept, oldest on the left" aria-valuemin="1" aria-valuemax="${TL.list.length}"><div class="tape" id="tape"></div><span class="needle" id="needle"></span></div></div>`;
   const fly = TL.from && TL.from.id === TL.list[k].id && !matchMedia('(prefers-reduced-motion: reduce)').matches ? TL.from : null;
-  TL.from = null;
+  TL.from = null; TL.fly = !!fly;
   if (fly) tl.classList.add('clear');
   showOverlay(tl);
-  ctaFor('Timeline');
-  renderRuler(); renderRow(k);
+  renderRuler();
   const kept = TL.list.filter(x => x.m);
-  const nPlaces = new Set(kept.map(x => x.m.name)).size, nCountries = new Set(kept.map(x => x.m.country || 'Japan').concat(['Taiwan'])).size;
+  const nPlaces = new Set(kept.map(x => x.m.name)).size, nCountries = new Set(kept.map(countryOf).concat(['Taiwan'])).size;
   $('tlStats').textContent = `${new Set(TL.list.map(x => x.date)).size} days kept · ${nPlaces} places · ${nCountries} countries`;
   if (!fly) plate.style.visibility = 'hidden'; // under the timeline anyway; it comes back out when we leave
   showTlDay(k, true).then(() => {
@@ -1006,6 +1026,7 @@ function openTl(date) {
     g.style.transition += ', opacity .45s ease .1s'; g.style.opacity = '0';
     setTimeout(() => g.remove(), MOVE + 200);
   });
+  renderRow();
   // swipe: the building follows the finger and comes apart as it goes; let go to change day. tap: back to the homepage on that day
   const st = $('tlStage');
   let sw = null, raf = 0;
@@ -1029,34 +1050,38 @@ function openTl(date) {
     else if (sw.moved) settleBack();
     else if (Math.hypot(dx, dy) < 10 && ev.type === 'pointerup') {
       const nb = ev.target.closest && ev.target.closest('.tl-nb:not(.on)');
-      nb ? showTlDay(+nb.dataset.k) : tapTl();
+      if (nb) showTlDay(+nb.dataset.k); else tapTl();
     }
     sw = null;
   };
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
   st.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapTl(); } });
   const track = $('rulerTrack');
-  // tap a stop to go there; drag along the ruler to scrub: the building changes at once under the finger
-  const nearest = ev => {
-    const r = track.getBoundingClientRect(), at = (ev.clientX - r.left) / r.width * 100;
-    let best = 0, bd = 1e9;
-    TL.list.forEach((x, k) => { const dd = Math.abs(TL.pos(k) - at); if (dd < bd) { bd = dd; best = k; } });
-    return best;
-  };
-  let drag = null;
+  // the tape goes with the finger, and the building changes at once as its mark passes the needle; let go and the tape
+  // settles on the nearest mark. A tap goes to the mark tapped
+  const last = TL.list.length - 1;
+  TL.drag = null;
   track.addEventListener('pointerdown', ev => {
-    ev.preventDefault();
+    ev.preventDefault(); track.focus({ preventScroll: true });
     track.setPointerCapture(ev.pointerId);
-    drag = { id: ev.pointerId, x: ev.clientX, moved: false };
-    const k = nearest(ev); if (k !== TL.idx) showTlDay(k);
+    TL.drag = { id: ev.pointerId, x: ev.clientX, from: TL.idx * stepOf(), moved: false };
   });
   track.addEventListener('pointermove', ev => {
-    if (!drag || ev.pointerId !== drag.id) return;
-    if (!drag.moved && Math.abs(ev.clientX - drag.x) > 6) { drag.moved = true; track.classList.add('drag'); }
-    if (!drag.moved) return;
-    const k = nearest(ev); if (k !== TL.idx) showTlDay(k, false, 0, true);
+    const g = TL.drag;
+    if (!g || ev.pointerId !== g.id) return;
+    if (!g.moved && Math.abs(ev.clientX - g.x) > 6) { g.moved = true; $('tlBody').classList.add('drag'); }
+    if (!g.moved) return;
+    const px = cl(g.from - (ev.clientX - g.x), -stepOf() * .4, (last + .4) * stepOf()), k = cl(Math.round(px / stepOf()), 0, last);
+    slideTape(px);
+    if (k !== TL.idx) showTlDay(k, false, 0, true);
   });
-  const stop = ev => { if (!drag || ev.pointerId !== drag.id) return; drag = null; track.classList.remove('drag'); };
+  const stop = ev => {
+    const g = TL.drag;
+    if (!g || ev.pointerId !== g.id) return;
+    TL.drag = null; $('tlBody').classList.remove('drag');
+    const r = track.getBoundingClientRect(), k = cl(TL.idx + Math.round((ev.clientX - r.left - r.width / 2) / stepOf()), 0, last);
+    if (!g.moved && ev.type === 'pointerup' && k !== TL.idx) showTlDay(k); else slideTape();
+  };
   track.addEventListener('pointerup', stop); track.addEventListener('pointercancel', stop);
   track.addEventListener('keydown', ev => {
     const d = { ArrowLeft: -1, ArrowRight: 1, Home: -TL.list.length, End: TL.list.length }[ev.key];
@@ -1113,7 +1138,7 @@ function leaveTl(setup, hash) {
   }, MOVE);
 }
 function headerNow() { dialTo(todayISO(), cardSub(), true); }
-function homeToday() { if (state.pastDate) { state.pastDate = null; document.body.classList.remove('is-past'); renderDay(); } ctaFor('Today'); }
+function homeToday() { if (state.pastDate) { state.pastDate = null; document.body.classList.remove('is-past'); renderDay(); } setView('Today'); }
 function tapTl() {
   const x = TL.list[TL.idx];
   if (x.today) { leaveTl(() => { homeToday(); const k = state.items.length - 1; if (state.index !== k) { state.index = k; renderThumbs(); mount(false); } renderText(); }); return; }
@@ -1140,8 +1165,8 @@ function route() {
   else if ((m = h.match(/^#past-(\d{4}-\d{2}-\d{2}(?:-\d+)?)$/))) { reader.hidden = true; tl.hidden = true; document.body.style.overflow = ''; endNote(); renderPast(m[1]); updateMore(); }
   else {
     if (openOverlay() || state.pastDate) { if (reader.hidden || !READ.fromList) clearTerm(); }
-    if (openOverlay()) { reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; ctaFor('Today'); unrollPlate(420); }
-    if (state.pastDate) exitPast(); else renderText();
+    if (openOverlay()) { reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; unrollPlate(420); }
+    if (state.pastDate) exitPast(); else { setView('Today'); renderText(); }
     updateMore(); resumeAt();
   }
 }
@@ -1152,36 +1177,28 @@ for (const o of [reader, tl]) {
   o.addEventListener('scroll', () => updateMore(), { passive: true });
 }
 addEventListener('keydown', ev => {
+  if (ev.target.closest('.dock input')) { if (ev.key === 'Escape') ev.target.blur(); return; } // typing: the keys are the line's
   if (ev.key === 'Escape' && !tl.hidden) leaveToToday(); else if (ev.key === 'Escape' && openOverlay()) closeOverlays();
   if (!tl.hidden && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) { ev.stopImmediatePropagation(); showTlDay(TL.idx + (ev.key === 'ArrowRight' ? 1 : -1)); }
 }, true);
 
-/* scroll: the building shrinks a little; a hint says when there is more below */
+// something open over the page: what is under it is out of reach. .more: the words fade out before they reach the dock,
+// as long as there are more of them below.
 function updateMore() {
   const o = openOverlay(), el = o || document.documentElement;
   const top = o ? o.scrollTop : scrollY, view = o ? o.clientHeight : innerHeight;
-  const more = top + view < el.scrollHeight - 24;
-  // on the home page the bar sits at the bottom instead of the hint; overlays have their own bottom (ruler) and hide the bar
-  $('more').classList.toggle('off', !more || !o);
-  $('cmdbar').classList.toggle('off', !!o);
-  // the date card is on the sky until the ground scrolls under it, or something opens over the page
-  const card = document.querySelector('.top');
-  card.classList.toggle('on-ground', !!o || !HORIZON || scrollY + card.offsetHeight > HORIZON - SKY_FADE);
+  for (const under of document.querySelectorAll('.hero, .term')) under.inert = !!o;
+  $('more').classList.toggle('off', top + view >= el.scrollHeight - 24);
+  // the top line is clear over the sky, and takes the page's own colour once the page is under it
+  const line = document.querySelector('.top');
+  line.classList.toggle('on-ground', !!o || (HORIZON > 0 && scrollY + line.offsetHeight > HORIZON));
 }
-function onScroll() {
-  const p = cl(scrollY / (STAGE.h * .9), 0, 1);
-  document.documentElement.style.setProperty('--p', p.toFixed(3));
-  // q: 0 at the top, 1 once the terminal's top is 70% down the screen (when the buttons move down into the terminal)
-  const q = cl(scrollY / Math.max(1, document.querySelector('.term').offsetTop - innerHeight * .7), 0, 1);
-  placeBar(q);
-  updateMore();
-}
-addEventListener('scroll', onScroll, { passive: true });
+addEventListener('scroll', updateMore, { passive: true });
 
 /* the building: tap = timeline. Sideways: on today's page the time (the rewind: the sun moves over the building and its
    shadow turns under the finger); on a past day's page, other years (left = newer). Up and down is left to the page. */
 let drag = null;
-// A long press (HOLD ms, still) on today's building opens the day's track under the date card at once, with a small buzz: then slide.
+// A long press (HOLD ms, still) on today's building wakes the day's arc under it at once, with a small buzz: then slide.
 // Let go without sliding and it goes away again (not a tap: the timeline stays shut).
 const HOLD = 350;
 stage.addEventListener('pointerdown', ev => {
@@ -1189,7 +1206,7 @@ stage.addEventListener('pointerdown', ev => {
   rwStart(ev);
   if (AT.drag) drag.holdT = setTimeout(() => {
     if (!drag || drag.mode || !AT.drag) return;
-    drag.mode = 'time'; drag.held = true; openDayline();
+    drag.mode = 'time'; drag.held = true; wakeArc();
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
   }, HOLD);
 });
@@ -1210,7 +1227,7 @@ function endDrag(ev) {
   if (!drag || ev.pointerId !== drag.id) return;
   clearTimeout(drag.holdT);
   if (rwEnd(ev)) { drag = null; return; }
-  if (drag.held) { closeDayline(400); drag = null; return; }
+  if (drag.held) { restArc(400); drag = null; return; }
   const dx = ev.clientX - drag.x;
   if (drag.mode === 'h') { disp.style.transform = ''; if (Math.abs(dx) > 50) go(state.index + (dx < 0 ? 1 : -1)); }
   if (!drag.mode && ev.type === 'pointerup') openTimeline();
@@ -1232,25 +1249,26 @@ addEventListener('wheel', ev => {
 }, { passive: true });
 addEventListener('keydown', ev => {
   if (ev.target.closest('input')) return;
-  if (ev.key === '/' ) { ev.preventDefault(); openTerm(); $('cmd').focus(); $('cmd').scrollIntoView({ block: 'center' }); return; }
+  if (ev.key === '/') { ev.preventDefault(); openDock(); return; }
   if (ev.key === 'ArrowRight') go(state.index + 1);
   if (ev.key === 'ArrowLeft') go(state.index - 1);
 });
-$('tlBtn').addEventListener('click', () => {
+// Today (and the name): back to today, from anywhere; rewound, back to now
+function goToday() {
   if (AT.min != null && canRewind()) backToNow();
   else if (!tl.hidden) leaveToToday();
-  else if (state.pastDate) closeOverlays();
-  else openTimeline();
-});
-$('backBtn').addEventListener('click', backToList);
-$('homeBtn').addEventListener('click', () => { closeOverlays(); scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }); });
+  else { if (openOverlay() || state.pastDate) closeOverlays(); scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }); }
+}
+for (const b of ['todayBtn', 'brand', 'homeBtn']) $(b).addEventListener('click', goToday);
+$('tlBtn').addEventListener('click', () => { if (AT.min != null && canRewind()) backToNow(); else if (tl.hidden) openTimeline(); });
+$('backBtn').addEventListener('click', () => { if (tl.hidden) backToList(); else leaveToToday(); });
 
-/* ================= rewind: drag the time in the date card back through today (README 2.5.3 "倒轉今天") =================
+
+/* ================= rewind: drag the building, or the time in the top line, back through today (README 2.5.3 "倒轉今天") =================
    Today's home page only, from 00:00 to now: what has not happened yet cannot be seen. Everything that follows the sun
-   (the sky, the text colours, the building's light and shadow) is worked out from the minute shown (minuteMs), so the
+   (the sky, the page, the building's light and shadow) is worked out from the minute shown (minuteMs), so the
    rewind only moves that minute; the real time (state.minute) stays as it is.
-   - Under the card, the sun's path through today in the site's own pixels (paintDayline): the sun on its arc, the
-     horizon, and along the bottom the colour of the sky at each moment (BG_STOPS as designed, dusk's violet included).
+   - Under the building, the day's arc: 00:00 to 24:00 with a needle at the minute shown (paintArc).
    - The building is a sundial: its shadow follows the sun while the time moves, redrawn as often as a bake allows
      (swing); the colours change every frame.
    - Slow fingers move a minute at a time, fast ones up to GAIN_MAX minutes a pixel. Dawn, sunrise, sunset and dusk are
@@ -1265,10 +1283,11 @@ const FLING_MAX = .9;    // minutes a millisecond, the fastest glide after letti
 const IDLE_BACK = 60e3;  // left alone this long, the time rolls back to now
 const whenCard = $('whenCard');
 const canRewind = () => tl.hidden && reader.hidden && !state.pastDate && !!$('clockRoll');
-// a slider (focusable, the sideways cursor, the ‹ hint) on today's home page only
+// a slider (focusable, the sideways cursor) on today's home page only
 function syncCardRole() {
   const on = canRewind(); whenCard.tabIndex = on ? 0 : -1;
-  if (on) whenCard.setAttribute('role', 'slider'); else whenCard.removeAttribute('role');
+  if (on) { whenCard.setAttribute('role', 'slider'); whenCard.setAttribute('aria-label', 'Time of day. Drag sideways, or use the arrow keys, to see earlier today'); syncSlider(); }
+  else for (const a of [...whenCard.getAttributeNames()]) if (a === 'role' || a.startsWith('aria-')) whenCard.removeAttribute(a);
   stage.setAttribute('aria-label', on ? "Today's building. Drag sideways to see it earlier today. Tap to open the timeline."
     : 'The building. Swipe left or right for other years. Tap to open the timeline.');
 }
@@ -1286,111 +1305,78 @@ function sunDay() {
 const markNear = (m, r) => sunDay().list.find(k => Math.abs(k.m - m) <= r && k.m <= state.minute) || null;
 const cardSub = () => AT.min == null || !AT.mark ? todayWd() : `${todayWd()} · ${AT.mark}`;
 function syncSlider() {
+  if (!canRewind()) return;
+  whenCard.setAttribute('aria-valuemin', 0);
   whenCard.setAttribute('aria-valuemax', state.minute);
   whenCard.setAttribute('aria-valuenow', shownMin());
   whenCard.setAttribute('aria-valuetext', AT.min == null ? `${hm(state.minute)}, now` : `${hm(AT.min)}${AT.mark ? ', ' + AT.mark : ''}`);
 }
 
-/* the day's track: under the date card, today from 00:00 to 24:00 at the site's own pixels (144 columns of 10 minutes,
-   2x on a phone, 3x wide): the horizon, the sun's arc, along the bottom the colour of the sky at each moment, and a
-   cursor at the minute shown. It is the time's own axis, off the building, so nothing covers what the rewind changes:
-   - drag along it, or tap it: the place is the time (the whole day in one stroke; the building's drag is the fine one);
-   - under it the day's four moments (dawn, sunrise, sunset, dusk): a tap goes there. Those still to come are off;
-   - the time itself is said once, in the card above (and the moment's name beside the weekday).
-   Open (.on) while the time moves. Left rewound, it folds to its last rows (.mini: the sky band and the cursor), the
-   trace that the page is not at now; pointing at it or tapping it opens it again. */
-const DL = { W: 144, H: 17, HY: 12, BAND: 15, MINI: 4 }; // the horizon's row, the sky band's first row (two rows), the rows left when folded
-const dayline = document.createElement('div');
-dayline.className = 'dayline';
-dayline.innerHTML = `<div class="dl-track"><div class="dl-clip"><canvas width="${DL.W}" height="${DL.H}" aria-hidden="true"></canvas></div></div><div class="dl-marks"></div>`;
-dayline.style.setProperty('--dl-h', DL.H); dayline.style.setProperty('--dl-mini', DL.MINI);
-document.querySelector('.top').append(dayline);
-const dlTrack = dayline.firstChild, dlCanvas = dayline.querySelector('canvas'), dlMarks = dayline.lastChild;
-// one of its pixels on the screen: 2px on a phone, 3px where there is room
-function placeDayline() { dayline.style.setProperty('--dl', cl(Math.floor((Math.min(innerWidth, 600) - 56) / DL.W), 2, 3) + 'px'); }
-// the card's own colours (over the sky they are the zenith's: day.css .top)
-const rgbOf = v => { const h = getComputedStyle(dayline).getPropertyValue(v).trim().replace('#', ''); return [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16) || 0); };
-// the sun's row for its height: the horizon's row just above it, the day's highest at the top (row 1)
-const sunRow = (alt, top) => DL.HY - 1 - Math.round(Math.max(0, alt) / Math.max(20, top) * (DL.HY - 2));
-function paintDayline() {
-  const S = sunDay(), g = dlCanvas.getContext('2d'), img = g.createImageData(DL.W, DL.H), px = img.data;
-  const ink = rgbOf('--ink'), soft = rgbOf('--ink-soft'), acc = rgbOf('--accent'), bg = rgbOf(document.querySelector('.top').classList.contains('on-ground') ? '--bg' : '--sky-top');
-  const put = (x, y, c, a) => { if (x < 0 || y < 0 || x >= DL.W || y >= DL.H) return; const i = (y * DL.W + x) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = Math.round(a * 255); };
-  const now = state.minute, shown = shownMin();
-  for (let x = 0; x < DL.W; x++) {
-    const m = x * 10 + 5, alt = S.alt[m], later = m > now;
-    // the horizon, faint; the hours still to come only as dots
-    if (!later || x % 2 === 0) put(x, DL.HY, ink, later ? .1 : .22);
-    // the sun's path while it is up (later today, every other column); at night only the horizon
-    if (alt >= 0 && (!later || x % 2 === 0)) put(x, sunRow(alt, S.top), soft, later ? .25 : .85);
-    // the sky band: the colour of the sky at that moment (as designed), veiled where it is still to come
-    const c = siteSky.bgFor(alt).map((v, j) => later ? v + (bg[j] - v) * .72 : v);
-    put(x, DL.BAND, c, 1); put(x, DL.BAND + 1, c, 1);
+/* the day's arc, under the building: today from 00:00 on the left to 24:00 on the right, a mark every two hours, noon in
+   the middle, and the needle at the minute shown. The hours still to come are faint.
+   - Drag along it, or tap it: the place is the time (the whole day in one stroke; the building's drag is the fine one).
+   - Under it, until the first rewind, the words that say so; while the time moves or is not now, the day's four moments
+     (dawn, sunrise, sunset, dusk): a tap goes there. Those still to come are off. */
+const ARC = { W: 440, H: 62, x: 10, rise: 38, y: 50 }; // the drawing's size; where the arc begins, how far its ends rise over its middle, and the middle's height
+ARC.R = ((ARC.W / 2 - ARC.x) ** 2 + ARC.rise ** 2) / (2 * ARC.rise); ARC.half = Math.asin((ARC.W / 2 - ARC.x) / ARC.R);
+// the point `up` px inside the arc at t (0: midnight, 1: midnight again), and back: t for a place across it
+const arcAt = (t, up = 0) => { const a = (t * 2 - 1) * ARC.half, r = ARC.R - up; return `${(ARC.W / 2 + r * Math.sin(a)).toFixed(2)} ${(ARC.y - ARC.R + r * Math.cos(a)).toFixed(2)}`; };
+const arcT = x => (Math.asin(cl((x - ARC.W / 2) / ARC.R, -1, 1)) / ARC.half + 1) / 2;
+const arcPath = (a, b) => `M${arcAt(a)}A${ARC.R} ${ARC.R} 0 0 0 ${arcAt(b)}`;
+const arc = $('arc');
+arc.innerHTML = `<div class="arc-track"><svg viewBox="0 0 ${ARC.W} ${ARC.H}" aria-hidden="true"><g class="been"><path/><path class="ticks"/></g><g class="later"><path/><path class="ticks"/></g><path class="hand"/><circle class="head" r="4"/></svg></div>
+  <div class="arc-words"><span class="arc-hint" aria-hidden="true">← Drag to rewind light →</span><div class="arc-marks"></div></div>`;
+const arcTrack = arc.firstChild, arcMarks = arc.querySelector('.arc-marks');
+const [beenLine, beenTicks, laterLine, laterTicks, hand] = arc.querySelectorAll('path'), handHead = arc.querySelector('.head');
+function paintArc() {
+  const now = state.minute / 1440, at = shownMin() / 1440, S = sunDay();
+  beenLine.setAttribute('d', arcPath(0, now)); laterLine.setAttribute('d', arcPath(now, 1));
+  const ticks = [[], []];
+  for (let k = 0; k <= 12; k++) ticks[k / 12 > now ? 1 : 0].push(`M${arcAt(k / 12, k === 6 ? 0 : 4)}L${arcAt(k / 12, k === 6 ? 15 : 10)}`);
+  beenTicks.setAttribute('d', ticks[0].join('')); laterTicks.setAttribute('d', ticks[1].join(''));
+  hand.setAttribute('d', `M${arcAt(at, -6)}L${arcAt(at, 14)}`);
+  const [cx, cy] = arcAt(at, 14).split(' '); handHead.setAttribute('cx', cx); handHead.setAttribute('cy', cy);
+  // the day's moments under the arc, in the order they come (made once a day); the ones still to come are off
+  if (arc._day !== state.day) {
+    arc._day = state.day;
+    arcMarks.innerHTML = S.list.map(k => `<button type="button" class="arc-m" data-m="${k.m}" title="${hm(k.m)}" aria-label="${k.name}, ${hm(k.m)}">${k.name}</button>`).join('');
   }
-  // the marks: a tick under the band
-  for (const k of S.list) put(Math.floor(k.m / 10), DL.BAND - 1, soft, k.m > now ? .3 : .7);
-  // the cursor: a line down the track at the minute shown, with a small head over the band (the folded strip shows
-  // the head and the band only)
-  const sx = Math.min(DL.W - 1, Math.floor(shown / 10)), head = DL.H - DL.MINI;
-  for (let y = 0; y < DL.H; y++) put(sx, y, acc, y < head ? .5 : 1);
-  put(sx - 1, head, acc, 1); put(sx + 1, head, acc, 1);
-  g.putImageData(img, 0, 0);
-  // the day's moments under the track, in the order they come (made once a day); the ones still to come are off
-  if (dayline._day !== state.day) {
-    dayline._day = state.day;
-    dlMarks.innerHTML = S.list.map(k => `<button type="button" class="dl-m" data-m="${k.m}" title="${hm(k.m)}" aria-label="${k.name}, ${hm(k.m)}">${k.name}</button>`).join('');
-  }
-  for (const b of dlMarks.children) { b.disabled = +b.dataset.m > now; b.classList.toggle('at', +b.dataset.m === AT.min); }
+  for (const b of arcMarks.children) { b.disabled = +b.dataset.m > state.minute; b.classList.toggle('at', +b.dataset.m === AT.min); }
+  arc.classList.toggle('away', AT.min != null);
 }
-let daylineOff = 0;
-// while it is open the page's colour keeps up with the time (body.rewinding: day.css), instead of its slow 1.2s fade
-function openDayline() {
-  clearTimeout(daylineOff);
-  placeDayline(); dayline.classList.remove('mini'); dayline.classList.add('on');
-  paintDayline(); document.body.classList.add('rewinding');
-}
-// it goes a moment after the time comes to rest: folded to its trace when the page is left rewound, away at now
-function closeDayline(ms = 1600) {
-  clearTimeout(daylineOff);
-  daylineOff = setTimeout(() => {
-    if (scrub || dayline.matches(':hover')) return closeDayline(900); // still in hand
-    dayline.classList.remove('on'); dayline.classList.toggle('mini', AT.min != null && canRewind());
-    document.body.classList.remove('rewinding');
+let arcRest = 0;
+// while the time moves, the colours keep up with it (body.rewinding: day.css), instead of their slow 1.2s change
+function wakeArc() { clearTimeout(arcRest); paintArc(); arc.classList.add('on'); document.body.classList.add('rewinding'); }
+// a moment after the time comes to rest the moments go again (they stay while the page is not at now: .away)
+function restArc(ms = 1600) {
+  clearTimeout(arcRest);
+  arcRest = setTimeout(() => {
+    if (scrub || arc.matches(':hover')) return restArc(900); // still in hand
+    arc.classList.remove('on'); document.body.classList.remove('rewinding');
   }, ms);
 }
-// on the track: the place is the time. A tap or a drag goes there, and a moment close by catches it. On the folded
-// strip a tap only opens it (a drag still moves the time).
+// on the arc: the place is the time. A tap or a drag goes there, and a moment close by catches it
 let scrub = null;
 function scrubTo(ev) {
-  const r = dlCanvas.getBoundingClientRect(), m = cl((ev.clientX - r.left) / r.width * 1440, 0, state.minute);
+  const r = arcTrack.getBoundingClientRect(), m = cl(arcT((ev.clientX - r.left) / r.width * ARC.W) * 1440, 0, state.minute);
   const k = markNear(m, 1440 / r.width * 3);
   queueAt(k ? k.m : m);
 }
-dlTrack.addEventListener('pointerdown', ev => {
+arcTrack.addEventListener('pointerdown', ev => {
   if (!canRewind() || ev.button > 0) return;
   ev.preventDefault(); AT.user = true; AT.teasing = false; clearTimeout(AT.teaseT); stopMotion();
-  scrub = { id: ev.pointerId, x: ev.clientX, armed: !dayline.classList.contains('mini') };
-  dlTrack.setPointerCapture(ev.pointerId); openDayline();
-  if (scrub.armed) scrubTo(ev);
+  scrub = { id: ev.pointerId };
+  arcTrack.setPointerCapture(ev.pointerId); wakeArc(); scrubTo(ev);
 });
-dlTrack.addEventListener('pointermove', ev => {
-  if (!scrub || ev.pointerId !== scrub.id) return;
-  if (!scrub.armed && Math.abs(ev.clientX - scrub.x) > 4) scrub.armed = true;
-  if (scrub.armed) scrubTo(ev);
-});
-function scrubEnd(ev) {
-  if (!scrub || ev.pointerId !== scrub.id) return;
-  const opened = !scrub.armed; scrub = null;
-  settle(); if (opened) closeDayline(4000);
-}
-dlTrack.addEventListener('pointerup', scrubEnd); dlTrack.addEventListener('pointercancel', scrubEnd);
-dayline.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse' && dayline.classList.contains('mini') && canRewind()) { openDayline(); closeDayline(); } });
-dlMarks.addEventListener('click', ev => {
-  const b = ev.target.closest('.dl-m');
+arcTrack.addEventListener('pointermove', ev => { if (scrub && ev.pointerId === scrub.id) scrubTo(ev); });
+function scrubEnd(ev) { if (scrub && ev.pointerId === scrub.id) { scrub = null; settle(); } }
+arcTrack.addEventListener('pointerup', scrubEnd); arcTrack.addEventListener('pointercancel', scrubEnd);
+arcMarks.addEventListener('click', ev => {
+  const b = ev.target.closest('.arc-m');
   if (!b || b.disabled || !canRewind()) return;
   AT.user = true; AT.teasing = false; clearTimeout(AT.teaseT);
   const from = shownMin(), to = +b.dataset.m;
-  openDayline(); glide(from, to, cl(Math.abs(from - to) * 1.2, 300, 800));
+  wakeArc(); glide(from, to, cl(Math.abs(from - to) * 1.2, 300, 800));
 });
 
 /* the minute shown */
@@ -1399,21 +1385,20 @@ function showAt(min) {
   const next = min >= state.minute ? null : min, prev = shownMin();
   if (next === AT.min) return;
   AT.min = next;
-  // the whole site's sky follows (sky.js keepAt): the notes, the timeline and the works keep this minute
+  // kept for this tab (sky.js keepAt): coming back from the timeline, a work or a note finds the sky at this minute
   if (next == null) siteSky.keepAt(null); else if (!AT.teasing) siteSky.keepAt(minuteMs());
   const mark = next == null ? null : (sunDay().list.find(k => k.m === next) || {}).name || null;
   if (mark && mark !== AT.mark && navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
   AT.mark = mark;
   siteSky.rollClock($('clockRoll'), next == null ? Date.now() : minuteMs(), shownMin() < prev);
   whenCard.classList.toggle('is-rewound', next != null);
-  if (next != null && !AT.teasing) try { localStorage.setItem('rewound', '1'); whenCard.classList.remove('hint'); } catch (e) {}
-  ctaFor('Today');
+  if (next != null && !AT.teasing) { arc.classList.remove('hint'); try { localStorage.setItem('rewound', '1'); } catch (e) {} }
+  setView('Today');
   dialTo(todayISO(), cardSub(), true);
   syncSlider();
   // the colours at once (the shadow as it is: LIGHT keeps its sx, sy); the shadow as soon as it can be drawn
   LIGHT = Object.assign(lightFor(minuteMs()), { sx: LIGHT.sx, sy: LIGHT.sy });
-  applyTheme(LIGHT); placePlate();
-  if (dayline.classList.contains('on') || dayline.classList.contains('mini')) paintDayline();
+  siteSky.paintSky(LIGHT); placePlate(); paintArc();
   swing();
   clearTimeout(AT.idle);
 }
@@ -1429,9 +1414,9 @@ function swing() {
     LIGHT = L; mount(false); placePlate();
   }, 180);
 }
-// the time comes to rest: the thumbnails and the words catch up, the strip goes, and in a minute it rolls back to now
+// the time comes to rest: the shadow and the words catch up, the arc rests, and in a minute it rolls back to now
 function settle() {
-  closeDayline();
+  restArc();
   clearTimeout(AT.bake); AT.bake = setTimeout(() => refreshLight(true), 60);
   clearTimeout(AT.idle);
   if (AT.min != null) AT.idle = setTimeout(backToNow, IDLE_BACK);
@@ -1469,38 +1454,36 @@ function fling(m, v) {
 // back to now: the digits roll forward to the time now (Now, or left alone for a minute)
 function backToNow() {
   if (AT.min == null) return;
-  openDayline();
+  wakeArc();
   glide(AT.min, state.minute, cl((state.minute - AT.min) * 1.2, 300, 900));
 }
-// leaving today's home page (the timeline, a past day, a work, a note): the rewind's controls go, the time in the card
-// is the real one again, but the sky stays at the minute shown (sky.js keepAt). Back on today's page, resumeAt.
+// leaving today's home page (the timeline, a past day, a work, a note): the rewind's controls go and the
+// time is the real one again, but the sky stays at the minute shown (sky.js keepAt). Back on today's page, resumeAt.
 function resetAt() {
   stopMotion(); clearTimeout(AT.bake); clearTimeout(AT.swingT); AT.swingT = 0;
   AT.drag = null;
-  clearTimeout(daylineOff); dayline.classList.remove('on', 'mini'); document.body.classList.remove('rewinding');
+  clearTimeout(arcRest); arc.classList.remove('on'); document.body.classList.remove('rewinding');
   if (AT.min == null) return;
   whenCard.classList.remove('is-rewound');
   if ($('clockRoll')) siteSky.rollClock($('clockRoll'));
   refreshLight(true); syncSlider();
 }
-// back on today's home page with the sky still rewound: the card shows that minute again, Now brings it back, and
+// back on today's home page with the sky still rewound: the top line shows that minute again, Now brings it back, and
 // left alone it rolls back to now (IDLE_BACK)
 function resumeAt() {
   if (AT.min == null || !canRewind()) return;
   if (!whenCard.classList.contains('is-rewound')) {
     whenCard.classList.add('is-rewound');
     if ($('clockRoll')) siteSky.rollClock($('clockRoll'), minuteMs(), true);
-    ctaFor('Today'); headerNow(); syncSlider();
+    setView('Today'); headerNow(); syncSlider();
   }
-  if (!dayline.classList.contains('on')) { placeDayline(); paintDayline(); dayline.classList.add('mini'); } // the trace
+  paintArc();
   clearTimeout(AT.idle); AT.idle = setTimeout(backToNow, IDLE_BACK);
 }
 
 /* by hand: drag (mouse, finger, pen), a sideways swipe on a trackpad, the keyboard */
 syncCardRole();
-whenCard.setAttribute('aria-label', 'Time of day. Drag sideways, or use the arrow keys, to see earlier today');
-whenCard.setAttribute('aria-valuemin', '0');
-try { if (!localStorage.getItem('rewound')) whenCard.classList.add('hint'); } catch (e) {}
+try { if (!localStorage.getItem('rewound')) arc.classList.add('hint'); } catch (e) {}
 // The same drag on two surfaces: the building (the big one, where the shadow is: the stage's handlers below hand a
 // sideways drag over to these) and the time itself.
 function rwStart(ev) {
@@ -1516,7 +1499,7 @@ function rwMove(ev, el, slop) {
   const dt = Math.max(1, ev.timeStamp - d.t);
   if (!d.moved) {
     if (Math.abs(ev.clientX - d.x) < slop) return;
-    d.moved = true; el.setPointerCapture(ev.pointerId); openDayline();
+    d.moved = true; el.setPointerCapture(ev.pointerId); wakeArc();
     dx = ev.clientX - d.x;
   }
   d.last = ev.clientX; d.t = ev.timeStamp;
@@ -1550,7 +1533,7 @@ whenCard.addEventListener('pointerup', rwEnd); whenCard.addEventListener('pointe
 function rwWheel(ev) {
   if (!canRewind() || Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
   ev.preventDefault(); ev.stopPropagation();
-  stopMotion(); openDayline();
+  stopMotion(); wakeArc();
   AT.wm = cl((AT.wm == null ? shownMin() : AT.wm) - ev.deltaX * .6, 0, state.minute);
   const k = markNear(AT.wm, 3);
   queueAt(k ? k.m : AT.wm);
@@ -1565,7 +1548,7 @@ whenCard.addEventListener('keydown', ev => {
     : ev.key === 'Home' ? 0 : ev.key === 'End' ? state.minute : null;
   if (m == null) return;
   ev.preventDefault(); ev.stopPropagation(); AT.user = true;
-  stopMotion(); openDayline(); showAt(m);
+  stopMotion(); wakeArc(); showAt(m);
   clearTimeout(AT.keyT); AT.keyT = setTimeout(settle, 900);
 });
 // first visit: once, a little after the page settles, the time rolls back 40 minutes and returns, so it reads as something
@@ -1576,23 +1559,24 @@ setTimeout(() => {
   if (AT.user || still() || !canRewind() || AT.min != null || document.hidden) return;
   try { if (localStorage.getItem('rewound') || localStorage.getItem('teased')) return; localStorage.setItem('teased', '1'); } catch (e) { return; }
   const from = state.minute;
-  openDayline();
+  wakeArc();
   glide(from, Math.max(0, from - 40), 700, () => { AT.teasing = true; AT.teaseT = setTimeout(() => {
     if (!AT.teasing || AT.min == null || AT.drag) return; // the visitor took over
     glide(AT.min, state.minute, 600, () => { AT.teasing = false; settle(); }); AT.teasing = true;
   }, 500); });
   AT.teasing = true;
 }, 2400);
-syncSlider(); resumeAt(); // a rewind kept from earlier in this tab
+paintArc(); syncSlider(); resumeAt(); // a rewind kept from earlier in this tab
 
 /* light: follows the sun over the city at the real time */
 function minuteMs() { return state.day - CITY.tz * 3600e3 + (AT.min == null ? state.minute : AT.min) * 60e3; }
 function refreshLight(rebake) {
   const L = lightFor(minuteMs()), shadowChanged = L.sx !== LIGHT.sx || L.sy !== LIGHT.sy;
-  LIGHT = L; applyTheme(L);
-  if (!state.items.length) return;
+  LIGHT = L; siteSky.paintSky(L);
+  if (!mainWorld) return;
   frames.clear();
-  if (rebake && shadowChanged) { renderThumbs(); mount(false); } else { paintThumbs(); renderText(); placePlate(); } // the platform takes the new ink
+  if (rebake && shadowChanged) mount(false);
+  else { drawWorld(mainWorld, clockT()); blit(mainWorld.view); renderText(); placePlate(); } // the platform takes the new ink
 }
 
 /* /notes/ and /works/ send readers here with ?view=notes or ?view=works: open the terminal on that list */
@@ -1600,10 +1584,10 @@ function openView() {
   const v = new URLSearchParams(location.search).get('view');
   if (v !== 'notes' && v !== 'works') return;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
-  setTimeout(() => { openTerm(); scrollTo({ top: document.querySelector('.term').offsetTop - 80 }); run(v === 'notes' ? 'ls notes' : 'ls works', true); }, 300);
+  setTimeout(() => { run(v === 'notes' ? 'ls notes' : 'ls works', true); }, 300);
 }
 
-/* the seconds in the date card, on the second */
+/* the seconds in the top line, on the second */
 function secondTick() {
   const r = $('clockRoll');
   if (r && !document.hidden && (AT.min == null || !canRewind())) siteSky.rollClock(r); // rewound: today's card holds the minute shown
@@ -1622,19 +1606,22 @@ function frame(now) {
 setInterval(() => {
   const r = taipeiParts(Date.now()), day = dayMs(r.y, r.m, r.d);
   state.minute = r.h * 60 + r.min;
-  if (day !== state.day && tl.hidden && !state.pastDate) { state.day = day; AT.min = null; AT.marks = null; siteSky.keepAt(null); refreshLight(true); renderDay(); ctaFor('Today'); } else { refreshLight(true); refreshToday(); }
-  syncSlider();
+  if (day !== state.day && tl.hidden && !state.pastDate) { state.day = day; AT.min = null; AT.marks = null; siteSky.keepAt(null); refreshLight(true); renderDay(); setView('Today'); } else { refreshLight(true); refreshToday(); }
+  syncSlider(); paintArc();
   if (r.min % 10 === 0) loadCheckin(); // a page left open hears of new check-ins
 }, 60e3);
-addEventListener('resize', () => { sizeStage(); if (mainWorld) fitCanvas(mainWorld); if (!tl.hidden && $('tlc') && TL.cur) { fitTl($('tlc')); layoutRow(); } onScroll(); });
-// the words change height once the web fonts arrive (Quattro sets wider than the fallback), so measure again
-if (document.fonts) document.fonts.addEventListener('loadingdone', () => { sizeStage(); if (mainWorld) fitCanvas(mainWorld); onScroll(); });
+// the picture changes size with the window, and with the words when the fonts arrive
+new ResizeObserver(() => { if (mainWorld) fitCanvas(mainWorld); }).observe(stage);
+function refit() {
+  fitWords(); updateMore();
+  if (!tl.hidden && TL.cur) { fitTl($('tlc')); renderRuler(); markRuler(); renderRow(); }
+}
+addEventListener('resize', refit);
+if (document.fonts) document.fonts.addEventListener('loadingdone', refit);
 
-applyTheme(LIGHT);
 refreshLight(false);
 renderDay();
 loadCheckin();
-onScroll();
 route();
 openView();
 requestAnimationFrame(frame);
