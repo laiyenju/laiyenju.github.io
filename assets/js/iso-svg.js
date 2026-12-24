@@ -203,9 +203,11 @@ const Iso = (() => {
     }
     // a round tower: 32 sides, its two outer lines exactly where it turns away from us
     cyl(x, y, r, z0, z1, mat, o = {}) { return this.prism(ring(x, y, r, o.n || 32, o.ry), z0, z1, mat, { smooth: true, ...o }); }
-    // rings of one shape over another (a dome, a cone, a spire): levels [[z, scale]…] of `plan` around (x, y)
+    /* rings of one shape over another (a dome, a cone, a spire): levels [[z, scale, dx, dy]…] of `plan` around (x, y); dx, dy: how
+       far that ring is moved, for a body that leans or bends. o.along 'x': it lies on its side (a horse's body), so its levels
+       are [x, scale, dy, dz], and (x, y) and plan are then (y, z) */
     loft(x, y, plan, levels, mat, o = {}) {
-      const at = k => plan.map(p => [x + p[0] * levels[k][1], y + p[1] * levels[k][1], levels[k][0]]), N = plan.length, w = o.w == null ? 1 : o.w;
+      const at = k => { const [c, s, dx = 0, dy = 0] = levels[k]; return plan.map(p => { const a = x + dx + p[0] * s, b = y + dy + p[1] * s; return o.along === 'x' ? [c, a, b] : [a, b, c]; }); }, N = plan.length, w = o.w == null ? 1 : o.w;
       plan = area(plan) < 0 ? plan.slice().reverse() : plan;
       const rows = levels.map((_, k) => at(k)), seen = [];
       for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < N; i++) {
@@ -222,7 +224,7 @@ const Iso = (() => {
       }
       const top = levels[levels.length - 1];
       if (top[1] > 1e-6) this.face(rows[rows.length - 1], o.top || mat);
-      if (o.cast !== false) for (let k = 0; k + 1 < levels.length; k++) this.casts.push([hull(rows[k].map(p => [p[0], p[1]])), levels[k][0], levels[k + 1][0]]);
+      if (o.cast !== false && !o.along) for (let k = 0; k + 1 < levels.length; k++) this.casts.push([hull(rows[k].map(p => [p[0], p[1]])), levels[k][0], levels[k + 1][0]]);
       return this;
     }
     dome(x, y, r, z, h, mat, o = {}) {
@@ -286,6 +288,49 @@ const Iso = (() => {
       for (let i = 1; i < n; i++) { const a = e0 + (e1 - e0) * i / n, t = f ? Math.min(1, Math.min(a - e0, e1 - a) / c) : 1, q = fall * (1 - t); for (const k of [1, -1]) this.edge(P(a, m + k * run, foot), P(a, m + k * q, z + h - s * q), 3, null, lift); }
       if (o.cap !== false) { const t = o.cap || .07, A = P(e0 + c, m - t, z + h - t * .5), B = P(e1 - c, m + t, z + h + t * 1.6); this.isoBox(...A, ...B, mat, { w: 2, cast: false }); }
       if (o.cast !== false) this.casts.push([[P(e0, m - run), P(e1, m - run), P(e1, m + run), P(e0, m + run)].map(q => [q[0], q[1]]), z, z + h * .4], [[P(e0 + c, m - half * .3), P(e1 - c, m - half * .3), P(e1 - c, m + half * .3), P(e0 + c, m + half * .3)].map(q => [q[0], q[1]]), z, z + h]);
+      return this;
+    }
+    /* A roof with hips, straight or as on a temple: hollow slopes, lifted corners, and a gable over the hips (irimoya). The
+       ridge runs along 'x' or 'y'. o: over (how far it hangs past the walls; ends: past the two ends, if not as far), hip (how far up the slope its ends are hipped:
+       0 a plain gable, 1 to the ridge), sag (how hollow its slopes are, 0 to .6), curl (how far its corners lift), gap
+       (between two lines of tiles; 0: none), eave (how thick its edge is), wall (the gable), top (0 to 1: cut flat at that
+       height of the slope, a mansard), cap (how high its ridge stands; 0: none), horn (how far the ends of the ridge rise over it;
+       horns: their material), rim (the material of its edge and ridge), set (how far its gable stands back from its edge).
+       h: from the walls' top to the ridge (or to the flat top) */
+    hipRoof(x0, y0, x1, y1, z, h, along, mat, o = {}) {
+      const X = along === 'x', v = o.over || 0, w = o.w == null ? 1 : o.w, P = (a, b, k) => X ? [a, b, k] : [b, a, k], u = o.ends == null ? v : o.ends, [a0, a1, b0, b1] = X ? [x0 - u, x1 + u, y0 - v, y1 + v] : [y0 - u, y1 + u, x0 - v, x1 + v];
+      const R = (b1 - b0) / 2, m = (b0 + b1) / 2, S = (o.top || 1) * R, g = Math.min((o.hip == null ? .5 : o.hip) * R, S, (a1 - a0) / 2), sag = o.sag || 0, curl = o.curl || 0, th = o.eave == null ? .1 : o.eave, rim = o.rim || mat, bend = sag || curl;
+      const p = t => t * (1 - sag) + sag * t * t, H = h / (1 - p(v / S)), foot = z + .06 + curl * .35 - H * p(v / S), D = Math.min(R, (a1 - a0) / 2) * .95;
+      const rise = (d, s) => foot + H * p(s / S) + curl * Math.max(0, 1 - d / D) ** 2 * Math.max(0, 1 - s / D);
+      const slope = (k, a, s) => P(a, m + k * (R - s), rise(Math.min(a - a0, a1 - a), s)), end = (e, b, s) => P(e > 0 ? a1 - s : a0 + s, b, rise(Math.min(b - b0, b1 - b), s));
+      const cuts = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), rows = [...(g ? cuts(0, g, bend ? 3 : 1) : [0]), ...(S - g > 1e-6 ? cuts(g, S, bend ? 4 : 1).slice(1) : [])], N = curl ? 10 : 1, T = cuts(0, 1, N).map(t => (1 - Math.cos(t * Math.PI)) / 2), up = .02;
+      const tilt = H / S, paint = (a, b) => paintOf(mat, [...(X ? [a, b] : [b, a]).map(q => q * tilt), 1].map(q => q / Math.hypot(tilt, 1))), ink = (Q, w, k = up) => Q.slice(1).forEach((q, i) => this.edge(Q[i], q, w, null, k));
+      const cell = (Q, pt, out) => this.face(Q.filter((q, i) => Math.hypot(...q.map((v, j) => v - Q[(i + 1) % Q.length][j])) > 1e-6), pt, { out }), strip = (Q, t, pt, out) => { Q.slice(1).forEach((q, i) => this.face([Q[i], q, [q[0], q[1], q[2] - t], [Q[i][0], Q[i][1], Q[i][2] - t]], pt, { out })); ink(Q.map(q => [q[0], q[1], q[2] - t]), 2); };
+      const A = s => a0 + Math.min(s, g), B = s => a1 - Math.min(s, g), n = Math.max(2, Math.round((a1 - a0) / (o.gap || .3))), k2 = Math.max(2, Math.round((b1 - b0) / (o.gap || .3))), upTo = t => [...rows.filter(s => s < t - 1e-6), t];
+      for (const k of [-1, 1]) {
+        for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < N; i++) { const [s, r] = [rows[j], rows[j + 1]], at = (s, t) => slope(k, A(s) + (B(s) - A(s)) * t, s); cell([at(s, T[i]), at(s, T[i + 1]), at(r, T[i + 1]), at(r, T[i])], paint(0, k), P(0, k, 1)); }
+        if (o.gap !== 0) for (let i = 1; i < n; i++) { const a = a0 + (a1 - a0) * i / n, d = Math.min(a - a0, a1 - a); ink(upTo(d < g ? d : S).map(s => slope(k, a, s)), 3, .07); }
+        if (k > 0 || tilt < 1 - sag) ink(T.map(t => slope(k, a0 + (a1 - a0) * t, 0)), w);
+        for (const e of [-1, 1]) ink(rows.map(s => slope(k, e > 0 ? B(s) : A(s), s)), w);
+      }
+      if (g) for (const e of [-1, 1]) {
+        for (let j = 0; rows[j] < g - 1e-6; j++) for (let i = 0; i < N; i++) { const [s, r] = [rows[j], rows[j + 1]], at = (s, t) => end(e, b0 + s + (b1 - b0 - 2 * s) * t, s); cell([at(s, T[i]), at(s, T[i + 1]), at(r, T[i + 1]), at(r, T[i])], paint(e, 0), P(e, 0, 1)); }
+        if (o.gap !== 0) for (let i = 1; i < k2; i++) { const b = b0 + (b1 - b0) * i / k2; ink(upTo(Math.min(g, b - b0, b1 - b)).map(s => end(e, b, s)), 3, .07); }
+        if (e > 0 || tilt < 1 - sag) ink(T.map(t => end(e, b0 + (b1 - b0) * t, 0)), w); if (S - g > 1e-6) ink([end(e, b0 + g, g), end(e, b1 - g, g)], 2);
+      }
+      // the gable over the hips that looks at us, its boards and its edge; the edge of the eaves
+      if (S - g > 1e-6 && !o.top) {
+        const c = a1 - g, G = rows.filter(s => s > g - 1e-6), set = o.set || .1, q = (k, s, t) => { const r = slope(k, c, s); return P(c - t, m + k * (R - s), r[2]); };
+        for (let j = 0; j + 1 < G.length; j++) cell([q(-1, G[j], set), q(1, G[j], set), q(1, G[j + 1], set), q(-1, G[j + 1], set)], o.wall || 'concrete', P(1, 0, 0));
+        if (g) this.face([q(-1, g, set), q(1, g, set), q(1, g, 0), q(-1, g, 0)], mat, { out: [0, 0, 1] });
+        for (const k of [-1, 1]) strip(G.map(s => slope(k, c, s)), .13, this.tone(rim, X ? 'r' : 'l'), P(1, 0, 0));
+      }
+      if (th) { strip(T.map(t => slope(1, a0 + (a1 - a0) * t, 0)), th, this.tone(rim, X ? 'l' : 'r'), P(0, 1, 0)); if (g) strip(T.map(t => end(1, b0 + (b1 - b0) * t, 0)), th, this.tone(rim, X ? 'r' : 'l'), P(1, 0, 0)); }
+      const top = z + h + .02;
+      if (o.top) { const Q = [P(A(S), m - R + S, top), P(B(S), m - R + S, top), P(B(S), m + R - S, top), P(A(S), m + R - S, top)]; this.face(Q, o.deck || mat, { out: [0, 0, 1], w }); }
+      else if (a1 - a0 - 2 * g > .05 && o.cap !== 0) { const t = .07, k = o.cap || .16; this.isoBox(...P(a0 + g, m - t, top - .04), ...P(a1 - g, m + t, top + k), rim, { w: 2, cast: false }); if (o.horn) for (const a of [a0 + g, a1 - g - t * 2]) this.isoBox(...P(a, m - t * 1.6, top), ...P(a + t * 2, m + t * 1.6, top + k + o.horn), o.horns || rim, { w: 2, cast: false }); }
+      else if (g) ink([slope(1, A(S), S), slope(1, B(S), S)], w);
+      if (o.cast !== false) { const box = (d, lo, hi) => this.casts.push([[P(a0 + Math.min(d, g), b0 + d), P(a1 - Math.min(d, g), b0 + d), P(a1 - Math.min(d, g), b1 - d), P(a0 + Math.min(d, g), b1 - d)].map(q => [q[0], q[1]]), lo, hi]); box(0, z - .1, z + .1); box(R * .35, z, z + h * .5); if (!o.top) box(R * .75, z, z + h); else box(S, z, z + h); }
       return this;
     }
     // a natural stone: r is half its width, h its height
@@ -449,6 +494,17 @@ const Iso = (() => {
       this.lights.push({ poly: wind(pts.map(v => [U(v[0], v[1]), V(v[0], v[1], v[2])])), plane: [-3 * (n[0] - n[1]) / (2 * C * turn), -(n[0] + n[1] - 2 * n[2]) / turn, 3 * k / turn + this.lift()], late });
       return this;
     }
+    /* A window in a wall that looks neither way (a tower's cut corner). The wall runs on the plan from a to b, and h is
+       measured along it from a. o: n panes, bars (as in windowBand), round (a round one, as wide as h0 to h1), glass, late, lit, w */
+    facet(a, b, h0, z0, h1, z1, o = {}) {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], at = (h, z) => [a[0] + d[0] * h, a[1] + d[1] * h, z]; let n = [d[1], -d[0]]; if (n[0] + n[1] < 0) n = [-n[0], -n[1]];
+      const P = o.round ? ring((h0 + h1) / 2, (z0 + z1) / 2, (h1 - h0) / 2, 18) : [[h0, z0], [h1, z0], [h1, z1], [h0, z1]], Q = P.map(p => at(...p));
+      this.face(Q, paintOf(o.glass || 'glass', [...n, 0]), { on: true, both: true }); this.path(Q, o.w || 2, true);
+      for (let k = 1; k < (o.n || 1); k++) { const h = h0 + (h1 - h0) * k / o.n; this.path([at(h, z0), at(h, z1)], 2); }
+      for (const t of o.bars || []) this.path([at(h0, z0 + (z1 - z0) * t), at(h1, z0 + (z1 - z0) * t)], 2);
+      if (o.lit !== false) this.lightOn(Q, o.late == null ? this.rnd() * .6 : o.late);
+      return this;
+    }
     door(side, c, h0, z0, h1, z1, o = {}) {
       const m = matOf(o.mat || 'door'), y = side === 'y', r = o.deep == null ? .06 : o.deep, wall = matOf(o.wall || 'concrete');
       this.rect(side, c, h0, z0, h1, z1, y ? paint(m.l, m.nl) : paint(m.r, m.nr));
@@ -459,8 +515,8 @@ const Iso = (() => {
       if (o.lamp) this.lamp(side, c, (h0 + h1) / 2, z1 + .16, { r: o.lamp === true ? .9 : o.lamp });
       return this;
     }
-    // words on a wall. size: the height of a capital letter, in units. o.lit: they glow after dark
-    sign(side, c, h, z, size, text, o = {}) { this.signs.push({ side, at: proj(this.at(side, c, h, z)), size, text, mat: flat(o.mat || '#3a3a3c', o.night), lit: o.lit, font: o.font, anchor: o.anchor || 'middle', weight: o.weight || 700, gap: o.gap, fit: o.fit }); return this; }
+    // words on a wall. size: the height of a capital letter, in units. o.lit: they glow after dark; o.up: written up the wall, from its foot
+    sign(side, c, h, z, size, text, o = {}) { this.signs.push({ side, at: proj(this.at(side, c, h, z)), size, text, mat: flat(o.mat || '#3a3a3c', o.night), lit: o.lit, font: o.font, anchor: o.anchor || 'middle', weight: o.weight || 700, gap: o.gap, fit: o.fit, up: o.up }); return this; }
 
     /* ---- the parts a building is dressed with ---- */
     // a low wall around a roof (inside a rectangle at height z)
@@ -481,6 +537,30 @@ const Iso = (() => {
       this.patch('z', z, [[x0 + t + d, y0 + t + d], [x1 - t, y0 + t + d], [x1 - t, y1 - t], [x0 + t + d, y1 - t]], o.floor ? this.tone(o.floor, 't') : k);
       this.draw('z', z, [[x0 + t, y0 + t], [x1 - t, y0 + t], [x1 - t, y1 - t], [x0 + t, y1 - t]], 2, true);
       this.draw('z', z, [[x0 + t + d, y1 - t], [x0 + t + d, y0 + t + d], [x1 - t, y0 + t + d]], 2); this.draw('z', z, [[x0 + t, y0 + t], [x0 + t + d, y0 + t + d]], 2);
+      return this;
+    }
+    /* A torii that faces 'y' or 'x' at c, its middle at h: W between its two posts, H to the top of its double lintel, r how
+       thick its posts are. o: top (the material of the upper lintel), plaque, z (the ground), up (how far the lintel's ends lift), foot */
+    torii(side, c, h, W, H, r, mat, o = {}) {
+      const z = o.z || 0, y = side === 'y', box = (a, p, z0, b, q, z1, m) => this.isoBox(...(y ? [a, p, z + z0, b, q, z + z1] : [p, a, z + z0, q, b, z + z1]), m, { w: 2 }), e = W / 2 + r, up = o.up == null ? H * .05 : o.up, t = H * .062;
+      for (const s of [-1, 1]) { const [px, py] = y ? [h + s * W / 2, c] : [c, h + s * W / 2]; this.cyl(px, py, r, z, z + H * .87, mat, { n: 24 }); if (o.foot !== false) this.cyl(px, py, r * 1.35, z, z + r * .9, o.foot || mat, { n: 24, w: 2 }); }
+      box(h - e - W * .1, c - r * .5, H * .64, h + e + W * .1, c + r * .5, H * .72, mat); box(h - r * .8, c - r * .4, H * .72, h + r * .8, c + r * .62, H * .87, o.plaque || mat);
+      const lintel = (z0, k, far, lift) => { const a = e + far, P = [-1, -.62, -.25, 0, .25, .62, 1].map(q => [h + a * q, lift * Math.abs(q) ** 2.4]); return P.map(([q, d]) => [q, z + z0 + d]).concat(P.reverse().map(([q, d]) => [q, z + z0 + k + d])); };
+      this.extrude(side, lintel(H * .87, t, W * .16, up), c - r * .85, c + r * .85, mat, { smooth: true }); this.extrude(side, lintel(H * .87 + t, t, W * .21, up * 1.15), c - r * 1.15, c + r * 1.15, o.top || mat, { smooth: true });
+      return this;
+    }
+    // a stone lantern, h high; its lamp comes on after dark
+    stoneLantern(x, y, z, h = 1.3, mat = '#c9c4b8') {
+      const b = (r, a, c, m = mat, o = {}) => this.isoBox(x - r * h, y - r * h, z + a * h, x + r * h, y + r * h, z + c * h, m, { w: 2, cast: false, ...o });
+      b(.2, 0, .1); this.cyl(x, y, .075 * h, z + .1 * h, z + .52 * h, mat, { n: 12, w: 2 }); b(.17, .52, .6); b(.12, .6, .78, '#e9dcbf'); for (const s of ['x', 'y']) { const c = s === 'x' ? x : y, k = s === 'x' ? y : x; this.light(s, c + .12 * h, [[k - .08 * h, z + .63 * h], [k + .08 * h, z + .63 * h], [k + .08 * h, z + .76 * h], [k - .08 * h, z + .76 * h]], .1); }
+      this.loft(x, y, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(p => [p[0] * .23 * h, p[1] * .23 * h]), [[z + .78 * h, 1], [z + .92 * h, .28]], mat, { w: 2 }); this.ball(x, y, z + .96 * h, .05 * h, mat); this.glow([x, y, z + .7 * h], .7 * h, .5);
+      return this;
+    }
+    // one of the pair of guardian dogs before a shrine, sitting on its pedestal, s high in all; it looks along 'y' or 'x'
+    guardian(x, y, z, s = 1, mat = '#b9b4a8', look = 'y') {
+      const [dx, dy] = look === 'y' ? [0, 1] : [1, 0], r = .2 * s;
+      this.isoBox(x - r * 1.25, y - r * 1.25, z, x + r * 1.25, y + r * 1.25, z + .1 * s, mat, { w: 2 }); this.isoBox(x - r, y - r, z + .1 * s, x + r, y + r, z + .5 * s, mat, { w: 2 });
+      this.loft(x - dx * .03 * s, y - dy * .03 * s, ring(0, 0, r * .8, 14), [[z + .5 * s, 1], [z + .66 * s, .9], [z + .84 * s, .55]], mat, { smooth: true, w: 2 }); this.ball(x + dx * .06 * s, y + dy * .06 * s, z + .88 * s, .11 * s, mat);
       return this;
     }
     // a railing along points in space: posts every `gap`, a rail on top (and one at mid height)
@@ -641,6 +721,13 @@ const Iso = (() => {
       this.glow([x, y, z + h + .06], o.r || 1.1, .8); return this;
     }
     // a scooter parked by a wall, side on to us
+    // a parked bicycle in the plane 'y' or 'x', its back wheel at h; mat: the frame
+    bicycle(side, c, h, z = 0, s = 1, mat = '#4f7f8c') {
+      const q = (a, b) => [h + a * s, z + b * s], bar = (a, b) => this.beam(this.at(side, c, ...q(...a)), this.at(side, c, ...q(...b)), .075 * s, mat, { w: 3, cast: false });
+      for (const a of [0, .82]) { const P = ring(q(a, .25)[0], q(a, .25)[1], .25 * s, 18); this.draw(side, c, P, 2, true); this.draw(side, c, ring(q(a, .25)[0], q(a, .25)[1], .215 * s, 18), 3, true); this.draw(side, c, ring(q(a, .25)[0], q(a, .25)[1], .05 * s, 8), 3, true); }
+      for (const [a, b] of [[[0, .25], [.24, .62]], [[.24, .62], [.36, .25]], [[.36, .25], [0, .25]], [[.24, .62], [.7, .64]], [[.36, .25], [.7, .64]], [[.82, .25], [.67, .78]]]) bar(a, b);
+      this.draw(side, c, [q(.12, .72), q(.32, .72)], 1); this.draw(side, c, [q(.58, .8), q(.78, .76)], 1); return this;
+    }
     scooter(x, y, z, s = 1, mat = '#6f7477') {
       const c = proj([x, y, z]), d = c.d + 1, m = matOf(mat), pts = P => P.map(p => [c.u + p[0] * s, c.v + (-p[1] - p[0] * .5) * s]);
       const part = (k, pt, ...P) => this.sheet(pts(P), d + k * .01, typeof pt === 'string' ? (m[pt] ? paint(m[pt], m['n' + pt]) : flat(pt)) : pt, 2);
@@ -706,6 +793,17 @@ const Iso = (() => {
     // someone walking there and back along points in space; s: their height in units, secs: the whole way there
     walker(pts, o = {}) { this.life.push({ kind: 'walker', pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), s: o.s || .62, secs: o.secs || 24, from: o.from || 0, coat: o.coat || '#b8735c', dog: o.dog }); return this; }
     animal(kind, pts, o = {}) { this.life.push({ kind, pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), s: o.s || .5, secs: o.secs || 26, from: o.from || 0 }); return this; }
+    // someone on a bicycle
+    cyclist(pts, o = {}) { this.life.push({ kind: 'cyclist', pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), s: o.s || .8, secs: o.secs || 14, from: o.from || 0, coat: o.coat || '#b8735c' }); return this; }
+    /* A Ferris wheel facing 'y' or 'x', its axle at h, z: the rim and the legs stand still, the spokes and the cabins turn
+       (still in the line drawing). feet: the height of its ground, n: cabins, mats: rim, legs, and the cabins in turn. */
+    ferris(side, c, h, z, r, o = {}) {
+      const [rim, leg, ...cabs] = o.mats || ['#cf6d86', '#6fb3b0', '#e2bd62', '#d9849a', '#7fb8c4'], n = o.n || 20, at = (k, t) => { const a = t / 48 * Math.PI * 2; return [h + r * k * Math.cos(a), z + r * k * Math.sin(a)]; }, b = side === 'y' ? 1 : -1;
+      for (const e of [-.42, .42]) this.beam(this.at(side, c - .3, h + e * r, o.feet || 0), this.at(side, c - .12, h, z), .09, leg, { w: 2 });
+      for (let t = 0; t < 48; t++) for (const [k0, k1, m] of [[.86, .91, rim], [.6, .63, 'white']]) this.face([at(k0, t), at(k0, t + 1), at(k1, t + 1), at(k1, t)].map(p => this.at(side, c, ...p)), m, { both: true, w: [2, 0, 2, 0] });
+      for (const e of [-.42, .42]) this.beam(this.at(side, c + .3, h + e * r, o.feet || 0), this.at(side, c + .12, h, z), .11, leg, { w: 2 });
+      this.life.push({ kind: 'ferris', at: proj(this.at(side, c, h, z)), b, r, n, cabs, leg }); return this;
+    }
     // a flag on a pole (it stays, still, in the line drawing)
     flag(x, y, z, h, o = {}) { this.beam([x, y, z], [x, y, z + h], o.t || .05, 'steel'); const p = proj([x, y, z + h]); this.life.push({ kind: 'flag', at: p, s: o.s || .7, bands: o.bands || ['#c9574a'], mark: o.mark, dir: o.dir || 1 }); return this; }
     birds(x, y, z, n = 3, o = {}) { const c = proj([x, y, z]); this.life.push({ kind: 'birds', at: c, n, span: o.span || 5, secs: o.secs || 26 }); return this; }
@@ -932,7 +1030,7 @@ const Iso = (() => {
   }
   function signOf(s, X, Y, S, lit) {
     const m = s.side === 'y' ? [C, .5, 0, 1] : s.side === 'x' ? [C, -.5, 0, 1] : [C, -.5, C, .5], px = s.size * S / .72;
-    return `<text class="iso-sign" transform="matrix(${m.map(v => v.toFixed(4)).join(' ')} ${X(s.at.u)} ${Y(s.at.v)})" font-size="${px.toFixed(1)}" font-weight="${s.weight}" text-anchor="${s.anchor}"${s.gap ? ` letter-spacing="${(s.gap * px).toFixed(1)}"` : ''}${s.font ? ` font-family="${s.font}"` : ''}${s.fit ? ` textLength="${(s.fit * S).toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : ''} ${lit ? 'fill="#FFD9A0"' : `style="--d:${s.mat.d};--n:${s.mat.n}"`}>${s.text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</text>`;
+    return `<text class="iso-sign" transform="matrix(${m.map(v => v.toFixed(4)).join(' ')} ${X(s.at.u)} ${Y(s.at.v)})${s.up ? ' rotate(-90)' : ''}" font-size="${px.toFixed(1)}" font-weight="${s.weight}" text-anchor="${s.anchor}"${s.gap ? ` letter-spacing="${(s.gap * px).toFixed(1)}"` : ''}${s.font ? ` font-family="${s.font}"` : ''}${s.fit ? ` textLength="${(s.fit * S).toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : ''} ${lit ? 'fill="#FFD9A0"' : `style="--d:${s.mat.d};--n:${s.mat.n}"`}>${s.text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</text>`;
   }
   // lines that touch end to end become one stroke of the pen
   function chain(lines, X, Y) {
@@ -991,6 +1089,7 @@ const Iso = (() => {
       P('M-.4-.5C-.6-.52-.62-.78-.46-.8C-.34-.8-.32-.66-.42-.64', '#d59a62', '#5b4d49') + P('M.26-.62L.3-.9L.4-.8L.52-.9L.56-.68C.64-.64.68-.58.66-.54C.6-.48.4-.44.3-.5Z', '#d59a62', '#5b4d49') + P('M.5-.62C.62-.64.68-.58.66-.54C.6-.48.5-.48.46-.52Z', '#f3e7d6', '#75706f', 'stroke="none"') + '<path class="ln" d="M.5-.7v.02M.66-.59v.02"/>',
     cat: () => `<g class="iso-legs"><path class="ln a" d="M-.24-.22L-.28 0M.2-.22L.16 0"/><path class="ln b" d="M-.18-.22L-.12 0M.26-.22L.3 0"/></g>${P('M-.34-.36C-.2-.46.14-.42.28-.44C.34-.4.34-.24.28-.2C.1-.16-.16-.16-.28-.2C-.38-.24-.38-.32-.34-.36Z', '#8b8885', '#474e58')}<path class="ln" d="M-.34-.32C-.5-.36-.5-.6-.42-.7"/>${P('M.2-.42L.22-.64L.31-.56L.42-.64L.46-.44C.44-.36.26-.34.2-.42Z', '#8b8885', '#474e58')}`,
     sitcat: () => P('M-.22 0C-.3-.3-.12-.5 0-.52C.14-.5.24-.24.2 0Z', '#8b8885', '#474e58') + P('M-.14-.5L-.14-.78L-.04-.7L.08-.7L.18-.78L.18-.5C.12-.4-.08-.4-.14-.5Z', '#8b8885', '#474e58') + '<path class="ln iso-tail" d="M.18-.04C.4-.02.44-.2.36-.3"/>',
+    cyclist: l => `<path class="ln" d="M-.52-.17a.17 .17 0 1 0 .34 0a.17 .17 0 1 0-.34 0ZM.18-.17a.17 .17 0 1 0 .34 0a.17 .17 0 1 0-.34 0ZM-.35-.17L-.18-.46L.2-.46L.35-.17M-.18-.46L0-.17L.2-.46M-.35-.17H0M.2-.46L.17-.58H.28M-.21-.52H-.12"/><g class="iso-legs"><path class="ln a" d="M-.14-.54L.05-.38L-.02-.1"/><path class="ln b" d="M-.14-.54L.02-.32L.05-.2"/></g>${P('M-.24-.52C-.2-.8-.12-.9 .02-.92L.2-.62L.14-.6L-.02-.74L-.04-.5Z', l.coat, toHex(blend(hex('#26303D'), hex(l.coat), .35)))}${P('M-.02-1a.09 .09 0 1 0 .18 0a.09 .09 0 1 0-.18 0Z', '#e9cdb4', '#6b6467')}`,
     bird: () => '<path class="ln" d="M-.2-.06Q-.09-.16 0 0Q.09-.16.2-.06"/>',
   };
   // a small car, bus or boat, drawn as a model of its own along x or y
@@ -1020,6 +1119,11 @@ const Iso = (() => {
         const s = l.s * S, n = l.bands.length, hgt = s * .62, x = X(l.at.u), y = Y(l.at.v), w = s * l.dir * C, k = s * .5 * (l.dir > 0 ? 1 : -1) * .35;
         const at2 = (t, v) => `${(w * t).toFixed(1)} ${(k * t + v).toFixed(1)}`, strip = (a, b) => `M${at2(0, a)}Q${at2(.3, a - s * .07)} ${at2(.55, a)}T${at2(1, a)}L${at2(1, b)}Q${at2(.8, b + s * .07)} ${at2(.55, b)}T${at2(0, b)}Z`;
         out += `<g class="iso-stay" transform="translate(${x} ${y})"><g class="iso-flag">${l.bands.map((c, i) => P(strip(hgt * i / n, hgt * (i + 1) / n), c, toHex(blend(hex('#26303D'), hex(c), .4)), 'stroke="none"')).join('')}${l.mark ? P(strip(0, hgt * .54).replace(/[\d.-]+ [\d.-]+/g, q => q), l.mark, '#2a3550', 'stroke="none" transform="scale(.45 1)"') : ''}<path class="ln" d="${strip(0, hgt)}"/></g></g>`;
+        continue;
+      }
+      if (l.kind === 'ferris') {
+        const R = l.r * S, f = v => v.toFixed(1), ang = k => k / l.n * Math.PI * 2, spokes = Array.from({ length: l.n }, (_, k) => `M${f(R * .1 * Math.cos(ang(k)))} ${f(R * .1 * Math.sin(ang(k)))}L${f(R * .86 * Math.cos(ang(k)))} ${f(R * .86 * Math.sin(ang(k)))}`).join(''), disc = (x, y, q) => `M${f(x - q)} ${f(y)}a${f(q)} ${f(q)} 0 1 0 ${f(q * 2)} 0a${f(q)} ${f(q)} 0 1 0 ${f(-q * 2)} 0Z`;
+        out += `<g class="iso-stay" transform="matrix(${C} ${l.b * .5} 0 1 ${X(l.at.u)} ${Y(l.at.v)})"><g class="iso-wheel"><path class="ln" opacity=".5" d="${spokes}"/>${Array.from({ length: l.n }, (_, k) => P(disc(R * .97 * Math.cos(ang(k)), R * .97 * Math.sin(ang(k)), R * .052), l.cabs[k % l.cabs.length], toHex(blend(hex('#26303D'), hex(l.cabs[k % l.cabs.length]), .62)))).join('')}</g>${P(disc(0, 0, R * .1), l.leg, toHex(blend(hex('#26303D'), hex(l.leg), .5)))}</g>`;
         continue;
       }
       const sc = (l.s * S).toFixed(2);
