@@ -1,5 +1,5 @@
 {% comment %}Search and share: canonical URL, description, Open Graph / Twitter cards, structured data, icons.
-  Home, every work (_layouts/work.html) and every public note has a share card of its own, drawn again through the day by
+  Home, every work (works/<slug>.html) and every public note has a share card of its own, drawn again through the day by
   .github/workflows/og.yml and kept on the og branch (site.og_cards). ?v= is the hour this page was built, so that a
   site which keeps link previews takes the new drawing; the workflow builds the site again after it draws.{% endcomment %}
 {% assign seo_work = nil %}{% if page.work %}{% assign seo_work = site.data.works | where: "slug", page.work | first %}{% endif %}

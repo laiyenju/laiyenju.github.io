@@ -52,7 +52,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `_layouts/default.html` | 文章頁。從首頁打開時放進首頁的閱讀畫面（2.4） |
 | `_includes/` | `head.html`（文章頁的 `<head>`：字型、樣式）、`seo.html`（SEO 標籤） |
 | `notes/index.html`、`works/index.html` | `/notes/`、`/works/` 轉到首頁的 `?view=notes`、`?view=works` |
-| `works/<slug>.html`、`_layouts/work.html` | 每件作品用來分享的網址 `/works/<slug>/`：有自己的分享卡片，打開後轉到首頁的 `#work-<slug>`（3.2） |
+| `works/<slug>.html` | 每件作品自己的網址 `/works/<slug>/`：同一個首頁（`home.html`），一打開就是那件作品，有自己的標題和分享卡片（3.2） |
 | `sitemap.xml`、`robots.txt` | 給搜尋引擎 |
 
 **程式和樣式**
@@ -95,15 +95,15 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 ### 首頁網址
 
-分享這些網址會直接打開那個畫面。
+分享這些網址會直接打開那個畫面。點進作品時網址列就是 `/works/<slug>/`，直接複製就對了（`day.js` 的 `urlOf`）。
 
 | 網址 | 畫面 |
 |---|---|
 | `#timeline` | Timeline |
 | `#day-YYYY-MM-DD` | Timeline 停在那天。同一天第二棟以後加 `-2`、`-3` |
 | `#past-YYYY-MM-DD` | 首頁換成那天的建築 |
-| `/works/<slug>/` | 一件作品，連結預覽是這件作品的卡片。**分享作品用這個**（3.2） |
-| `#work-<slug>` | 同一件作品，但連結預覽是首頁的卡片 |
+| `/works/<slug>/` | 一件作品，連結預覽是這件作品的卡片（3.2） |
+| `#work-<slug>` | 舊的作品網址，仍可打開，會自動換成上面那個。已經貼出去的，預覽是首頁的卡片 |
 | `#note-<檔名>` | 一篇文章，例如 `#note-2026-11-05-題目`（`sitemap: false` 的文章不在清單裡，只能用文章頁網址打開） |
 | `?view=notes`、`?view=works` | 首頁打開 terminal 並執行 `ls notes`／`ls works` |
 
@@ -140,7 +140,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 #### 2.3.1 作品集：`works.yml`
 
-一件作品一筆。`ls works` 依檔案順序列出，檔案裡由新到舊排（看 `year`，範圍以結束年為準，例如 `"2024–25"` 算 2025；同年份的照原本順序）。新作品插在對應年份的最前面，**同時加一個 `works/<slug>.html`**（複製另一件的，改兩個 slug），沒有它 Share cards 會失敗（3.2）。點了打開 `#work-<slug>`。全部用英文寫。
+一件作品一筆。`ls works` 依檔案順序列出，檔案裡由新到舊排（看 `year`，範圍以結束年為準，例如 `"2024–25"` 算 2025；同年份的照原本順序）。新作品插在對應年份的最前面，**同時加一個 `works/<slug>.html`**（複製另一件的，改兩個 slug），沒有它 Share cards 會失敗、重新整理會是 404（3.2）。點了打開 `/works/<slug>/`。全部用英文寫。
 
 ```yaml
 - slug: design-lint          # 網址用，英文小寫和 -
@@ -557,9 +557,11 @@ flowchart TD
 | 作品 | `/works/<slug>/` | `work-<slug>.png` | `WORK · 年份`、`title`、`sub`。建築更近，約 40% |
 | 文章 | 文章頁 | `<檔名>.png` | `NOTE · 年份`、標題（中文用 Noto Serif TC）。右下角只露出建築的上半部。`sitemap: false` 的文章用首頁那張 |
 
-- **作品要分享 `/works/<slug>/`，不要分享 `/#work-<slug>`**。`#` 後面的字不會送到伺服器，所以那個連結只會出現首頁的卡片。兩個網址打開的畫面一樣。
+- 作品的網址是 `/works/<slug>/`，不是 `/#work-<slug>`，因為 `#` 後面的字不會送到伺服器，預覽只會是首頁的卡片。手機的分享選單讀的是 `<link rel="canonical">`，所以 `day.js` 的 `setView` 開關作品時，標題和 canonical 也一起換。
+- 從首頁打開的文章，網址列還是 `/#note-<檔名>`，預覽是首頁的卡片。要分享文章，用文章頁的網址（`/published/<檔名>.html`）。
 - 天空：和首頁同一套公式（2.5.1 的 `SKY_STOPS`），填滿整張。白天字是墨色；太陽低於地平線 3° 就直接換成深夜的天空、象牙色的字、很淡的星星。中間的顏色太暗也太亮，字讀不清楚，所以跳過。
 - 建築：和首頁同一棟（2.4「今天的建築」，包括打卡），只有線稿。牆面填的是同一片天空，所以看起來透明，後面的線不會透出來。晚上亮一到兩扇窗；看得到的地方沒有窗，就亮燈。
+- 只留最新的一批：每次重畫，`og` 分支整個換成一個新的 commit，過去的圖不保存。
 - 剛發布的文章，等 Actions 的 Share cards 跑完（約兩分鐘）再分享。
 - Facebook、LINE、X 會記住抓過的預覽，已經貼出去的連結不會跟著變。之後再貼的連結，多久換新圖由各平台決定。
 - GitHub 會停掉 60 天沒有 commit 的 repo 的排程：到 Actions → Share cards 按 **Enable workflow**。
@@ -680,7 +682,7 @@ repo 是公開的：檔案、Actions 的紀錄、每次 push 的時間，別人�
 
 | 位置 | 結果 |
 |---|---|
-| 150 m 內有 `days.yml` 的地點（看 `coords`） | `scripts/checkin/day.js` 複製那個地點的資料，加上今天和 `did`，commit 到 `main`。幾分鐘後首頁換成那棟 |
+| 150 m 內有 `days.yml` 的地點（看 `coords`） | `scripts/checkin/day.js` 複製那個地點的資料，加上今天和 `did`，commit 到 `main`。幾分鐘後首頁換成那棟，分享卡片在下一次排程重畫時換（最多三小時，3.2） |
 | 附近沒有 | 開 issue「新建築：…」（地點名稱、地址、地圖連結） |
 | 選「否」 | 只改 Where's Yen |
 
