@@ -68,7 +68,6 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `assets/grid.svg` | 晚上地面的製圖方格線，當遮罩用（顏色由頁面給） |
 | `assets/favicon.svg` | 分頁圖示（等角屋頂和天空）的靜態版。程式跑起來後，`sky.js` 換成現在的天色（2.5.3「分頁圖示」） |
 | `favicon.ico`、`assets/apple-touch-icon.png` | 同一個圖示的點陣版：舊瀏覽器、iOS 主畫面 |
-| `assets/icons/` | 舊的圖示（朱紅印章），已經沒有頁面使用（4） |
 
 **自動流程和文件**
 
@@ -775,4 +774,3 @@ node scripts/check-days/check.js --all                   # 每一天，約 6 分
 | # | 項目 | 狀況 | 建議 |
 |---|------|------|------|
 | 1 | `published/2026-03-08-hello.md` | 範例文章。已加 `sitemap: false`（不在清單、sitemap，有 `noindex`），網址仍可直接打開 | 第一篇正式文章上線後刪除 |
-| 2 | `assets/icons/` | 舊的圖示（朱紅印章，3 個檔）。已經換成等角屋頂，沒有頁面使用 | 確定不換回去就整個刪掉，連同第 1 節的那一列 |
