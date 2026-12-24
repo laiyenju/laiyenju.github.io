@@ -64,7 +64,7 @@ async function checkTimeline(browser, base, day, date, when) {
   for (const p of places) {
     let k = list.findIndex((x) => x.id === p.id);
     if (k < 0) { fail(when, `${p.name} (${p.id}) is not in the timeline`); continue; }
-    await page.evaluate((k) => showTlDay(k, false, 0, true), k);
+    await page.evaluate((k) => showTlDay(k, false, true), k);
     await settle(page);
     const cap = await tlCaption(page);
     if (!cap.name.startsWith(p.name)) fail(when, `the timeline shows "${cap.name}" for ${p.name} (${p.id})`);

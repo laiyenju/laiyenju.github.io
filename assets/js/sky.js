@@ -182,6 +182,12 @@
     root.setProperty('--sky-ink', c.ink);
     root.setProperty('--sky-soft', c.soft);
     root.setProperty('--sky-accent', c.accentInk);
+    // the buildings (iso.css): their colours go from day to night between 5° and −6°, their windows light up from 3° to
+    // −5°, and their shadow fades as the sun sets
+    var part = function (v) { return Math.max(0, Math.min(1, v)); }, d = part((5 - sun.alt) / 11);
+    root.setProperty('--dusk', (d * d * (3 - 2 * d)).toFixed(3));
+    root.setProperty('--lit', part((3 - sun.alt) / 8).toFixed(3));
+    root.setProperty('--sun', part(sun.alt / 10).toFixed(3));
     // the stars come out between −6° and −12°
     root.setProperty('--stars', Math.max(0, Math.min(1, (-6 - sun.alt) / 6)).toFixed(3));
   }

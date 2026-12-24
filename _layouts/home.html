@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ '/assets/css/day.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+<link rel="stylesheet" href="{{ '/assets/css/iso.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 {% comment %}The sun's colours before the first paint, so the page never flashes its default paper and then fades
   (at the minute it was rewound to, when it was: sky.js shownMs).{% endcomment %}
 <script src="{{ '/assets/js/sky.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
@@ -47,7 +48,6 @@
 <section class="hero" id="top">
   {% comment %}The sky behind the building, down to the horizon at its base (day.js placeSky, sky.js paintSky).{% endcomment %}
   <div class="sky" id="sky" aria-hidden="true"><canvas class="stars" id="stars"></canvas></div>
-  <div class="glow" aria-hidden="true"></div>
   <main class="group wrap" id="group">
     <div class="stage" id="stage" role="button" tabindex="0" aria-label="Today's building. Drag sideways to see it earlier today. Tap to open the timeline."></div>
     {% comment %}Today, 00:00 to 24:00, on an arc under the building: drag along it to turn the light back (day.js "the day's arc").{% endcomment %}
@@ -70,7 +70,7 @@
 <section class="reader wrap" id="reader" hidden tabindex="0" aria-label="Reading"><article class="reader-inner" id="readerBody"></article></section>
 <div class="more" id="more" aria-hidden="true"></div>
 
-{% comment %}The command dock, on every view, one row: the command each button stands for (a tap on it, or /, turns the
+{% comment %}The command dock, on every view but the timeline, one row: the command each button stands for (a tap on it, or /, turns the
   row into a line to type on), the commands as buttons (day.js CHIPS), and the key that opens the line.{% endcomment %}
 <section class="dock" id="dock" aria-label="Command line">
   <button type="button" class="peek" id="peek"><span class="sr">Type a command. </span><i aria-hidden="true">&gt;</i><span id="peekText">whoami</span></button>
@@ -82,7 +82,7 @@
   <kbd class="key" aria-hidden="true"><span class="k-open">/</span><span class="k-close">esc</span></kbd>
 </section>
 
-<script src="{{ '/assets/js/pixel-engine.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+<script src="{{ '/assets/js/iso-svg.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 <script src="{{ '/assets/js/scenes.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 <script src="{{ '/assets/js/day.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
