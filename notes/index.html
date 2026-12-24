@@ -10,11 +10,11 @@ permalink: /notes/
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notes · Yen</title>
 <meta name="robots" content="noindex">
-<style>html{background:var(--sky,#fafaf7)}</style>
+<style>html{background:var(--bg,#fafaf7)}</style>
 <script src="{{ '/assets/js/sky.js' | relative_url }}"></script>
 <script>
-  // The sky's colour (sky.js), so the moment before the jump matches the page it goes to.
-  if (window.siteSky) window.siteSky.paintNotes();
+  // The page's colour at this hour (sky.js), so the moment before the jump matches the page it goes to.
+  if (window.siteSky) siteSky.paintPage(siteSky.sunAt(siteSky.shownMs()));
   location.replace("{{ '/' | relative_url }}?view=notes" + location.hash);
 </script>
 <meta http-equiv="refresh" content="0; url={{ '/' | relative_url }}?view=notes">
