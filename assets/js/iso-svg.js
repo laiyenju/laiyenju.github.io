@@ -203,9 +203,11 @@ const Iso = (() => {
     }
     // a round tower: 32 sides, its two outer lines exactly where it turns away from us
     cyl(x, y, r, z0, z1, mat, o = {}) { return this.prism(ring(x, y, r, o.n || 32, o.ry), z0, z1, mat, { smooth: true, ...o }); }
-    // rings of one shape over another (a dome, a cone, a spire): levels [[z, scale]…] of `plan` around (x, y)
+    /* rings of one shape over another (a dome, a cone, a spire): levels [[z, scale, dx, dy]…] of `plan` around (x, y); dx, dy: how
+       far that ring is moved, for a body that leans or bends. o.along 'x': it lies on its side (a horse's body), so its levels
+       are [x, scale, dy, dz], and (x, y) and plan are then (y, z) */
     loft(x, y, plan, levels, mat, o = {}) {
-      const at = k => plan.map(p => [x + p[0] * levels[k][1], y + p[1] * levels[k][1], levels[k][0]]), N = plan.length, w = o.w == null ? 1 : o.w;
+      const at = k => { const [c, s, dx = 0, dy = 0] = levels[k]; return plan.map(p => { const a = x + dx + p[0] * s, b = y + dy + p[1] * s; return o.along === 'x' ? [c, a, b] : [a, b, c]; }); }, N = plan.length, w = o.w == null ? 1 : o.w;
       plan = area(plan) < 0 ? plan.slice().reverse() : plan;
       const rows = levels.map((_, k) => at(k)), seen = [];
       for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < N; i++) {
@@ -222,7 +224,7 @@ const Iso = (() => {
       }
       const top = levels[levels.length - 1];
       if (top[1] > 1e-6) this.face(rows[rows.length - 1], o.top || mat);
-      if (o.cast !== false) for (let k = 0; k + 1 < levels.length; k++) this.casts.push([hull(rows[k].map(p => [p[0], p[1]])), levels[k][0], levels[k + 1][0]]);
+      if (o.cast !== false && !o.along) for (let k = 0; k + 1 < levels.length; k++) this.casts.push([hull(rows[k].map(p => [p[0], p[1]])), levels[k][0], levels[k + 1][0]]);
       return this;
     }
     dome(x, y, r, z, h, mat, o = {}) {

@@ -643,7 +643,7 @@ flowchart LR
 
 | 用途 | 函式 |
 |---|---|
-| 量體 | `isoBox`、`prism`（任意平面）、`cyl`、`loft`、`dome`、`gable`（斜屋頂）、`extrude`、`steps`、`beam`、`rock`（天然石） |
+| 量體 | `isoBox`、`prism`（任意平面）、`cyl`、`loft`（一圈一圈疊起來的形狀；每一圈可以平移，`along: 'x'` 是躺著的，例如馬的身體）、`dome`、`gable`（斜屋頂）、`extrude`、`steps`、`beam`、`rock`（天然石） |
 | 立面 | `windowBand`、`curtain`（帷幕牆）、`archWindow`、`facet`（斜面牆上的窗，例如八角塔）、`columns`、`door`、`sign`、`rect`、`patch`、`formwork`（清水混凝土的板縫和螺栓孔） |
 | 屋頂 | `tileRoof`（有瓦線或金屬接縫的斜屋頂，兩端可以切角）、`hipRoof`（四面斜的屋頂；加上弧度和翹起的角就是寺廟的屋頂，也能切平成法式斜屋頂）、`parapet`、`rail`、`rooftopTank`、`pergola`、`table` |
 | 外牆設備 | `acUnit`、`fireEscape` |
