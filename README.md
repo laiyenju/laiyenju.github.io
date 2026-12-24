@@ -357,7 +357,7 @@ flowchart LR
 | 首頁建築的大小 | `day.js` 的 `fitBuilding` | 盡量大：高是 `.stage` 的 97%；寬最多是畫面的 46%（手機 94%），上面才留得住天空。最多 2.4 倍 |
 | 說明的高度 | `day.js` 的 `fitWords` | 有好幾年可以切換時，保留最長那一年的高度，切換時建築不會跳動 |
 | Timeline 的建築 | `day.js` 的 `tlScale` | 全部同一個比例，最多 1.6 倍。中間是白天的顏色，左右是線稿 |
-| 線的粗細 | `iso.css` 的 `--w1`、`--w2`、`--w3` | 外輪廓 1.15、窗框和細節 0.75、最淡的紋理 0.5。放大縮小都不變；`.thumb`（`day.css`）和分享卡片（`card.html`）各有自己的值 |
+| 線的粗細 | `iso.css` 的 `--w1`、`--w2`、`--w3` | 外輪廓 1.15、窗框和細節 0.75、最淡的紋理 0.5。`w: 4` 的線只在線稿出現（用在 Logo 這種只有顏色的圖案）。放大縮小都不變；`.thumb`（`day.css`）和分享卡片（`card.html`）各有自己的值 |
 | 顏色 | `iso-svg.js` 的 `MATS` | 見 3.3「材質」 |
 | 地上的影子 | `iso-svg.js` 的 `SHADOW_REACH`；`iso.css` 的 `.iso-cast` | 6：高樓的影子最多約 6 個單位長，才不會跑出畫面。濃度 0.2 |
 | 說明上方的空間 | `day.css` 的 `.caption` 的 `padding` | 8–24px，跟著畫面高度 |
@@ -382,7 +382,7 @@ Timeline 的靜止版沒有柴犬和貓。
 |---|---|---|
 | 字型 | `day.css`、`site.css` 的 `--serif`、`--sans`、`--mono`；載入在 `home.html`、`head.html`（Google Fonts） | 見「字型」 |
 | 首頁字級 | `day.css` 的 `.name`、`.caption .note` | 標題 38–66px（360px 以下的手機 35px）；過去的地方 32–52px。說明 17px（手機 15.5px） |
-| 地名的中文 | `day.js` 的 `namesOf`；`day.css` 的 `.zh` | 接在英文後面，字級 0.56 倍、次要的灰色；放不下時整個換到下一行 |
+| 地名的中文 | `day.js` 的 `namesOf`；`day.css` 的 `.zh` | 在英文下面自己一行，不影響英文的字級和換行。16–21px、次要的灰色 |
 | 標題上方的城市 | `day.js` 的 `capGeo`；`day.css` 的 `.geo-tag` | `Taipei  25.03° N  121.56° E`，左邊 6px 的橘點會呼吸（倒轉時變成空心：現在不是即時）。座標只到小數 2 位（約 1 公里） |
 | 往年今日的標籤 | `day.js` 的 `whenTag`；`day.css` 的 `.past-tag` | 橘色的「幾年前・日期」 |
 | 頂部那一條 | 首頁：`home.html` 的 `.top`、`day.css` 的 `.top`。文章頁：`default.html` 的 `.post-top`、`site.css` 的 `.post-top` | 高 61px（`--top-h`），下面一條 1px 的線。首頁在天空上時是透明的，捲過地平線或打開別的畫面時是頁面色（`.on-ground`）。兩份**要一起改** |

@@ -121,7 +121,7 @@ const Iso = (() => {
   const dice = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 
   /* ================= a model: what a building is made of =================
-     Lines: w 1 is the main outline, 2 a detail, 0 none.
+     Lines: w 1 is the main outline, 2 a detail, 3 the faintest grain, 4 seen only in the line drawing (round a painted mark), 0 none.
      Walls are named by the way they look: 'y' is the left face (y = c, across it x), 'x' the right face (x = c, across it y). */
   class Model {
     constructor(seed = 7) {
@@ -292,8 +292,11 @@ const Iso = (() => {
 
     /* ---- on a wall ('y' or 'x' at c) or on the ground ('z'), measured across it (h) and up it (z) ---- */
     at(side, c, h, z) { return side === 'y' ? [h, c, z] : side === 'x' ? [c, h, z] : [h, z, c]; }
-    // a painted patch. pts [[h, z]…], or a rectangle h0, z0, h1, z1
-    patch(side, c, pts, mat, o = {}) { return this.face(pts.map(p => this.at(side, c, p[0], p[1])), mat, { on: true, both: true, w: o.w || 0 }); }
+    // a painted patch, of any shape. pts [[h, z]…], or a rectangle h0, z0, h1, z1
+    patch(side, c, pts, mat, o = {}) {
+      if (!isConvex(pts)) { for (const t of ears(area(pts) < 0 ? pts.slice().reverse() : pts)) this.patch(side, c, t, mat); if (o.w) this.draw(side, c, pts, o.w, true); return null; }
+      return this.face(pts.map(p => this.at(side, c, p[0], p[1])), mat, { on: true, both: true, w: o.w || 0 });
+    }
     rect(side, c, h0, z0, h1, z1, mat, o) { this.patch(side, c, [[h0, z0], [h1, z0], [h1, z1], [h0, z1]], mat, o); return this; }
     draw(side, c, pts, w = 2, close = false) { return this.path(pts.map(p => this.at(side, c, p[0], p[1])), w, close); }
     /* A window, or a band of them: a hole in the wall, its glass set back (deep), with its jamb and sill to be seen.
@@ -870,7 +873,7 @@ const Iso = (() => {
       `<g class="iso-fills">${washed(base)}${slabTop ? `<path class="iso-cast" data-on="slab" clip-path="url(#${id}t)"/>` : ''}${chunks.join('')}</g>` +
       `<g class="iso-lights">${lights.map(l => `<path style="--p:${l.late.toFixed(2)}" fill="url(#${id}w)" d="${l.parts.map(poly).join('')}"${l.soft ? ` opacity="${l.soft}"` : ''}/>`).join('')}` +
         `${m.glows.map(g => glowOf(g, id, X, Y, S)).join('')}${m.signs.filter(s => s.lit).map(s => signOf(s, X, Y, S, true)).join('')}</g>` +
-      `<g class="iso-strokes">${[1, 2, 3].map(k => strokes[k] ? `<path class="w${k}" d="${strokes[k]}"/>` : '').join('')}${m.signs.map(s => signOf(s, X, Y, S)).join('')}<g class="iso-life">${livesOf(m, X, Y, S)}</g></g></svg>`;
+      `<g class="iso-strokes">${[1, 2, 3, 4].map(k => strokes[k] ? `<path class="w${k}" d="${strokes[k]}"/>` : '').join('')}${m.signs.map(s => signOf(s, X, Y, S)).join('')}<g class="iso-life">${livesOf(m, X, Y, S)}</g></g></svg>`;
     return { svg, w, h, scale: S, horizon, base: G ? Y(V(G.x1, G.y1, -G.D)) : h, middle: [X(mid.u), Y(mid.v)], shade: { casts: m.casts, drop: G ? G.D : 0, catch: m.catch, X, Y, hull: true } };
   }
   function glowOf(g, id, X, Y, S) {
@@ -884,7 +887,7 @@ const Iso = (() => {
   // lines that touch end to end become one stroke of the pen
   function chain(lines, X, Y) {
     const out = {};
-    for (const w of [1, 2, 3]) {
+    for (const w of [1, 2, 3, 4]) {
       const segs = lines.filter(l => l[4] === w).map(l => [[X(l[0]), Y(l[1])], [X(l[2]), Y(l[3])]]).filter(([a, b]) => a[0] !== b[0] || a[1] !== b[1]);
       const at = new Map(), key = p => p[0] + ',' + p[1], used = new Uint8Array(segs.length);
       segs.forEach((s, i) => { for (const p of s) { const k = key(p), l = at.get(k); if (l) l.push(i); else at.set(k, [i]); } });
@@ -1003,5 +1006,5 @@ const Iso = (() => {
   }
   // what moves stops while something lies over the page, and goes on after
   function rest(el, on) { for (const a of el.getAnimations({ subtree: true })) if (on) a.pause(); else a.play(); }
-  return { Model, draw, make, cast, play, rest, ring, C };
+  return { Model, draw, make, cast, play, rest, ring, flat, C };
 })();

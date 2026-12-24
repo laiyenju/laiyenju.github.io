@@ -36,6 +36,12 @@ const warm = (() => {
     return (kept[hex] = { l: hex, t: to(t), r: to(r), nl: night(l), nt: night(t), nr: night(r.map(v => v * .92)) });
   };
 })();
+// The Fubon mark: "F" and "B" in two strokes, 43 wide and 45 high, y down. Traced from the logo on fubon.com, with its colours.
+const FUBON = [
+  ['#008fc7', [[14.6, .1], [12.6, .1], [9.1, .6], [7.4, 1.1], [5.8, 1.9], [4.3, 2.9], [3, 4.1], [1.1, 7], [.6, 8.5], [.2, 12], [.2, 44.8], [21.2, 44.8], [21.2, 32.7], [27.9, 32.7], [27.9, 25.9], [14.5, 25.9], [14.5, 38.1], [6.9, 38.1], [7, 11.1], [7.4, 9.8], [8.5, 8.4], [10.3, 7.3], [14.6, 6.8]]],
+  ['#009e9c', [[32.5, 22.2], [34.9, 24.6], [35.6, 25.7], [36.1, 27], [36.4, 28.4], [36.5, 30.2], [36.2, 32.4], [35.2, 34.4], [33.9, 36], [32.1, 37.2], [30, 38], [27.7, 38.3], [27.7, 44.8], [31.7, 44.3], [35.3, 43], [38.5, 40.9], [41, 38.1], [42.6, 34.7], [43.2, 30.8], [42.9, 27.9], [42, 25], [41.3, 23.6], [40.4, 22.2], [41.5, 20.5], [41.8, 18.3], [41.8, .1], [21.1, .1], [21.1, 12.3], [14.5, 12.3], [14.5, 19.1], [27.9, 19.1], [27.9, 7], [35.3, 7], [35.3, 18.2], [35.1, 19.1], [34.6, 20.1], [33.8, 21.2]]],
+];
+
 const SCENES = {
   /* The office: the Fubon building at 177 Liaoning Street, Taipei. A slim blue glass tower: a middle bay of upright glass
      between two dark recesses, a metal sunshade on every floor either side of it and round the corner, louvres and the
@@ -57,7 +63,7 @@ const SCENES = {
       for (let k = 0; k < 6; k++) { const z = B + .24 + k * .255, h = k % 2 * .14; for (let x = 2.42 + h; x < PX1 - .15; x += .28) m.draw('y', PY1, [[x, z], [x + .1, z]], 3); for (let y = PY0 + .15 + h; y < PY1 - .15; y += .28) m.draw('x', PX1, [[y, z], [y + .1, z]], 3); }
       m.draw('y', PY1, [[PX0, P - .16], [PX1, P - .16]], 2); m.draw('x', PX1, [[PY0, P - .16], [PY1, P - .16]], 2);
       // the tower
-      const T = TOP - 1.05, dz = (T - P) / FL; m.isoBox(X0, Y0, P, X1, Y1, TOP, GL);
+      const T = TOP - 1.7, dz = (T - P) / FL; m.isoBox(X0, Y0, P, X1, Y1, TOP, GL);
       m.curtain('y', Y1, -1.55, P, 1.55, T, { floors: FL, n: 9, glass: GL, lit: .74, run: 5, wf: 0 });
       m.curtain('y', Y1, X0, P, -1.75, T, { floors: FL, n: 1, glass: GL, lit: .7, wf: 3, shine: false }); m.curtain('y', Y1, 1.75, P, X1, T, { floors: FL, n: 1, glass: GL, lit: .7, wf: 3, shine: false });
       m.curtain('x', X1, Y0, P, Y1, T, { floors: FL, n: 4, glass: GL, lit: .72, run: 3, wf: 3, wn: 3, shine: false });
@@ -65,8 +71,10 @@ const SCENES = {
       // the sunshades: one at the foot of each floor, going round the corner
       const E = .17; for (let k = 1; k <= FL; k++) { const z = P + k * dz - .06; m.isoBox(X0, Y1, z, -1.75, Y1 + E, z + .12, FIN, { w: 2, cast: false }); m.prism([[1.75, Y1], [1.75, Y1 + E], [X1 + E, Y1 + E], [X1 + E, Y0], [X1, Y0], [X1, Y1]], z, z + .12, FIN, { w: 2, cast: false }); }
       m.rect('y', Y1, X0, T + .06, X1, TOP, MET, { w: 2 }); m.rect('x', X1, Y0, T + .06, Y1, TOP, MET, { w: 2 });
-      for (const z of row(T + .24, TOP - .16, 4)) { m.draw('y', Y1, [[X0, z], [X1, z]], 3); m.draw('x', X1, [[Y0, z], [Y1, z]], 3); }
-      m.rect('y', Y1, -1.62, TOP - .56, -1.06, TOP - .12, '#3f76bb', { w: 2 }); m.rect('y', Y1, -1.42, TOP - 1, -.86, TOP - .56, '#5aa871', { w: 2 });
+      // the mark at their left end; it keeps its colours at night
+      const K = 1.3 / 45, LX = X0 + .24, LZ = TOP - .2;
+      for (const z of row(T + .24, TOP - .16, 7)) { m.draw('y', Y1, [[LX + 43 * K + .2, z], [X1, z]], 3); m.draw('x', X1, [[Y0, z], [Y1, z]], 3); }
+      for (const [col, pts] of FUBON) m.patch('y', Y1, pts.map(([x, y]) => [LX + x * K, LZ - y * K]), Iso.flat(col, col), { w: 4 });
       m.parapetTop(X0, Y0, X1, Y1, TOP, .14, MET); m.isoBox(-1.2, -2.4, TOP, 1.2, -1, TOP + .4, MET, { w: 2 }); m.beacon(0, -1.7, TOP + .7);
       // the roof garden: a deck with trees in round planters, umbrellas; the raised block with its lawn and solar panels
       m.onto(PX0, PY0, PX1, PY1, P); m.parapetTop(PX0, PY0, PX1, PY1, P, .14, FIN, { drop: .08 });

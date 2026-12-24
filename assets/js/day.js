@@ -53,7 +53,7 @@ function placeFor(m) {
   return `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.map || m.name + ', ' + m.place)}" target="_blank" rel="noopener">${escHtml(m.place)} ↗</a>`;
 }
 // a place's name for labels, and as a title: the Chinese name smaller beside it, or whole on its own line
-const namesOf = m => m.zh && !m.noZh ? { name: `${m.name}, ${m.zh}`, title: `${escHtml(m.name)} <span class="zh" lang="zh-Hant">${escHtml(m.zh)}</span>` } : { name: m.name, title: escHtml(m.name) };
+const namesOf = m => m.zh && !m.noZh ? { name: `${m.name}, ${m.zh}`, title: `${escHtml(m.name)}<span class="zh" lang="zh-Hant">${escHtml(m.zh)}</span>` } : { name: m.name, title: escHtml(m.name) };
 // "Seven years ago · January 22, 2019": the one place a past building says when
 function whenTag(date, nowY) { const d = parseDay(date); return `${ago(nowY - d.y)} · ${LONG_MON[d.m - 1]} ${d.d}, ${d.y}`; }
 // "Yen {did}[ with {with}].[ {extra}]" (HTML)

@@ -34,6 +34,7 @@
 .iso-strokes .w1{stroke-width:var(--w1)}
 .iso-strokes .w2{stroke-width:var(--w2)}
 .iso-strokes .w3{stroke-width:var(--w3);opacity:.45}
+.iso-strokes .w4{display:none}
 .iso-sign{stroke:none;font-family:"Inter",system-ui,sans-serif}
 .iso-strokes .iso-sign{fill:color-mix(in oklab,var(--n,#141922) calc(var(--dusk)*100%),var(--d,#1A1918))}
 
@@ -74,6 +75,7 @@
 .is-linework .iso-shadow,.is-linework .iso-lights,.is-linework .iso-fills .iso-cast{display:none}
 .is-linework .iso-fills path,.is-linework .iso-life path:not(.ln){fill:var(--bg);stroke:var(--bg)}
 .is-linework .iso-strokes{stroke:var(--pen)}
+.is-linework .iso-strokes .w4{display:inline;stroke-width:var(--w2)}
 .is-linework .iso-strokes .iso-sign{fill:var(--pen)}
 
 @media (prefers-reduced-motion:reduce){
