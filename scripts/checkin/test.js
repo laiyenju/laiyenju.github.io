@@ -17,9 +17,10 @@ const home = { day: WED, place: 'home' }, office = { day: SAT, place: 'office' }
 for (const [what, got, want] of [
   ['a usual weekday at the office publishes nothing', checkIn({}, WED + 'T09:03', 'office'), null],
   ['leaving publishes nothing', checkIn({}, WED + 'T18:40', 'left_office'), null],
-  ['coming home in the evening publishes nothing', checkIn({}, WED + 'T19:20', 'home'), null],
-  ['coming home early is not a day at home', checkIn({}, WED + 'T15:00', 'home'), null],
-  ['a weekday morning at home', checkIn({}, WED + 'T10:30', 'home'), home],
+  ['a weekday at home, in the morning', checkIn({}, WED + 'T10:30', 'home'), home],
+  ['a day off, said early', checkIn({}, WED + 'T07:10', 'home'), home],
+  ['a day off, said in the afternoon', checkIn({}, WED + 'T15:00', 'home'), home],
+  ['a day off, said in the evening', checkIn({}, WED + 'T21:30', 'home'), home],
   ['the same again publishes nothing', checkIn(home, WED + 'T11:00', 'home'), null],
   ['then the office after all', checkIn(home, WED + 'T14:00', 'office'), {}],
   ['a weekend at home publishes nothing', checkIn({}, SAT + 'T10:30', 'home'), null],
@@ -28,7 +29,8 @@ for (const [what, got, want] of [
   ['a holiday at the office', checkIn({}, HOLIDAY + 'T10:00', 'office'), { day: HOLIDAY, place: 'office' }],
   ['out, with words', checkIn({}, WED + 'T15:00', 'out', ' at a <café> '), { day: WED, label: 'at a café' }],
   ['out, without words', checkIn({}, WED + 'T15:00', 'out'), { day: WED, label: 'out somewhere in the city' }],
-  ['the words stay for the day', checkIn(cafe, WED + 'T19:20', 'home'), null],
+  ['the words stay for the day', checkIn(cafe, WED + 'T19:20', 'office'), null],
+  ['a day off, with a while at a café', checkIn(cafe, WED + 'T19:20', 'home'), { ...home, label: 'at a café' }],
   ['yesterday says nothing about today', checkIn(cafe, '2026-12-24T09:00', 'office'), null],
   ['the old format, with times, is replaced', checkIn({ place: 'left_office', label: 'on the way home', at: '2026-12-21T10:40:00Z', homes: [] }, WED + 'T09:03', 'office'), {}],
 ]) assert.deepStrictEqual(got, want, what);

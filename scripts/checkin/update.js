@@ -11,7 +11,6 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 
 // left_home and left_office say where Yen is not: nothing to publish. Still accepted, so an old Shortcut does not fail.
 const PLACES = ['home', 'office', 'out', 'left_home', 'left_office'];
-const MORNING = [9, 12]; // a weekday home check-in between these hours is a day at home; later it is only coming home early
 const place = String(process.env.PLACE || '').trim();
 if (!PLACES.includes(place)) { console.error(`place must be one of: ${PLACES.join(', ')}`); process.exit(1); }
 
@@ -21,14 +20,14 @@ try { last = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')) || {}; } catch
 const scenes = fs.readFileSync(path.join(__dirname, '../../assets/js/scenes.js'), 'utf8');
 const HOLIDAYS = vm.runInNewContext('(' + scenes.match(/const HOLIDAYS = (\{[^}]*\});/)[1] + ')');
 const now = new Date((Date.parse(process.env.NOW || '') || Date.now()) + 8 * 3600e3); // Taipei, UTC+8 (NOW: for tests)
-const day = now.toISOString().slice(0, 10), hour = now.getUTCHours();
+const day = now.toISOString().slice(0, 10);
 const rest = [0, 6].includes(now.getUTCDay()) || !!HOLIDAYS[day.slice(5)];
 const usual = rest ? 'home' : 'office';
 
 const known = last.day === day ? last : {};
 let today = known.place || usual, label = known.label;
 if (place === 'office') today = 'office';
-if (place === 'home' && !rest && hour >= MORNING[0] && hour < MORNING[1]) today = 'home';
+if (place === 'home' && !rest) today = 'home'; // at any hour it means a day off or a day at home, so nothing may send it on coming home from work
 if (place === 'out') label = String(process.env.LABEL || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'out somewhere in the city';
 
 const news = { ...(today !== usual && { place: today }), ...(label && { label }) };
