@@ -11,7 +11,7 @@ const fs = require('fs');
 const NEAR = 150; // metres: a building's own grounds, not the one across the street (Taipei 101 is ~230 m from Nan Shan)
 const file = process.argv[2];
 const m = String(process.env.LATLON || '').match(/(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)/);
-if (!m) { console.error(`LATLON must be "latitude,longitude" (got "${process.env.LATLON || ''}")`); process.exit(1); }
+if (!m) { console.error('LATLON must be "latitude,longitude"'); process.exit(1); } // not what it was: the log is public
 const here = [+m[1], +m[2]];
 const did = String(process.env.DID || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'spent time here';
 

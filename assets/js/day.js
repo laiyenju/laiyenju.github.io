@@ -14,8 +14,8 @@ const BIO = 'Yen decides what gets built, then builds some of it. Writes about h
 
 const pad = n => String(n).padStart(2, '0');
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const NUM = ['', 'A', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
-const ago = y => y === 1 ? 'A year ago' : `${NUM[y] || y} years ago`;
+const NUM = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const ago = y => y === 0 ? 'This year' : y === 1 ? 'Last year' : `${NUM[y] || y} years ago`;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function taipeiParts(ms) {
   const d = new Date(ms + CITY.tz * 3600e3);
@@ -112,14 +112,14 @@ function sizeStage() {
     h = Math.round(cl(room, 260, 760));
     lift = Math.max(0, Math.round((room - h) / 2));
   } else {
-    // phones: the building always gets 60% of the screen height, the same size whether or not the day has other years
-    // (the thumbnail row) or a long sentence: those may run below the first screen, the page scrolls. No taller than
-    // 1.25x the screen's width, though: the width is what limits a building on a phone, and a taller box only leaves
-    // empty room above it, under the date card.
-    // When the words do fit, the space left is split above and below, so the building and its words stay together.
-    const room = innerHeight - 76 - $('cmdbar').offsetHeight;
-    h = Math.round(cl(Math.min(innerHeight * .6, group.clientWidth * 1.25), 200, 620));
-    lift = Math.max(0, Math.round((room - (words + 8 + 12) - h) / 2));
+    // phones: the building gets 60% of the screen height, and gives some of it back, down to 36%, when the words would
+    // run under the buttons at the bottom: who Yen is has to be on the first screen. A longer day's words may still run
+    // below it, the page scrolls. No taller than 1.25x the screen's width, though: the width is what limits a building
+    // on a phone, and a taller box only leaves empty room above it, under the date card.
+    // Any space left is split above and below, so the building and its words stay together.
+    const room = innerHeight - 76 - $('cmdbar').offsetHeight - (words + 8 + 12);
+    h = Math.round(cl(Math.min(innerHeight * .6, group.clientWidth * 1.25, Math.max(room, innerHeight * .36)), 200, 620));
+    lift = Math.max(0, Math.round((room - h) / 2));
   }
   STAGE = { w: wide ? Math.min(group.clientWidth, 900) : group.clientWidth, h };
   stage.style.width = STAGE.w + 'px'; stage.style.height = STAGE.h + 'px';
@@ -409,9 +409,12 @@ function renderPast(date) {
   document.body.classList.add('is-past');
   // that day's homepage: earlier years on the same date on the left, that building as the main one
   const same = MEMORIES.filter(o => o.date.slice(5) === md && o.date <= date && checkMemory(o)).sort(byDate);
+  // several places on that one day are numbered in the order Yen went
+  const thatDay = same.filter(o => o.date === date);
+  const labelFor = o => o.date !== date ? o.date.slice(0, 4) : thatDay.length > 1 ? `${thatDay.indexOf(o) + 1} of ${thatDay.length}` : 'That day';
   state.items = same.map(o => {
-    const y = +o.date.slice(0, 4), main = o.id === id;
-    return { date: o.date, id: o.id, scene: o.scene, opts: {}, label: o.date === date ? 'That day' : String(y), main, pastView: true,
+    const main = o.id === id;
+    return { date: o.date, id: o.id, scene: o.scene, opts: {}, label: labelFor(o), main, pastView: true,
       tag: whenTag(o.date, now),
       name: o.zh && !o.noZh ? `${o.name}\u00a0· ${o.zh}` : o.name, meta: placeFor(o), html: sentenceFor(o) };
   });
@@ -439,27 +442,19 @@ function exitPast() {
 }
 function renderDay() { state.ang = 0; buildItems(); renderText(); renderThumbs(); sizeStage(); mount(false); }
 /* ================= check-ins (README 3.5) =================
-   location.json on the checkin branch, written by .github/workflows/checkin.yml when an iPhone Shortcut
-   checks Yen in: { place: home|office|out|left_home|left_office, label, at, office_at, homes }. Words only, never coordinates.
-   Today's building (where Yen spends the day, not where Yen is right now: that is "Where's Yen"):
-   1. the office if Yen checked in at the office today (also on a weekend: a make-up workday);
-   2. home on weekends and HOLIDAYS;
-   3. home on a weekday with a home check-in in office hours (OFFICE_HOURS): a day off or a day working from home;
-   4. the office on every other weekday, all day: coming home in the evening does not turn it into a day off. */
+   location.json on the checkin branch, written by .github/workflows/checkin.yml when an iPhone Shortcut checks Yen in:
+   { day, place: home|office, label }, only what is unusual about that day, and never a time (the file is public).
+   Today's building (where Yen spends the day, not where Yen is right now): what the check-in says about today;
+   otherwise home on weekends and HOLIDAYS, and the office on every other weekday. */
 const CHECKIN_URL = 'https://raw.githubusercontent.com/laiyenju/laiyenju.github.io/checkin/location.json';
-const CHECKIN_FRESH = 6 * 3600e3, TRANSIT_FRESH = 90 * 60e3, TRANSIT = ['left_home', 'left_office'], OFFICE_HOURS = [9 * 60, 18 * 60 + 30];
 let CHECKIN = null;
-const sameDay = (ms, day) => { const t = taipeiParts(ms); return dayMs(t.y, t.m, t.d) === day; };
-const inOfficeHours = ms => { const t = taipeiParts(ms), m = t.h * 60 + t.min; return m >= OFFICE_HOURS[0] && m < OFFICE_HOURS[1]; };
+const checkedIn = () => (CHECKIN && CHECKIN.day === todayISO() ? CHECKIN : {});
 // the last place in days.yml dated today, if any (it replaces home or the office as today's building)
 function todayPlace() { const t = MEMORIES.filter(m => m.date === todayISO() && checkMemory(m)).sort(byDate); return t[t.length - 1] || null; }
 function todayScene() {
-  const c = CHECKIN;
-  if (c && c.office_at && sameDay(Date.parse(c.office_at), state.day)) return 'studio';
-  if (isRestDay(fromDayMs(state.day)).rest) return 'home';
-  const homes = c ? (c.homes || (c.place === 'home' ? [c.at] : [])) : [];
-  if (homes.some(at => sameDay(Date.parse(at), state.day) && inOfficeHours(Date.parse(at)))) return 'home';
-  return 'studio';
+  const { place } = checkedIn();
+  if (place) return place === 'office' ? 'studio' : 'home';
+  return isRestDay(fromDayMs(state.day)).rest ? 'home' : 'studio';
 }
 // redraw today only when its building changes, and only on today's page
 function refreshToday() {
@@ -468,11 +463,10 @@ function refreshToday() {
 }
 function loadCheckin() {
   fetch(CHECKIN_URL, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
-    .then(c => { if (c && c.label && Date.parse(c.at)) { CHECKIN = c; refreshToday(); } }).catch(() => {});
+    .then(c => { if (c) { CHECKIN = c; refreshToday(); } }).catch(() => {});
 }
 /* ================= where is Yen now =================
-   1. A check-in wins if it is less than 6 hours old; one on the way (left home, left the office) only for 90 minutes,
-      so a missed arrival does not leave Yen "on the way home" all evening. Leaving home on an office day says where to.
+   1. An out check-in says where part of today was spent, for the rest of the day: true all day, and it does not say "now".
    2. On a trip (sky.js TRIPS) it says the city and the day Yen is back.
    3. Otherwise the page reads Yen's usual day from the clock, and says "usually" so nobody takes it as fact. */
 const WEEKDAY = [[0, 'asleep'], [7 * 60, 'on the way to the office'], [9 * 60, 'at the office'], [12 * 60, 'out for lunch near the office'],
@@ -480,12 +474,8 @@ const WEEKDAY = [[0, 'asleep'], [7 * 60, 'on the way to the office'], [9 * 60, '
 const RESTDAY = [[0, 'asleep'], [9 * 60, 'having a slow morning at home'], [12 * 60, 'out somewhere in the city'], [19 * 60, 'at home']];
 function whereNow() {
   const hm = `${pad(Math.floor(state.minute / 60))}:${pad(state.minute % 60)}`;
-  const c = CHECKIN, fresh = c && (TRANSIT.includes(c.place) ? TRANSIT_FRESH : CHECKIN_FRESH);
-  if (c && Date.now() - Date.parse(c.at) < fresh) {
-    const t = taipeiParts(Date.parse(c.at));
-    const label = c.place === 'left_home' && c.label === 'heading out' && todayScene() === 'studio' ? 'on the way to the office' : c.label;
-    return `Yen is ${label}, ${CITY.name}. Checked in at ${pad(t.h)}:${pad(t.min)}.`;
-  }
+  const { label } = checkedIn();
+  if (label) return `Yen spent part of today ${label}, ${CITY.name}.`;
   // on a trip (sky.js TRIPS) the usual day at home says nothing true
   if (CITY !== siteSky.HOME) { const [, m, d] = CITY.to.split('-'); return `It's ${hm} in ${CITY.name}. Yen is away from ${siteSky.HOME.name} until ${+d} ${MON[m - 1]}.`; }
   const rest = todayScene() === 'home', plan = rest ? RESTDAY : WEEKDAY;
@@ -502,7 +492,7 @@ const lsRows = rows => `<div class="ls">${rows.map(r => `<a href="${r.url}" data
 const line = (t, cls = '') => `<div class="out-line ${cls}">${esc(t)}</div>`;
 const COMMANDS = {
   'whoami': () => line(BIO.replace(/^Yen /, 'Yen Lai, product manager, ')) + `<div class="out-line mono"><a href="https://github.com/laiyenju" target="_blank" rel="noopener">github</a> · <a href="https://www.linkedin.com/in/laiyenju/" target="_blank" rel="noopener">linkedin</a> · <a href="https://x.com/theYenLai" target="_blank" rel="noopener">x</a></div>`,
-  'ls notes': () => lsRows(NOTES),
+  'ls notes': () => NOTES.length ? lsRows(NOTES) : line('No notes yet.'),
   'ls works': () => WORKS.length ? `<div class="ls">${WORKS.map(w => `<button type="button" data-run="open works/${w.slug}" lang="en"><span class="d">${w.year}</span><span class="t">${esc(w.title)}</span><span class="r">${esc(w.sub)}</span></button>`).join('')}</div>` : line('Nothing here yet.'),
   'ls': () => line('notes/   works/', 'mono'),
   'whereis yen': () => line(whereNow()),
@@ -965,8 +955,7 @@ async function showTlDay(k, first, fromP = 0, instant = false) {
   try { history.replaceState(null, '', '#day-' + x.id); } catch (e) {}
   markRuler();
   $('tlCap').classList.add('hide');
-  // an earlier day this year has no "years ago": it says This year (only today's own entry says Today)
-  dialTo(x.date, x.date === todayISO() ? 'Today' : years > 0 ? ago(years) : 'This year', false, x.date !== todayISO());
+  dialTo(x.date, x.date === todayISO() ? 'Today' : ago(years), false, x.date !== todayISO());
   cv.classList.add('snapback'); cv.style.transform = '';
   const img = tlImage(x);
   // quick chained swipes shorten the animation instead of queueing it
@@ -1627,7 +1616,7 @@ var t0 = performance.now();
 const clockT = () => (performance.now() - t0) / 1000;
 let lastFrame = 0;
 function frame(now) {
-  if (mainWorld && !document.hidden && now - lastFrame > 33 && scrollY < innerHeight * 1.2) { lastFrame = now; drawWorld(mainWorld, clockT()); blit(mainWorld.view); }
+  if (mainWorld && !document.hidden && !openOverlay() && now - lastFrame > 33 && scrollY < innerHeight * 1.2) { lastFrame = now; drawWorld(mainWorld, clockT()); blit(mainWorld.view); }
   requestAnimationFrame(frame);
 }
 setInterval(() => {

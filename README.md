@@ -82,7 +82,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 |---|---|
 | 產生的檔案 | `assets/js/pixel-engine.js`（3.3）、`scripts/sky/sky.svg`（2.5.1）：改來源，再重新產生 |
 | `assets/og/` | Action 自動產生並 commit。不要手動改或刪 |
-| `checkin` 分支 | Action 每次打卡整個覆寫（一個 commit、一個 `location.json`）。不要手動改，不要合併進 `main` |
+| `checkin` 分支 | 只有一個 `location.json`。今天和平常不一樣時，Action 才整個覆寫（3.5）。不要手動改，不要合併進 `main` |
 | 打卡會寫進 `main` | 外出打卡選「當成今天的建築」時，Action 直接 commit「Today at …（check-in）」到 `main`。本機改東西前先 `git pull` |
 | 草稿 | 放根目錄，檔名結尾 `.draft.md`，不會上線 |
 | 不會上線的檔案 | `_config.yml` 的 `exclude`：`*.draft.md`、`README.md`、`CLAUDE.md`、`docs/`、`scripts/`、`assets/vendor/`、`assets/og/manifest.json`。新增根目錄的檔案時，確認要不要加進去 |
@@ -190,9 +190,8 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 社群連結 | `day.js` 的 `COMMANDS.whoami` | github、linkedin、x | `seo.html` 的 `sameAs`、`_config.yml` 的 `author.twitter` |
 | 所在城市 | `sky.js` 的 `HOME`、`TRIPS` | `HOME`：台北（緯度、經度、時區 +8）。`TRIPS`：新加坡，2026-11-15 到 11-22 | 出國時只在 `TRIPS` 加一列：`from`、`to`（第一天和最後一天，當地日期）、`name`、`short`、`lat`、`lon`、`tz`。那幾天的時間、天色、影子、標題上方的城市和座標用那個城市，隔天自動回 `HOME`。分享卡片和天色圖一律用 `HOME` |
 | 假日 | `scenes.js` 的 `HOLIDAYS` | 元旦、228、兒童節、勞動節、教師節、國慶、光復節、行憲紀念日 | 分享卡片也用它 |
-| 上班時間 | `day.js` 的 `OFFICE_HOURS` | 09:00–18:30 | 「打卡：在家嗎」的 10:30 要在這個範圍裡 |
+| 平日在家的打卡時間 | `scripts/checkin/update.js` 的 `MORNING` | 09:00–12:00 | 「打卡：在家嗎」的 10:30 要在這個範圍裡 |
 | 作息表 | `day.js` 的 `WEEKDAY`、`RESTDAY` | 見「Where's Yen」 | |
-| 打卡的有效時間 | `day.js` 的 `CHECKIN_FRESH`、`TRANSIT_FRESH` | 6 小時、90 分鐘 | |
 | terminal 的按鈕和指令 | `day.js` 的 `CHIPS`、`COMMANDS`、`ALIASES` | `❯`、About Yen、Notes、Work、Where's Yen、Clear | 樣式：`day.css` 的 `.cmdbar`、`.term` |
 
 #### 今天的建築
@@ -202,10 +201,9 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 順序 | 條件 | 建築 |
 |---|---|---|
 | 0 | `days.yml` 有今天的日期（好幾筆時用最後一筆） | 那棟建築。Timeline 的今天也是它，名稱照 `days.yml`；今天較早的幾筆排在它前面 |
-| 1 | 今天在辦公室打過卡 | 辦公室（週末補班也是） |
+| 1 | 打卡說今天和平常不一樣（3.5） | 週末、假日在辦公室打過卡 → 辦公室。平日早上（`MORNING`）打過「家」、之後沒去辦公室 → 家 |
 | 2 | 週末、`HOLIDAYS` | 家 |
-| 3 | 平日的上班時間打過「家」 | 家（請假、在家工作） |
-| 4 | 其他平日 | 辦公室 |
+| 3 | 其他平日 | 辦公室 |
 
 - 出國（`sky.js` 的 `TRIPS`）而且 `days.yml` 沒有今天：建築照上表（家或辦公室），標題改成 `Yen is in Singapore today.`。要換成當地的建築：外出打卡選「當成今天的建築」（3.5、3.6）。
 - 農曆假日、請假、補班不用改程式：平日 10:30 的自動化看到手機在家，就打一次「家」。所以休假日在 10:30 前先顯示辦公室。
@@ -215,10 +213,9 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 | 順序 | 條件 | 說什麼 |
 |---|---|---|
-| 1 | 6 小時內有打卡 | `Yen is {label}, Taipei. Checked in at HH:MM.` |
-| 2 | 打卡是「離開家／離開辦公室」 | 只算 90 分鐘。今天是辦公室日時，離開家說 `on the way to the office` |
-| 3 | 沒有有效的打卡，人在 `TRIPS` 的城市 | `It's HH:MM in Singapore. Yen is away from Taipei until 22 Nov.` |
-| 4 | 其他 | 作息表 |
+| 1 | 今天有外出打卡 | `Yen spent part of today {label}, Taipei.`，到那天結束。不說時間，也不說「現在」 |
+| 2 | 人在 `TRIPS` 的城市 | `It's HH:MM in Singapore. Yen is away from Taipei until 22 Nov.` |
+| 3 | 其他 | 作息表 |
 
 作息表（平日）：00–07 asleep · 07–09 on the way to the office · 09–12 at the office · 12–13:30 lunch · 13:30–18:30 at the office · 18:30–19:30 on the way home · 之後 at home。今天是家的日子用 `RESTDAY`。
 
@@ -327,7 +324,7 @@ flowchart LR
 |---|---|---|
 | 首頁建築的大小 | `day.js` 的 `sizeStage`、`homeScale`、`wholePixels` | 盡量大：框的 97%，最多 4.4 倍，取整數倍螢幕像素 |
 | 建築框：寬螢幕 | `sizeStage` | 最寬 900px，高 260–760px。建築和說明在卡片下方上下置中 |
-| 建築框：手機 | `sizeStage` | 畫面高度的 60%，不超過畫面寬度的 1.25 倍 |
+| 建築框：手機 | `sizeStage` | 畫面高度的 60%，不超過畫面寬度的 1.25 倍。字會被底部按鈕蓋住時縮小，最小 36% |
 | Timeline 的建築 | `day.js` 的 `TL_K`、`tlScale`；`day.css` 的 `--tl-k` | 首頁的 0.85 倍 |
 | 地磚 | `day.js` 的 `PLATE`、`plateFor`、`placePlate` | 見「地磚」 |
 | 地上的影子 | `scenes.js` 的 `SHADOW` | `reach: 6`：影子最遠離建築 6 格（矮的維持原本長度，高樓的被收短）。`far: .3`：離建築的腳越遠越淡，到 6 格時剩三成 |
@@ -564,29 +561,35 @@ jekyll serve
 
 ```mermaid
 flowchart LR
-  A["iPhone 自動化<br/>抵達／離開家和辦公室、平日 10:30 在家嗎<br/>（只有外出是手動）"] -- "POST（place、label）" --> W["checkin.yml"]
-  W --> U["scripts/checkin/update.js<br/>寫出 location.json"]
-  U --> B["整個覆寫 checkin 分支<br/>（只有一個 commit）"]
+  A["iPhone 自動化<br/>抵達辦公室、平日 10:30 在家嗎<br/>（只有外出是手動）"] -- "POST（place、label）" --> W["checkin.yml"]
+  W --> U{"scripts/checkin/update.js<br/>今天和平常不一樣？"}
+  U -- "不一樣" --> B["整個覆寫 checkin 分支"]
+  U -- "一樣" --> N["什麼都不寫"]
   B --> H["首頁讀 raw.githubusercontent.com<br/>（約 5 分鐘內看到；開著的頁面每 10 分鐘再讀一次）"]
 ```
 
-**第一次設定**（token、五個捷徑、五個自動化）：[docs/checkin-setup.md](docs/checkin-setup.md)。
+**第一次設定**（token、四個捷徑、兩個自動化）：[docs/checkin-setup.md](docs/checkin-setup.md)。
 
-`location.json` 只有文字，沒有座標：
+repo 是公開的：檔案、Actions 的紀錄、每次 push 的時間，別人都看得到。所以 `location.json` 只寫「今天和平常不一樣的地方」，不寫時間，也不寫座標：
 
 | 欄位 | 內容 |
 |---|---|
-| `place` | `home`、`office`、`out`、`left_home`、`left_office` |
-| `label` | 接在「Yen is」後面的話，例如 `at a café in Daan`，最多 60 字。沒填就用 `update.js` 的 `LABELS`：`at home`、`at the office`、`out somewhere in the city`、`heading out`、`on the way home` |
-| `at` | 打卡時間（UTC） |
-| `office_at` | 最近一次在辦公室打卡的時間。首頁用它判斷今天是不是辦公室（2.4） |
-| `homes` | 24 小時內所有「家」的打卡時間。平日有一次落在上班時間，今天就是家（2.4） |
+| （空的 `{}`） | 平常的一天：平日在辦公室，週末和 `HOLIDAYS` 在家 |
+| `day` | 哪一天（台北）。過了那天，首頁就不看這個檔案 |
+| `place` | `home`：平日在家。`office`：週末或假日在辦公室 |
+| `label` | 外出打卡填的話，例如 `at a café in Daan`，最多 60 字。沒填就是 `out somewhere in the city` |
+
+- 平日抵達辦公室不會寫任何東西，因為 push 的時間就等於抵達的時間。
+- `checkin.yml` 的步驟從 `GITHUB_EVENT_PATH` 讀輸入，不要改成 `env:`：`env:` 的值會印在公開的紀錄裡。
+- 每次執行會刪掉之前的執行紀錄，GitHub → Actions → Check in 只會看到最近一次。最近一次的時間還是看得到，但不會說在哪裡。
 
 | 狀況 | 做法 |
 |---|---|
-| token 到期（一年） | 做新的 token，換掉五個打卡捷徑的 `Authorization`。沒換時打卡停住，首頁照週末、`HOLIDAYS` 和作息表顯示 |
+| token 到期（一年） | 做新的 token，換掉三個打卡捷徑的 `Authorization`。沒換時打卡停住，首頁照週末、`HOLIDAYS` 和作息表顯示 |
 | 不用手機打卡 | GitHub → Actions → **Check in** → Run workflow，選 `place`、填 `label` |
 | 捷徑跳出錯誤訊息 | 對照 [docs/checkin-setup.md](docs/checkin-setup.md) 步驟 3 的表 |
+
+改了 `update.js` 後執行 `node scripts/checkin/test.js`。
 
 ### 3.6 外出那天的建築、新建築
 
@@ -599,7 +602,7 @@ flowchart LR
 | 選「否」 | 只改 Where's Yen |
 
 - `did` 是建築底下那句話（`Yen {did}.`）。沒填時是 `spent time here`。
-- 位置只用來比對和放進 issue，不寫進 `location.json`。**但 issue 和 Actions 的紀錄是公開的**，會讓人知道當下在哪裡。
+- 位置只用來比對和放進 issue，不寫進 `location.json` 和 Actions 的紀錄。**但 issue 和 `days.yml` 的 commit 是公開的**，會讓人知道當下在哪裡。不想讓人知道就選「否」。
 
 **新建築模型**
 
@@ -633,7 +636,7 @@ node scripts/check-days/check.js --all                   # 每一天，約 6 分
 | `25.0346,121.5667`（南山） | 那個分支的 `days.yml` 多一筆今天 |
 | `25.0339,121.5645`（台北 101，沒有模型） | 出現一個 issue。測完關掉 |
 
-兩次都會真的改 Where's Yen，測完再打一次卡。
+兩次都會真的改 Where's Yen，到當天結束。
 
 ---
 

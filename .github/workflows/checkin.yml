@@ -1,7 +1,9 @@
 # Check-ins: an iPhone Shortcut (or Run workflow here) says where Yen is.
-# scripts/checkin/update.js writes location.json, which goes to the `checkin`
-# branch as its only commit (overwritten each time, so no history piles up).
-# The homepage reads it from raw.githubusercontent.com. See README 3.5.
+# This repo is public, and so are its logs, its run times and the pushes to its branches. So:
+# - scripts/checkin/update.js publishes only what is unusual about today, by day, never a time (README 3.5);
+#   location.json goes to the `checkin` branch only when that changes, and the homepage reads it from there.
+# - The steps read the inputs from the event file, never through `env:`, which prints them in the log.
+# - Each run deletes the finished runs before it, so their times do not add up to a daily pattern.
 # An out check-in can also name a building (README 3.6): a place that already
 # has a model gets today's day in _data/days.yml (scripts/checkin/day.js,
 # committed to the branch the run is on, normally main); "new" opens an issue for Claude to make the model.
@@ -11,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       place:
-        description: Where Yen is
+        description: Where Yen is (left_home and left_office change nothing any more)
         required: true
         type: choice
         options: [home, office, out, left_home, left_office]
@@ -35,6 +37,7 @@ on:
 permissions:
   contents: write
   issues: write
+  actions: write # to delete the earlier runs
 
 concurrency:
   group: checkin
@@ -57,14 +60,13 @@ jobs:
       - name: Add today to days.yml
         id: day
         if: inputs.place == 'out' && inputs.latlon != ''
-        env:
-          LATLON: ${{ inputs.latlon }}
-          DID: ${{ inputs.did }}
         run: |
+          input() { jq -r ".inputs.$1 // \"\"" "$GITHUB_EVENT_PATH"; }
+          export LATLON="$(input latlon)" DID="$(input did)"
           set +e; name=$(node scripts/checkin/day.js _data/days.yml); code=$?; set -e
           if [ "$code" = 2 ]; then echo "new=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           [ "$code" = 0 ] || exit "$code"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+          printf '%s' "$name" > "$RUNNER_TEMP/name"
           if ! git diff --quiet -- _data/days.yml; then
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Today at $name (check-in)" -- _data/days.yml
             git push origin "HEAD:$GITHUB_REF_NAME" # main; a test run on another branch writes there instead
@@ -73,11 +75,9 @@ jobs:
         if: steps.day.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          LABEL: ${{ inputs.label }}
-          LATLON: ${{ inputs.latlon }}
-          DID: ${{ inputs.did }}
-          NOTE: ${{ inputs.note }}
         run: |
+          input() { jq -r ".inputs.$1 // \"\"" "$GITHUB_EVENT_PATH"; }
+          LABEL=$(input label) LATLON=$(input latlon) DID=$(input did) NOTE=$(input note)
           day=$(TZ=Asia/Taipei date +%F)
           ll=$(printf '%s' "$LATLON" | tr -d ' ')
           title="新建築：${NOTE:-${LABEL:-外出}}（$day）"
@@ -91,13 +91,27 @@ jobs:
             "做法見 README 3.6 和 CLAUDE.md「新建築模型」。合併後關掉這個 issue。" > "$RUNNER_TEMP/issue.md"
           gh issue create --title "${title:0:120}" --body-file "$RUNNER_TEMP/issue.md"
       - name: Write location.json
-        env:
-          PLACE: ${{ inputs.place }}
-          LABEL: ${{ inputs.label != '' && inputs.label || (steps.day.outputs.name != '' && format('at {0}', steps.day.outputs.name) || '') }}
-        run: node scripts/checkin/update.js "$RUNNER_TEMP/last.json" > "$RUNNER_TEMP/location.json" && cat "$RUNNER_TEMP/location.json"
+        id: write
+        run: |
+          input() { jq -r ".inputs.$1 // \"\"" "$GITHUB_EVENT_PATH"; }
+          name=$(cat "$RUNNER_TEMP/name" 2>/dev/null || true)
+          export PLACE="$(input place)" LABEL="$(input label)"
+          [ -n "$LABEL" ] || LABEL="${name:+at $name}"
+          node scripts/checkin/update.js "$RUNNER_TEMP/last.json" > "$RUNNER_TEMP/location.json"
+          if [ -s "$RUNNER_TEMP/location.json" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
       - name: Replace the checkin branch with one commit
+        if: steps.write.outputs.changed == 'true'
         run: |
           blob=$(git hash-object -w "$RUNNER_TEMP/location.json")
           tree=$(printf '100644 blob %s\tlocation.json\n' "$blob" | git mktree)
           commit=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$tree" -m "Check in")
           git push -f origin "$commit:refs/heads/checkin"
+      - name: Delete the earlier runs
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/checkin.yml/runs?status=completed&per_page=100"
+          gh api "$runs" --jq '.workflow_runs[].id' | while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$id" || echo "could not delete one run"
+          done
