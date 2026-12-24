@@ -39,9 +39,11 @@
 <meta name="twitter:description" content="{{ seo_desc | escape }}">
 <meta name="twitter:image" content="{{ seo_image }}">
 <meta name="twitter:image:alt" content="{{ seo_image_alt | escape }}">
-<link rel="icon" href="{{ '/assets/icons/favicon.svg' | relative_url }}" type="image/svg+xml">
-<link rel="icon" href="{{ '/assets/icons/favicon-32.png' | relative_url }}" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="{{ '/assets/icons/apple-touch-icon.png' | relative_url }}">
+{% comment %}The ICO needs its size: without it Chrome can take it over the SVG. sky.js draws the SVG one again in the sky's colours
+  (paintIcon), by its id.{% endcomment %}
+<link rel="icon" href="{{ '/favicon.ico' | relative_url }}" sizes="32x32">
+<link rel="icon" id="dynamic-favicon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
 <meta name="theme-color" content="#F4F1EA">
 <meta name="color-scheme" content="light">
 <script type="application/ld+json">

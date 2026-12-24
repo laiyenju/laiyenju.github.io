@@ -139,8 +139,37 @@
     try { if (ms == null) sessionStorage.removeItem(AT_KEY); else sessionStorage.setItem(AT_KEY, String(Math.round(ms))); } catch (e) {}
   }
 
+  // the stars come out between −6° and −12°
+  function starsAt(alt) { return Math.max(0, Math.min(1, (-6 - alt) / 6)); }
+
   // the browser's own bar takes the colour at the top of the page
   function tint(colour) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = colour; }
+
+  // The tab's icon: the roof of assets/favicon.svg (the same shapes: change both) in the colours of this sun, on every page:
+  // the sky from the zenith, as shown, to the horizon, the wall in the page's colour, the lines in its ink, and two
+  // stars that come out with the sky's (paintSky).
+  function iconSvg(sun) {
+    var s = skyFor(sun.alt, sun.az), c = colours(bgFor(sun.alt)), stars = starsAt(sun.alt);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="' + colours(s.top).bg + '"/><stop offset="1" stop-color="' + hex(s.horizon) + '"/></linearGradient><clipPath id="r"><rect width="64" height="64" rx="12"/></clipPath><g clip-path="url(#r)"><path fill="url(#s)" d="M0 0H64V42.5L32 24L0 42.5Z"/>' +
+      (stars ? '<g fill="' + c.ink + '" opacity="' + stars.toFixed(2) + '"><circle cx="14" cy="18" r="1.6"/><circle cx="46" cy="11" r="2"/></g>' : '') +
+      '<path fill="' + c.bg + '" d="M0 42.5L32 24L64 42.5V64H0Z"/><path fill="none" stroke="' + c.ink + '" stroke-width="3.6" stroke-linejoin="round" d="M-1 43.1L32 24L65 43.1M32 24V64"/></g></svg>';
+  }
+  // At once the first time (in <head>, so the tab never shows the still icon first), then at most every ICON_MS: the
+  // rewind paints the page on every frame. The colours are worked out only when the icon is drawn.
+  var ICON_MS = 200, iconSun = null, iconAt = -Infinity, iconT = 0, iconWas = '';
+  function drawIcon() {
+    iconT = 0; iconAt = performance.now();
+    var link = document.getElementById('dynamic-favicon'), svg = link && iconSvg(iconSun);
+    if (!link || svg === iconWas) return;
+    iconWas = svg;
+    link.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function paintIcon(sun) {
+    iconSun = sun;
+    if (iconT) return;
+    var wait = iconAt + ICON_MS - performance.now();
+    if (wait > 0) iconT = setTimeout(drawIcon, wait); else drawIcon();
+  }
 
   // The page's colours for this sun (sunAt), as CSS variables. Everything else (hairlines, edges, panels) is mixed from
   // these in the stylesheets. --night goes from 0 at sunset to 1 in the dark (−8°): the grid and the glow come out with it.
@@ -157,6 +186,7 @@
     root.setProperty('--dark', c.dark ? 1 : 0); // light words on a dark page, or the other way round
     root.colorScheme = c.dark ? 'dark' : 'light';
     tint(c.bg);
+    paintIcon(sun);
     return (window.siteSky.page = c); // read by day.js for what it draws in the page's own ink
   }
   // The home page: the page, and the sky over it: the zenith (made as clear as the ground is, colours) with the text
@@ -179,8 +209,7 @@
     root.setProperty('--dusk', (d * d * (3 - 2 * d)).toFixed(3));
     root.setProperty('--lit', part((3 - sun.alt) / 8).toFixed(3));
     root.setProperty('--sun', part(sun.alt / 10).toFixed(3));
-    // the stars come out between −6° and −12°
-    root.setProperty('--stars', Math.max(0, Math.min(1, (-6 - sun.alt) / 6)).toFixed(3));
+    root.setProperty('--stars', starsAt(sun.alt).toFixed(3));
   }
   // The live time in the date card, HH:MM:SS in the city, each digit on a strip 0–9 that rolls to its number
   // (home page and notes alike; styles .roll in day.css and site.css). Each strip ends in a second 0, so 9 → 0
