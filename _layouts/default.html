@@ -4,7 +4,7 @@
   {% include head.html %}
   <script>
     // Arrival. Framed in the home page's reader (a note opened from the list, day.js openNote): the page leaves out its
-    // own card and prints in from the top in a quarter second, like a work (post-embed, post-rise). Opened on its own
+    // own top line and prints in from the top in a quarter second, like a work (post-embed, post-rise). Opened on its own
     // (a shared link), it types itself out (post.js), unless motion is reduced.
     (function () {
       var root = document.documentElement;
@@ -21,22 +21,24 @@
   </script>
 </head>
 <body class="post-body">
-  {% include theme-boot.html %}
+  <script>
+    // Words of the interface (labels) in the reader's own language, before first paint: Chinese if the browser's first
+    // language is Chinese, else English. The notes stay as written. No switch: there is nothing to choose.
+    if (/^zh\b/i.test((navigator.languages || [])[0] || navigator.language || "")) document.documentElement.classList.add("ui-zh");
+  </script>
 
   {% assign chars = content | strip_html | strip_newlines | remove: " " | size %}
 
-  {% comment %}The same frame as a work on the home page: the date card at the top, the same size and in the same place
-     as on every page, with its buttons apart from it (← Notes on its left goes back to the list, Home on its right),
-     then the title on the left. Framed in the home page (a note opened from the list), the home page's own card is used
-     and this one is left out (site.css html.post-embed).{% endcomment %}
-  <div class="post-top">
-    <div class="post-row">
-      <a class="post-btn post-to-notes" href="{{ '/' | relative_url }}?view=notes" aria-label="Back to all notes"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6h-9M4.5 3 1.5 6l3 3"/></svg>Notes</a>
-      <div class="post-when"><span class="txt"><b data-clock="time">&nbsp;</b><span data-clock="day">&nbsp;</span></span></div>
-      <a class="post-btn post-home" href="{{ '/' | relative_url }}" aria-label="Home"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 6 6 1.8 10.5 6M3 4.8v5.7h6V4.8"/></svg></a>
-    </div>
-  </div>
+  {% comment %}The same top line as the home page: ← Notes goes back to the list, then the time where Yen is, then the home
+     page's two views. Framed in the home page (a note opened from the list), the home page's own line is used and this
+     one is left out (site.css html.post-embed).{% endcomment %}
+  <header class="post-top">
+    <a class="post-to-notes" href="{{ '/' | relative_url }}?view=notes" aria-label="Back to all notes"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6h-9M4.5 3 1.5 6l3 3"/></svg>Notes</a>
+    <div class="post-when"><b data-clock="time">&nbsp;</b><span data-clock="day">&nbsp;</span></div>
+    <nav class="post-seg" aria-label="Views"><a href="{{ '/' | relative_url }}">Today</a><a href="{{ '/' | relative_url }}#timeline">Timeline</a></nav>
+  </header>
 
+  <main>
   <article class="post">
     <header class="post-head">
       <h1 class="post-title">{{ page.title }}</h1>
@@ -52,8 +54,8 @@
       <p class="post-eof">(END)</p>
     </footer>
   </article>
+  </main>
 
-  <script src="{{ '/assets/js/theme.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   <script src="{{ '/assets/js/post.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 </body>
 </html>

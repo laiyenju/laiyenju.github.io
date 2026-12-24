@@ -7,12 +7,12 @@
 {% include seo.html %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ '/assets/css/day.css' | relative_url }}?v={{ site.time | date: '%s' }}">
-{% comment %}The sky's colours before the first paint, so the page never flashes its default ground and then fades
+{% comment %}The sun's colours before the first paint, so the page never flashes its default paper and then fades
   (at the minute it was rewound to, when it was: sky.js shownMs).{% endcomment %}
 <script src="{{ '/assets/js/sky.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
-<script>if (window.siteSky) { var sun0 = siteSky.sunAt(siteSky.shownMs()); siteSky.paintHome(siteSky.bgFor(sun0.alt)); siteSky.paintSky(sun0); }</script>
+<script>if (window.siteSky) siteSky.paintSky(siteSky.sunAt(siteSky.shownMs()));</script>
 </head>
 <body>
 {% comment %}Being in published/ is the publish signal (see README); `sitemap: false` keeps a page out of the list.
@@ -28,51 +28,58 @@
 </script>
 
 
-{% comment %}The date card says what time it is; the buttons stand apart from it, each its own glass piece.
-  Left: back to the list (a work or a note only). Right: the view you are in (Today on the home page, also a past day's; Timeline in the timeline), or Home on a work or a note.{% endcomment %}
-<header class="top wrap">
-  <div class="top-row">
-    <button type="button" class="top-btn back-btn" id="backBtn" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6h-9M4.5 3 1.5 6l3 3"/></svg><span id="backText">Work</span></button>
-    <div class="when" id="whenCard">
-      <span class="txt"><b id="date">—</b><span id="clock">&nbsp;</span></span>
-    </div>
-    <button type="button" class="top-btn" id="tlBtn" aria-label="Today. Open the timeline"><svg class="i-cal" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="9" height="8" rx="1.5"/><path d="M1.5 5h9M4 1v3M8 1v3"/></svg><svg class="i-now" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5h5.2a3 3 0 0 1 0 6H4.5M4.5 2 2 4.5 4.5 7"/></svg><span id="tlText">Today</span></button>
-    <button type="button" class="top-btn home-btn" id="homeBtn" aria-label="Home" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 6 6 1.8 10.5 6M3 4.8v5.7h6V4.8"/></svg></button>
-  </div>
+{% comment %}The top line, on every view. Left: whose page it is, or the way back (from a work, a note, the timeline).
+  Middle: the time where Yen is (in the timeline, that day's date). Right: on the home page the view you are in, Today,
+  which opens the timeline; in the timeline both views, Today | Timeline; on a work or a note, Home (day.js setView).{% endcomment %}
+<header class="top">
+  <button type="button" class="brand" id="brand" aria-label="Yen Lai. Back to today">Yen Lai</button>
+  <button type="button" class="back" id="backBtn" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6h-9M4.5 3 1.5 6l3 3"/></svg><span id="backText">Work</span></button>
+  <div class="when" id="whenCard"><b id="date">—</b><span id="clock">&nbsp;</span></div>
+  <nav class="seg" id="seg" aria-label="Views">
+    <button type="button" id="todayBtn" hidden>Today</button>
+    <button type="button" id="tlBtn" aria-label="Today. Open the timeline"><span id="tlText">Today</span></button>
+  </nav>
+  <button type="button" class="home-btn" id="homeBtn" aria-label="Home" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 8 2.2 13.5 7v6.8h-11zM6.3 13.8V9.6h3.4v4.2"/></svg></button>
 </header>
+{% comment %}The ground: from the horizon down, the page itself. Paper by day; after dark the lines of a drafting table
+  (day.css .ground).{% endcomment %}
+<div class="ground" aria-hidden="true"></div>
 <section class="hero" id="top">
   {% comment %}The sky behind the building, down to the horizon at its base (day.js placeSky, sky.js paintSky).{% endcomment %}
   <div class="sky" id="sky" aria-hidden="true"><canvas class="stars" id="stars"></canvas></div>
-  <div class="hero-inner wrap">
-    <main class="group" id="group">
-      <div class="stage" id="stage" role="button" tabindex="0" aria-label="Today's building. Drag sideways to see it earlier today. Tap to open the timeline."></div>
-      <div class="tools">
-        <div class="thumbs" id="thumbs" role="tablist" aria-label="This day across the years, oldest on the left, today on the right"></div>
-      </div>
-      <div class="caption" aria-live="polite">
-        <span class="past-tag" id="capTag" hidden></span>
-        <span class="geo-tag" id="capGeo" hidden></span>
-        <div class="name" id="capName">—</div>
-        <div class="meta" id="capMeta"></div>
-        <div class="note" id="capNote"></div>
-        <div class="bar-slot" id="barSlot" aria-live="off"></div>
-      </div>
-    </main>
-  </div>
+  <div class="glow" aria-hidden="true"></div>
+  <main class="group wrap" id="group">
+    <div class="stage" id="stage" role="button" tabindex="0" aria-label="Today's building. Drag sideways to see it earlier today. Tap to open the timeline."></div>
+    {% comment %}Today, 00:00 to 24:00, on an arc under the building: drag along it to turn the light back (day.js "the day's arc").{% endcomment %}
+    <div class="arc" id="arc"></div>
+    <div class="thumbs" id="thumbs" role="tablist" aria-label="This day across the years, oldest on the left, today on the right"></div>
+    <div class="caption" aria-live="polite">
+      <span class="past-tag" id="capTag" hidden></span>
+      <span class="geo-tag" id="capGeo" hidden></span>
+      <h1 class="name" id="capName">Yen Lai</h1>
+      <div class="meta" id="capMeta"></div>
+      <div class="note" id="capNote"></div>
+    </div>
+  </main>
+</section>
+<section class="term wrap" aria-label="terminal">
+  <div class="log" id="log" aria-live="polite"></div>
 </section>
 
+<section class="reader" id="tl" hidden aria-label="Timeline"><div class="tlm" id="tlBody"></div></section>
+<section class="reader wrap" id="reader" hidden tabindex="0" aria-label="Reading"><article class="reader-inner" id="readerBody"></article></section>
 <div class="more" id="more" aria-hidden="true"></div>
-<section class="reader wrap" id="tl" hidden aria-label="Timeline"><div id="tlBody"></div></section>
-<section class="reader wrap" id="reader" hidden aria-label="Reading"><article class="reader-inner" id="readerBody"></article></section>
-<section class="term wrap" aria-label="terminal">
-  <div class="term-inner">
-    <div class="log" id="log" aria-live="polite"></div>
-    <form class="input-row" id="cmdForm" autocomplete="off">
-      <label class="prompt" for="cmd"><i>❯</i></label>
-      <input id="cmd" name="cmd" type="text" aria-label="Command" enterkeyhint="go" autocapitalize="off" spellcheck="false" placeholder="Type a command, or tap one below">
-    </form>
-    <nav class="cmdbar" id="cmdbar" aria-label="Commands"></nav>
-  </div>
+
+{% comment %}The command dock, on every view, one row: the command each button stands for (a tap on it, or /, turns the
+  row into a line to type on), the commands as buttons (day.js CHIPS), and the key that opens the line.{% endcomment %}
+<section class="dock" id="dock" aria-label="Command line">
+  <button type="button" class="peek" id="peek"><span class="sr">Type a command. </span><i aria-hidden="true">&gt;</i><span id="peekText">whoami</span></button>
+  <div class="bar-slot" id="barSlot"><nav class="cmdbar" id="cmdbar" aria-label="Commands"></nav></div>
+  <form class="input-row" id="cmdForm" autocomplete="off">
+    <label for="cmd" aria-hidden="true">&gt;</label>
+    <input id="cmd" name="cmd" type="text" aria-label="Command" enterkeyhint="go" autocapitalize="off" spellcheck="false" placeholder="Type a command, or help">
+  </form>
+  <kbd class="key" aria-hidden="true"><span class="k-open">/</span><span class="k-close">esc</span></kbd>
 </section>
 
 <script src="{{ '/assets/js/pixel-engine.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>

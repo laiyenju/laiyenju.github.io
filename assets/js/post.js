@@ -11,7 +11,7 @@
 
   var post = document.querySelector(".post");
   var prose = document.querySelector(".post-prose");
-  // Interface language, set before first paint (theme-boot.html).
+  // Interface language, set before first paint (default.html).
   var ZH = document.documentElement.classList.contains("ui-zh");
   function t(en, zh) { return ZH ? zh : en; }
 
@@ -196,6 +196,7 @@
       note.className = "post-note";
       note.innerHTML = '<span class="post-note-n">' + (i + 1) + "</span>" + li.innerHTML;
       note.querySelectorAll(".reversefootnote").forEach(function (a) { a.remove(); });
+      note.querySelectorAll("a").forEach(function (a) { a.tabIndex = -1; }); // the same links are in the list at the end
       rail.appendChild(note);
       notes.push({ ref: ref, note: note });
       ref.addEventListener("mouseenter", function () { note.classList.add("is-lit"); });
@@ -333,9 +334,9 @@
   }
 
   /* —— Framed in the home page's reader (a note opened from the list; default.html adds post-embed): the home page
-        has the card and its buttons, and the way back (day.js openNote). Links leave the frame for the whole window
+        has the top line, and the way back (day.js openNote). Links leave the frame for the whole window
         (a footnote's #link stays in the note); Esc closes the note, as it does a work; a picture opened large tells
-        the home page, so its card steps aside. —— */
+        the home page, so its top line and dock step aside. —— */
   var EMBED = document.documentElement.classList.contains("post-embed");
   function tellHome(msg) { try { window.parent.postMessage(msg, location.origin); } catch (e) {} }
   if (EMBED) {
@@ -348,8 +349,8 @@
     });
   }
 
-  /* —— The date card at the top: the time where Yen is, as on the home page (sky.js CITY),
-        and that day's weekday under it ("Fri"), as on the home page. —— */
+  /* —— The top line: the time where Yen is, as on the home page (sky.js CITY),
+        and that day's weekday beside it ("Fri"), as on the home page. —— */
   function tick() {
     var time = document.querySelector('[data-clock="time"]');
     if (!time) return;
@@ -361,7 +362,20 @@
     window.setTimeout(tick, 1000 - (Date.now() % 1000) + 15);
   }
 
+  /* —— The page's colours follow the sun, as on the home page (sky.js paintPage; the first time in head.html). —— */
+  function repaint() {
+    if (!window.siteSky) return;
+    siteSky.paintPage(siteSky.sunAt(siteSky.shownMs()));
+    window.setTimeout(repaint, 60000 - (Date.now() % 60000) + 50);
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    repaint();
+    // Labels for screen readers and tooltips, in the interface language.
+    if (ZH) {
+      document.querySelectorAll("[data-label-zh]").forEach(function (el) { el.setAttribute("aria-label", el.getAttribute("data-label-zh")); });
+      document.querySelectorAll("[data-title-zh]").forEach(function (el) { el.setAttribute("title", el.getAttribute("data-title-zh")); });
+    }
     if (!EMBED) tick();
     // Start typing once the fonts are in (at most 400ms), so the first
     // characters don't stall while the Chinese face is still coming in.

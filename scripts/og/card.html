@@ -7,32 +7,32 @@
   The share card (1200 × 630), one per note plus one for home. build.js opens this page, calls render(data)
   and saves a screenshot to assets/og/.
   A postcard from that day. The picture side (left): the building of the note's date, drawn with the site's own
-  models (assets/js/scenes.js) as the timeline draws it (no shadow, nothing around it), large, on a soft sky:
+  models (assets/js/scenes.js) as the timeline draws it (no shadow, nothing around it), large, on the page,
+  with that afternoon's sky down to the horizon behind it, as on the home page:
   a place from _data/days.yml if the note is from that day, else the office on a weekday and home on a rest day.
   Under it, what and where: for a place, its name, city and country, and its coordinates. The writing side
   (right): a postmark with the city and the date, the command that prints the note, its title and opening
-  words, and the return address. Flat, in the site's colours.
+  words, and the return address. Flat, on the site's paper and in its type.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400&family=Noto+Serif+TC:wght@500&display=block" rel="stylesheet">
 <style>
-  @font-face { font-family: "iA Writer Quattro"; src: url("../../assets/fonts/quattro/iAWriterQuattroS-Bold.woff2") format("woff2"); font-weight: 700; }
-  @font-face { font-family: "iA Writer Quattro"; src: url("../../assets/fonts/quattro/iAWriterQuattroS-Regular.woff2") format("woff2"); font-weight: 400; }
   :root {
-    --paper: #f8f8f5; --sky: #f4e6d4; --ink: #262421; --soft: #5a544e; --faint: #736d66; --accent: #b5531e; --rule: rgba(38, 36, 33, .16);
+    --paper: #F4F1EA; --ink: #1A1918; --soft: #57534C; --faint: #6E6A63; --accent: #B33F1E; --rule: #D8D5CE; /* the site's page by day (assets/js/sky.js) */
     --mono: "JetBrains Mono", "Noto Sans TC", monospace;
-    --sans: "iA Writer Quattro", "Noto Sans TC", sans-serif;
+    --sans: Inter, "Noto Sans TC", sans-serif;
+    --serif: "Instrument Serif", "Noto Serif TC", serif;
   }
   html, body { margin: 0; }
   body { width: 1200px; height: 630px; overflow: hidden; background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
   .card { position: relative; width: 1200px; height: 630px; display: grid; grid-template-columns: 640px 1fr; }
 
-  /* the picture side: a soft sky, the site's own colour for a lower sun, fading to paper where the building stands */
-  .pic { position: relative; overflow: hidden; background: linear-gradient(var(--sky), var(--paper) 78%); }
+  /* the picture side: the sky down to the horizon (render), and the page under it */
+  .pic { position: relative; overflow: hidden; background: linear-gradient(var(--sky-top), var(--sky-horizon)) 0 0 / 100% var(--horizon) no-repeat; }
   .pic canvas { image-rendering: pixelated; display: block; position: absolute; }
   .cap { position: absolute; left: 48px; right: 40px; bottom: 36px; display: grid; gap: 4px; }
-  .cap .n { font: 700 20px/1.3 var(--sans); color: var(--ink); }
+  .cap .n { font: 400 31px/1.15 var(--serif); letter-spacing: -.01em; color: var(--ink); }
   .cap .p, .cap .g { font: 400 15px/1.4 var(--mono); color: var(--faint); letter-spacing: .02em; }
 
   /* the writing side; its left edge is the postcard's middle line */
@@ -45,7 +45,7 @@
   .msg { margin-top: 176px; }
   .cmd { margin: 0; font: 400 18px/1.4 var(--mono); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cmd i { font-style: normal; color: var(--accent); }
-  h1 { margin: 14px 0 0; font: 700 40px/1.3 var(--sans); letter-spacing: -.005em; text-wrap: balance;
+  h1 { margin: 12px 0 0; font: 400 56px/1.08 var(--serif); letter-spacing: -.015em; text-wrap: balance;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .sum { margin: 14px 0 0; font: 400 21px/1.6 var(--sans); color: var(--soft);
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
@@ -118,6 +118,8 @@
     g.drawImage(w.view, b[0], b[1], b[2], b[3], 0, 0, cv.width, cv.height);
     cv.style.left = Math.round((areaW - cv.width) / 2) + 'px';
     cv.style.top = Math.round(midY - cv.height / 2) + 'px';
+    // behind it, the horizon of the model (scenes.js getWorld), where the sky stops
+    document.documentElement.style.setProperty('--horizon', Math.round(midY - cv.height / 2 + (w.horizon ? w.horizon - w.crop[1] - b[1] : b[3] * .4) * k) + 'px');
   }
   window.render = async function (data) {
     var parts = (data.date || '').split('-').map(Number), y = parts[0], m = parts[1], d = parts[2];
@@ -126,11 +128,10 @@
     // the light of that afternoon in the city, so the colours are the site's own for that hour
     var day = data.date ? Date.UTC(y, m - 1, d) : Date.UTC(2026, 9, 29);
     LIGHT = lightFor(day + (15.5 - CITY.tz) * 3600e3);
-    var c = siteSky.colours(LIGHT.bg), root = document.documentElement.style;
-    root.setProperty('--paper', c.bg); root.setProperty('--ink', c.ink); root.setProperty('--soft', c.soft);
-    root.setProperty('--faint', c.faint); root.setProperty('--accent', c.accent);
-    // the sky at the top of the picture: the site's colour for a sun about 8° up, the warm hour before evening
-    root.setProperty('--sky', siteSky.hex(siteSky.bgFor(8)));
+    var root = document.documentElement.style;
+    // the sky: the site's own, with the sun 14° up in the west
+    var sky = siteSky.skyFor(14, 240);
+    root.setProperty('--sky-top', siteSky.hex(sky.top)); root.setProperty('--sky-horizon', siteSky.hex(sky.horizon));
 
     // drawn as the timeline draws it: the building only, no shadow, nothing around it
     var w = getWorld(scene, { pure: true, notes: [] }, 0, false);
@@ -148,15 +149,15 @@
     document.getElementById('pmTail').textContent = data.date ? ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][new Date(day).getUTCDay()] : 'TAIWAN';
 
     var cmd = document.getElementById('cmd');
-    cmd.innerHTML = '<i>$</i> ';
+    cmd.innerHTML = '<i>&gt;</i> ';
     cmd.appendChild(document.createTextNode(data.cmd));
     document.getElementById('title').textContent = data.title;
     document.getElementById('sum').textContent = data.summary;
     var all = data.title + data.summary + data.cmd + name;
     await Promise.all([
-      document.fonts.load('700 40px "iA Writer Quattro"', all),
-      document.fonts.load('700 40px "Noto Sans TC"', data.title),
-      document.fonts.load('400 21px "iA Writer Quattro"', data.summary),
+      document.fonts.load('400 56px "Instrument Serif"', all),
+      document.fonts.load('500 56px "Noto Serif TC"', all),
+      document.fonts.load('400 21px Inter', data.summary),
       document.fonts.load('400 21px "Noto Sans TC"', data.summary),
       document.fonts.load('400 18px "JetBrains Mono"', all + 'fromat°NSEW'),
       document.fonts.load('600 14px "JetBrains Mono"', '0123456789.'),

@@ -1,51 +1,31 @@
-/* Yen writing site — extreme minimal editorial (rsms-inspired type scale)
-   Tokens from Figma 4DOJqZaOLLEHSetb8oFyAi; Yen: all-paper bg, no letterbox */
-
-@font-face {
-  font-family: "iA Writer Quattro";
-  src: url("../fonts/quattro/iAWriterQuattroS-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "iA Writer Quattro";
-  src: url("../fonts/quattro/iAWriterQuattroS-Italic.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "iA Writer Quattro";
-  src: url("../fonts/quattro/iAWriterQuattroS-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "iA Writer Quattro";
-  src: url("../fonts/quattro/iAWriterQuattroS-BoldItalic.woff2") format("woff2");
-  font-weight: 700;
-  font-style: italic;
-  font-display: swap;
-}
-/* Colour means one thing each, on every page and in both themes:
+/* The notes: a quiet reading column on the same ground as the home page (day.css; README 2.5.1): paper by day, the dark
+   table at night.
+   Colour means one thing each:
      ink    — what you read: titles, rows, body text.
-     accent — 朱 by day, amber by night: where you can act inside this site,
-              or what is live right now. It marks (an underline, a number,
-              the live prompt, a status dot); the words themselves stay ink,
-              except the nav (notes/ works/), the way into everything.
-     grey   — what describes or leaves: dates, sizes, hints, the way back,
-              links out of the site (those also carry ↗).
-   Pointed at: a link deepens its colour; terminal rows turn reverse video;
-   links in a note go from dotted to solid (see "Links").
-   Filled (reverse video) always means "selected": a terminal row, the theme in use. */
+     accent — where you can act inside this site, or what is live right now. It marks (an underline, a number, a run-in
+              heading); the words themselves stay ink.
+     grey   — what describes or leaves: dates, sizes, hints, links out of the site (those also carry ↗).
+   Pointed at, a link deepens its colour; links in a note go from dotted to solid (see "Links"). */
 :root {
-  --accent: var(--t-accent, #b5531e);
-  --paper: #fafaf7;
-  --ink: #000;
-  --font-latin: system-ui, sans-serif;
-  --font-zh: "Noto Sans TC", system-ui, sans-serif;
+  /* the page's colours come from the sun over the city (sky.js paintPage, set in head.html before the first paint and
+     again every minute by post.js), as on the home page. These are the ones at noon, for a page without scripts */
+  --bg: #F4F1EA;
+  --sheet: #FAF8F5;
+  --ink: #1A1918;
+  --ink-soft: #6E6A63;
+  --accent: #E04F26;     /* marks */
+  --accent-ink: #B33F1E; /* words */
+  --night: 0;
+  --rule-line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --edge: color-mix(in srgb, var(--ink) 22%, transparent);
+  --paper: var(--bg);
+  --text: var(--ink);
+  --text-soft: color-mix(in srgb, var(--ink) 40%, var(--ink-soft));
+  --text-faint: var(--ink-soft);
+  /* three typefaces, one job each: titles, what you read, and the clock, dates and code */
+  --serif: "Instrument Serif", "Noto Serif TC", Georgia, serif;
+  --sans: Inter, "Noto Sans TC", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace;
 }
 
 *,
@@ -56,8 +36,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  /* the sky from the very first frame (head.html paints it before the body exists): never the browser's white */
-  background: var(--sky, #fafaf7);
+  background: var(--paper);
   /* Room for a scrollbar on every page, so an article's text column stays
      at the same x whether or not it scrolls. */
   scrollbar-gutter: stable;
@@ -68,7 +47,7 @@ body {
   min-height: 100vh;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-latin);
+  font-family: var(--sans);
   font-size: 18px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
@@ -81,70 +60,64 @@ a {
   text-decoration: none;
 }
 
-body.theme-night { --accent: var(--t-accent, #f5b942); }
+/* the grain of the paper, over everything, hardly there. Framed in the home page, that page has it already */
+html:not(.post-embed) .post-body::after { content: ''; position: fixed; z-index: 20; inset: 0; background: url("../paper.png"); opacity: .03; pointer-events: none; }
 
 /* —— Article (Jekyll default layout): a quiet reading column on plain
       paper. Footnotes sit in the right margin on wide screens and
       at the end on narrow ones. —— */
 .post-body {
   margin: 0;
-  /* on auto the sky over Taipei (sky.js sets --sky, as on the home page); day / night: fixed paper or ink */
-  background: var(--sky, #fafaf7);
-  transition: background-color 1.2s ease;
-  color: var(--t-ink, #2a2420);
+  background: var(--paper);
+  color: var(--text);
 }
 .post {
   position: relative;
   box-sizing: border-box;
   max-width: 680px;
   margin: 0 auto;
-  padding: calc(var(--card-top) + 72px) 20px 96px;
+  padding: calc(var(--top-h) + clamp(28px, 7svh, 72px)) 20px 96px;
 }
 
-/* —— The frame, the same as a work on the home page: one line at the top, like a terminal's title bar, across the
-      middle of the page (at most 440px, so the buttons stay close to the time): ← Notes on the left, the time in the middle (--card-title, rolling each second, and the weekday under
-      it, --card-sub), Home on the right; then the title on the left, the subtitle, the date and size in mono; (END) at
-      the end. Under the line a band of the sky's own colour, fading out, so the note never runs into it.
-      The buttons are words in the terminal's font, with no box: pointing at one lays a faint ink block behind it,
-      pressing it turns it over (ink ground, sky-coloured words), as a list row on the home page does (day.css: the same).
-      Framed in the home page (a note opened from the list): the home page's line is used, this one is left out
-      (html.post-embed). —— */
-:root { --card-w: min(360px, calc(100vw - 32px)); --card-top: calc(12px + env(safe-area-inset-top, 0px));
-  --card-title: 15px; --card-sub: 12px; }
-@media (min-width: 900px) { :root { --card-top: clamp(28px, 9svh, 96px); } }
+/* —— The top line, the same as on the home page (day.css .top): ← Notes on the left goes back to the list, the time in
+      the middle (rolling each second) with the weekday beside it, and the two views of the home page on the right. Then
+      the title, the subtitle, the date and size in mono; (END) at the end. Framed in the home page (a note opened from
+      the list) the home page's line is used, this one is left out (html.post-embed), and the words fade out before they
+      reach the home page's dock. —— */
+:root { --top-h: calc(61px + env(safe-area-inset-top, 0px)); --side: max(18px, 3.4vw); }
 .post-top {
-  position: fixed; z-index: 7; top: 0; left: 0; width: 100vw;
-  padding: var(--card-top) 0 18px;
-  background: linear-gradient(var(--sky, #fafaf7) calc(100% - 18px), color-mix(in srgb, var(--sky, #fafaf7) 0%, transparent));
+  position: fixed; z-index: 7; top: 0; left: 0; width: 100vw; height: var(--top-h);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+  padding: env(safe-area-inset-top, 0px) var(--side) 0;
+  background: var(--paper); border-bottom: 1px solid var(--rule-line);
+  -webkit-tap-highlight-color: transparent;
 }
 html.post-embed .post-top { display: none; }
 /* framed, no room kept for a scrollbar (the home page has none), so the column sits where a work's does */
 html.post-embed { scrollbar-gutter: auto; scrollbar-width: none; }
 html.post-embed::-webkit-scrollbar { display: none; }
-.post-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; max-width: 440px; height: 50px; margin: 0 auto; padding: 0 20px;
-  color: var(--t-ink, #2a2420); font-family: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace; }
-.post-when { grid-column: 2; }
-.post-when .txt { display: grid; text-align: center; line-height: 1.3; }
-.post-when b { font-size: var(--card-title); font-weight: 500; line-height: 1.35; letter-spacing: 0.02em; white-space: nowrap; }
-.post-when .txt > span { font-size: var(--card-sub); color: var(--t-soft, #736d66); white-space: nowrap; }
-.post-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 34px; padding: 0 10px; color: inherit;
-  font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap;
-  transition: background-color 0.12s ease, color 0.12s ease;
+html.post-embed body::after { content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none;
+  background: linear-gradient(color-mix(in srgb, var(--paper) 0%, transparent), var(--paper) 60%); }
+html.post-embed .post { padding-bottom: 180px; }
+.post-to-notes { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; gap: 10px; font: 15px/1 var(--mono); white-space: nowrap; }
+.post-to-notes svg { width: 15px; height: 15px; }
+.post-when { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 9px; align-items: center; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.post-when b { grid-column: 2; font-size: 16px; font-weight: 400; line-height: 1.35; white-space: nowrap; }
+.post-when > span { font-size: 16px; line-height: 1.35; text-transform: uppercase; white-space: nowrap; }
+.post-seg { justify-self: end; display: flex; padding: 3px; border: 1px solid var(--edge); border-radius: 99px; background: color-mix(in srgb, var(--ink) 4%, transparent); font-size: 14.5px; }
+.post-seg a { min-height: 34px; padding: 0 14px; display: flex; align-items: center; border-radius: 99px; color: color-mix(in srgb, var(--ink) 20%, var(--ink-soft)); }
+@media (hover: hover) { .post-to-notes:hover { color: var(--accent-ink); } .post-seg a:hover { color: var(--ink); } }
+.post-top a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; text-decoration: none; }
+@media (max-width: 700px) {
+  .post-top { grid-template-columns: auto auto auto; justify-content: space-between; gap: 6px; }
+  .post-to-notes { font-size: 14px; }
+  .post-when { grid-template-columns: auto; justify-items: center; }
+  .post-when b, .post-when > span { grid-column: 1; }
+  .post-when b { font-size: 14px; } .post-when > span { font-size: 11.5px; color: var(--text-faint); }
+  .post-seg a { min-height: 38px; padding: 0 10px; font-size: 14px; }
 }
-/* the same as the home page's buttons in every state (day.css .top-btn), although these are links: no grey flash
-   from the phone on a tap, no link underline or colour change from the rules for links below, the faint block only
-   where a pointer can point, and the accent ring for the keyboard */
-.post-btn { -webkit-tap-highlight-color: transparent; }
-@media (hover: hover) { .post-btn:hover { background: color-mix(in srgb, var(--t-ink, #2a2420) 7%, transparent); color: inherit; } }
-.post-row .post-btn:active { background: var(--t-ink, #2a2420); color: var(--sky, #fafaf7); transition: none; }
-.post-row .post-btn:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 3px; text-decoration: none; color: inherit; }
-.post-btn svg { width: 12px; height: 12px; flex: none; }
-.post-home svg { width: 15px; height: 15px; }
-.post-to-notes { grid-column: 1; justify-self: start; margin-left: -10px; }
-.post-home { grid-column: 3; justify-self: end; margin-right: -10px; }
-/* the live time in the date card: HH:MM:SS, each digit rolls (sky.js rollClock) */
+@media (max-width: 360px) { :root { --side: 14px; } .post-seg a { padding: 0 6px; font-size: 13px; } }
+/* the live time in the top line: HH:MM:SS, each digit rolls (sky.js rollClock) */
 .roll { display: inline-flex; font-variant-numeric: tabular-nums; vertical-align: bottom; }
 .roll .rg { display: inline-block; height: 1.35em; line-height: 1.35em; overflow: hidden; }
 .roll .rs { display: grid; transition: transform .42s cubic-bezier(.25, .9, .3, 1); }
@@ -154,25 +127,28 @@ html.post-embed::-webkit-scrollbar { display: none; }
 
 
 .post-meta {
-  font-family: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace;
-  color: var(--t-faint, #736d66);
+  font-family: var(--mono);
+  color: var(--text-faint);
 }
 .post-head { text-align: left; margin-bottom: 34px; }
 .post-title {
   margin: 18px 0 6px;
-  font-family: "iA Writer Quattro", "Noto Sans TC", system-ui, sans-serif;
-  font-size: 30px;
+  font-family: var(--serif);
+  font-size: clamp(38px, 5.2vw, 60px);
   font-weight: 400;
-  line-height: 1.4;
-  color: var(--t-ink, #2a2420);
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  color: var(--text);
   text-wrap: balance;
 }
+/* Chinese needs more room between the lines, and is dense enough a little smaller */
+.post-title:lang(zh) { font-size: clamp(29px, 4.4vw, 42px); font-weight: 500; line-height: 1.36; letter-spacing: 0.01em; }
 .post-subtitle {
   margin: 0 0 14px;
-  font-family: "iA Writer Quattro", "Noto Sans TC", system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 18px;
   line-height: 1.6;
-  color: var(--t-soft, #5a544e);
+  color: var(--text-soft);
   text-wrap: balance;
 }
 .post-meta {
@@ -185,21 +161,20 @@ html.post-embed::-webkit-scrollbar { display: none; }
 /* Prose: ink on paper, and as little else as possible. Structure is marked
    with space, weight and a few hairlines; no colour except the link hover. */
 .post-prose {
-  --ink: var(--t-ink, #2a2420);
-  --ink-soft: var(--t-soft, #5a544e);
-  --ink-faint: var(--t-faint, #736d66);
-  --rule: rgba(42, 36, 32, 0.14);
-  --washi: #f2efe9;
-  --shu: var(--t-accent, #b5531e);
-  --mono: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace;
-  font-family: "iA Writer Quattro", "Noto Sans TC", system-ui, sans-serif;
+  --ink: var(--text);
+  --ink-soft: var(--text-soft);
+  --ink-faint: var(--text-faint);
+  --rule: var(--rule-line);
+  --washi: color-mix(in srgb, var(--text) 5%, var(--paper));
+  --shu: var(--accent-ink);
+  font-family: var(--sans);
   font-size: 17px;
   line-height: 1.7;
   color: var(--ink);
   overflow-wrap: break-word;
 }
 .post-prose ::selection {
-  background: rgba(196, 92, 38, 0.16);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 .post-prose > :first-child {
   margin-top: 0;
@@ -375,7 +350,7 @@ html.post-embed::-webkit-scrollbar { display: none; }
   font-size: 0.84em;
   padding: 0.12em 0.36em;
   border-radius: 2px;
-  background: rgba(42, 36, 32, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .post-prose div.highlighter-rouge {
   position: relative;
@@ -402,7 +377,7 @@ html.post-embed::-webkit-scrollbar { display: none; }
 .post-prose .highlight .cm,
 .post-prose .highlight .cs,
 .post-prose .highlight .sd {
-  color: var(--ink-faint);
+  color: var(--text-soft);
 }
 
 /* Tables: body face, a hairline under each row, nothing else. */
@@ -443,7 +418,7 @@ html.post-embed::-webkit-scrollbar { display: none; }
   max-width: 100%;
   height: auto;
   margin: 2em auto;
-  border: 1px solid rgba(42, 36, 32, 0.08);
+  border: 1px solid var(--rule);
 }
 .post-fig {
   margin: 2.4em auto;
@@ -501,8 +476,8 @@ html.post-embed::-webkit-scrollbar { display: none; }
     "close . . stage"
     "cap cap cap stage"
     "prev count next stage";
-  background: var(--sky, #fafaf7);
-  color: var(--t-ink, #2a2420);
+  background: var(--paper);
+  color: var(--text);
   opacity: 0;
   transition: opacity 180ms ease;
 }
@@ -538,7 +513,7 @@ html.post-embed::-webkit-scrollbar { display: none; }
   margin: 0;
   line-height: 1.6;
   text-align: center;
-  font-family: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace;
+  font-family: var(--mono);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -546,7 +521,7 @@ html.post-embed::-webkit-scrollbar { display: none; }
   grid-area: cap;
   margin: 16px 0 0;
   padding: 0 12px 0 16px;
-  font-family: "iA Writer Quattro", "Noto Sans TC", system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 14px;
   line-height: 1.6;
   overflow-y: auto;
@@ -558,7 +533,7 @@ html.post-embed::-webkit-scrollbar { display: none; }
   min-width: 0;
   min-height: 0;
   padding: 40px;
-  border-left: 1px solid rgba(42, 36, 32, 0.9);
+  border-left: 1px solid var(--ink);
   cursor: zoom-out;
 }
 .lb-img {
@@ -695,10 +670,10 @@ html.lb-lock { overflow: hidden; }
   left: 0;
   width: 100%;
   margin: 0;
-  font-family: "iA Writer Quattro", "Noto Sans TC", system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 12.5px;
   line-height: 1.6;
-  color: var(--t-soft, #6e6a64);
+  color: var(--text-soft);
   transition: color 200ms ease;
 }
 .post-note p {
@@ -707,17 +682,16 @@ html.lb-lock { overflow: hidden; }
 }
 .post-note-n {
   margin-right: 6px;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--mono);
   font-size: 11px;
-  color: var(--t-faint, #8a847d);
+  color: var(--text-faint);
 }
 .post-note.is-lit {
-  color: var(--t-ink, #2a2420);
+  color: var(--text);
 }
-/* Code blocks, marks and inline code sit on a light tint of the ground: a little ink mixed into the sky,
-   so they keep their box at any hour (a fixed tint vanished into the night sky). */
+/* Code blocks, marks and inline code sit on a light tint of the ground: a little ink mixed into the paper. */
 @supports (background: color-mix(in srgb, red 10%, blue)) {
-  html body.post-body .post-prose { --washi: color-mix(in srgb, var(--t-ink, #2a2420) 7%, var(--sky, #fafaf7)); }
+  html body.post-body .post-prose { --washi: color-mix(in srgb, var(--text) 7%, var(--paper)); }
   html body .post-prose :not(pre) > code { background: var(--washi); }
 }
 body.has-rail .post-prose .footnotes {
@@ -726,7 +700,7 @@ body.has-rail .post-prose .footnotes {
 
 @media (max-width: 640px) {
   .post {
-    padding: calc(var(--card-top) + 72px) 20px 72px;
+    padding: calc(var(--top-h) + 28px) 20px 72px;
   }
   .post-prose {
     font-size: 16px;
@@ -810,13 +784,13 @@ body.has-rail .post-prose .footnotes {
 /* End: (END) like less at the end of a file. */
 .post-end {
   margin-top: 4em;
-  font-family: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace;
+  font-family: var(--mono);
   font-size: 13px;
-  color: var(--t-ink, #2a2420);
+  color: var(--text);
 }
 .post-eof {
   margin: 0 0 1.6em;
-  color: var(--t-faint, #736d66);
+  color: var(--text-faint);
 }
 
 /* Arrival, like `cat` in a terminal (see post.js): the title typed character by character behind a block cursor, the date
@@ -918,38 +892,8 @@ html.post-rise .post-prose > :nth-child(8) { animation-delay: 295ms; }
   }
 }
 
-/* Night: a cool ink ground, light text, gold only for the accent and selection. */
-body.post-body.theme-night {
-  background: var(--sky, #0d0f12);
-  color: var(--t-ink, #e8e6e3);
-  --link-sel-bg: #f5b942;
-  --link-sel-fg: #0d0f12;
-}
-body.theme-night .post-prose {
-  --ink: var(--t-ink, #e8e6e3);
-  --ink-soft: var(--t-soft, #b6b9bf);
-  --ink-faint: var(--t-faint, #8a8f99);
-  --rule: rgba(232, 230, 227, 0.14);
-  --washi: #151820;
-  --shu: var(--t-accent, #f5b942);
-}
-body.theme-night .post-meta,
-body.theme-night .post-eof { color: var(--t-faint, #8a8f99); }
-body.theme-night .post-title,
-body.theme-night .post-end { color: var(--t-ink, #e8e6e3); }
-body.theme-night .post-row { color: var(--t-ink, #e8e6e3); }
-body.theme-night .post-when .txt > span { color: var(--t-soft, #8a8f99); }
-body.theme-night .post-prose :not(pre) > code { background: rgba(232, 230, 227, 0.08); }
-body.theme-night .post-prose img { border-color: rgba(232, 230, 227, 0.1); }
-body.theme-night .post-subtitle { color: var(--t-soft, #b6b9bf); }
-body.theme-night .lb { background: var(--sky, #0d0f12); color: var(--t-ink, #e8e6e3); }
-body.theme-night .lb-stage { border-color: rgba(232, 230, 227, 0.8); }
-body.theme-night .post-note { color: var(--t-soft, #a3a7af); }
-body.theme-night .post-note.is-lit { color: var(--t-ink, #e8e6e3); }
-body.theme-night .post-note-n { color: var(--t-faint, #8a8f99); }
-
 /* —— Links: pointed at, a link only deepens its colour — grey goes to ink,
-   the accent to a deeper accent (by night: lighter). Keyboard focus adds
+   the accent to a deeper accent. Keyboard focus adds
    an underline as well, so focus never rests on colour alone. Two
    exceptions:
    - terminal rows (the notes / works lists on the home page) turn
@@ -957,18 +901,11 @@ body.theme-night .post-note-n { color: var(--t-faint, #8a8f99); }
    - links inside a note keep the ink colour on a dotted line, which turns
      solid when pointed at. —— */
 :root {
-  --link-sel-bg: var(--t-ink, #2a2420);
-  --link-sel-fg: #fafaf7;
-  --hover-ink: var(--t-ink, #2a2420);
-  --hover-accent: #8a3d14;
-  --focus-ring: rgba(42, 36, 32, 0.45);
-}
-body.theme-night {
-  --link-sel-bg: #f5b942;
-  --link-sel-fg: #0d0f12;
-  --hover-ink: #f2f0ed;
-  --hover-accent: #ffd98c;
-  --focus-ring: rgba(232, 230, 227, 0.5);
+  --link-sel-bg: var(--text);
+  --link-sel-fg: var(--paper);
+  --hover-ink: var(--text);
+  --hover-accent: color-mix(in srgb, var(--accent-ink) 78%, var(--ink));
+  --focus-ring: var(--accent);
 }
 a {
   transition: color 180ms ease;
@@ -1017,4 +954,10 @@ body .post-prose a.reversefootnote:hover {
   text-decoration: underline solid var(--shu);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+}
+
+/* —— On paper: always dark ink, also when printed at night. —— */
+@media print {
+  :root { --bg: #fff !important; --sheet: #fff !important; --ink: #1A1918 !important; --ink-soft: #6E6A63 !important; --accent-ink: #B33F1E !important; }
+  .post-top, html .post-body::after { display: none !important; }
 }

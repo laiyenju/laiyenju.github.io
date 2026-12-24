@@ -1,5 +1,6 @@
-/* The sky over the city, shared by the home page (day.js) and the notes (theme-boot.html, theme.js):
-   where the sun is, the moment it shows (now, or the home page's rewind), and the colour of the page that goes with it. Loaded in <head>, before first paint.
+/* The sky over the city: where the sun is, the moment it shows (now, or the home page's rewind), and every colour that
+   follows it: the sky over the building, and the ground under it, which is the page (paper by day, a drafting table
+   after dark). The home page and the notes both paint themselves from here. Loaded in <head>, before first paint.
    City: HOME is where Yen lives; add a line to TRIPS when travelling (README 2.4). */
 (function () {
   'use strict';
@@ -31,11 +32,20 @@
     return { alt: alt / rad, az: az };
   }
 
-  // page colour by the sun's height (degrees): night blue, dusk violet, plum, sunrise warm, day near white.
-  // The plum (−0.6°) is the ground under a rose horizon, and the page turns light just above it (−0.4°), in a
-  // step: a slow run from violet to the warm sunrise colour goes through greys, which colours() then darkens to a
-  // dull brown.
-  var BG_STOPS = [[-18, [21, 25, 38]], [-9, [40, 46, 74]], [-4, [62, 53, 96]], [-0.6, [110, 62, 84]], [-0.4, [226, 202, 192]], [0, [222, 200, 190]], [5, [244, 230, 212]], [14, [247, 243, 234]], [28, [248, 248, 245]]];
+  // How long the sun is up on a day (y, m, d) at a latitude, in minutes, sunrise to sunset as an almanac counts them
+  // (the sun's top edge on the horizon, bent by the air: −0.833°). 0 and 1440 are the polar night and day.
+  function daylight(y, m, d, lat) {
+    var rad = Math.PI / 180, n = (Date.UTC(y, m - 1, d, 12) - Date.UTC(y, 0, 0)) / 864e5;
+    var decl = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365) * rad;
+    var c = (Math.sin(-.833 * rad) - Math.sin(lat * rad) * Math.sin(decl)) / (Math.cos(lat * rad) * Math.cos(decl));
+    return Math.round(Math.acos(Math.max(-1, Math.min(1, c))) / rad / 15 * 120);
+  }
+
+  // The ground (the page), by the sun's height in degrees: the drafting table after dark (#151920), dusk violet, plum,
+  // sunrise warm, and paper by day (#F4F1EA). The plum (−0.6°) is the ground under a rose horizon, and the ground turns
+  // light just above it (−0.4°), in a step: a slow run from violet to the warm sunrise colour goes through greys, which
+  // colours() then darkens to a dull brown.
+  var BG_STOPS = [[-18, [21, 25, 32]], [-9, [27, 31, 43]], [-4, [47, 42, 63]], [-0.6, [92, 57, 73]], [-0.4, [234, 215, 203]], [0, [232, 213, 200]], [5, [242, 231, 215]], [14, [244, 241, 234]], [28, [244, 241, 234]]];
   function mix(a, b, t) { return a + (b - a) * t; }
   function bgFor(alt) {
     if (alt <= BG_STOPS[0][0]) return BG_STOPS[0][1];
@@ -45,14 +55,14 @@
     }
     return BG_STOPS[BG_STOPS.length - 1][1];
   }
-  // The sky over the home page's building: two colours for each height of the sun, the zenith (top of the page) and
-  // the horizon (behind the building's base); under the horizon the ground is the page colour above (bgFor).
+  // The sky over the building: two colours for each height of the sun, the zenith (top of the picture) and
+  // the horizon, where it meets the ground (bgFor) in a line, so the two are never the same colour.
   // Morning and afternoon have their own colours (the sun in the east or the west), so 09:30 and 14:30, at the same
   // height, are not the same sky. Under the horizon both are one night (README 2.5.1).
-  var SKY_LOW = [[-18, [9, 12, 22], [26, 32, 56]], [-9, [18, 22, 51], [52, 53, 95]], [-4, [27, 30, 68], [143, 95, 130]]];
+  var SKY_LOW = [[-18, [12, 17, 28], [30, 46, 72]], [-9, [18, 23, 48], [52, 58, 98]], [-4, [27, 30, 68], [143, 95, 130]]];
   var SKY_STOPS = {
-    am: SKY_LOW.concat([[0, [143, 164, 207], [242, 201, 176]], [10, [178, 200, 224], [243, 228, 214]], [25, [184, 209, 230], [245, 242, 234]], [50, [169, 200, 230], [248, 248, 243]]]),
-    pm: SKY_LOW.concat([[0, [138, 143, 191], [240, 179, 148]], [10, [170, 184, 214], [246, 218, 182]], [25, [191, 207, 223], [246, 238, 221]], [50, [169, 200, 230], [248, 248, 243]]]),
+    am: SKY_LOW.concat([[0, [143, 164, 207], [242, 189, 163]], [10, [170, 194, 220], [238, 220, 206]], [25, [178, 203, 223], [224, 231, 226]], [50, [170, 199, 226], [218, 231, 232]]]),
+    pm: SKY_LOW.concat([[0, [138, 143, 191], [240, 169, 138]], [10, [168, 182, 212], [244, 208, 170]], [25, [188, 205, 220], [229, 229, 216]], [50, [170, 199, 226], [218, 231, 232]]]),
   };
   // the sun's az is from the north, clockwise: under 180° it is still rising
   function skyFor(alt, az) {
@@ -99,34 +109,34 @@
     return to;
   }
 
-  // The page colour, a slightly lifted "sheet" colour for cards and buttons, whether light text is needed,
-  // and the text colours for this ground: ink, soft (subtitles), faint (dates, hints) and the accent.
+  // A ground's colour, a slightly lifted "sheet" colour for the dock and buttons, whether light text is needed, and the
+  // text colours for this ground: ink, soft (subtitles, dates, hints), the accent (the signal orange, as designed, for marks
+  // and shapes) and accentInk (the same orange for words, as dark or light as reading takes).
   // At dusk the sky passes through mid tones where neither dark nor light text reads well, so the colour keeps
   // its hue but is pushed darker (under light text) or lighter (under dark text); then each text colour keeps its
   // designed tone where it can and darkens or lightens only as far as it needs to read (contrast 4.5, with a little to spare for tinted boxes such as code).
   var TEXT = {
-    day: { ink: [38, 36, 33], soft: [90, 84, 78], faint: [115, 109, 102], accent: [181, 83, 30] },
-    night: { ink: [236, 231, 221], soft: [182, 185, 191], faint: [150, 154, 166], accent: [240, 164, 106] },
+    day: { ink: [26, 25, 24], soft: [110, 106, 99], accent: [224, 79, 38] },     // #1A1918 #6E6A63 #E04F26
+    night: { ink: [234, 229, 220], soft: [138, 147, 162], accent: [232, 116, 66] }, // #EAE5DC #8A93A2 #E87442
   };
   function colours(bg) {
     var lum = (.2126 * bg[0] + .7152 * bg[1] + .0722 * bg[2]) / 255, dark = lum < .55;
     if (dark && lum > .3) { var d = .3 / lum; bg = bg.map(function (v) { return v * d; }); }
     if (!dark && lum < .7) { var t = (.7 - lum) / (1 - lum); bg = bg.map(function (v) { return mix(v, 255, t); }); }
-    var sheet = dark ? bg.map(function (v) { return v + 14; }) : bg.map(function (v) { return mix(v, 255, .7); });
+    var sheet = dark ? bg.map(function (v) { return v + 7; }) : bg.map(function (v) { return mix(v, 255, .5); });
     var T = dark ? TEXT.night : TEXT.day, edge = dark ? [255, 255, 255] : [0, 0, 0];
     return {
       bg: hex(bg), sheet: hex(sheet), dark: dark,
       ink: hex(fit(T.ink, bg, edge, 7)),
-      soft: hex(fit(T.soft, bg, T.ink, 5.6)),
-      faint: hex(fit(T.faint, bg, T.ink, 5)),
-      accent: hex(fit(T.accent, bg, edge, 4.8)),
+      soft: hex(fit(T.soft, dark ? sheet : bg, T.ink, 4.6)), // on the page and on the sheet both: the one nearer the text's own tone
+      accent: hex(T.accent),
+      accentInk: hex(fit(T.accent, dark ? sheet : bg, edge, 4.6)),
     };
   }
 
-  // The moment the whole site's sky shows: now, or the minute today's home page was rewound to (day.js showAt), so the
-  // notes, the timeline and the works keep the sky the visitor chose. Only the home page can rewind; it is kept for
-  // this tab (sessionStorage, shared with the notes framed in the home page) until the home page comes back to now,
-  // and only for the day it was set on (the rewind is through today).
+  // The moment the sky shows: now, or the minute the home page was rewound to (day.js showAt). Kept for this tab
+  // (sessionStorage), so coming back from a note finds the sky as it was left, until it comes back to now, and only
+  // for the day it was set on (the rewind is through today).
   var AT_KEY = 'skyAt';
   function cityDay(ms) { return Math.floor((ms + CITY.tz * 3600e3) / 864e5); }
   function shownMs() {
@@ -138,40 +148,40 @@
     try { if (ms == null) sessionStorage.removeItem(AT_KEY); else sessionStorage.setItem(AT_KEY, String(Math.round(ms))); } catch (e) {}
   }
 
-  // the notes: the ground (--sky, --sky-sheet) and its text colours (--t-*) on <html>; true when the sky is dark
-  var NOTE_VARS = ['--sky', '--sky-sheet', '--t-ink', '--t-soft', '--t-faint', '--t-accent'];
-  function paintNotes(ms) {
-    var c = colours(bgFor(sunAt(ms == null ? shownMs() : ms).alt)), root = document.documentElement.style;
-    [c.bg, c.sheet, c.ink, c.soft, c.faint, c.accent].forEach(function (v, k) { root.setProperty(NOTE_VARS[k], v); });
-    return c.dark;
-  }
+  // the browser's own bar takes the colour at the top of the page
+  function tint(colour) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = colour; }
 
-  // the home page: its colour variables for this sky (day.js keeps them in step; home.html paints them before first paint)
-  function paintHome(bg) {
-    var c = colours(bg), dark = c.dark, root = document.documentElement.style;
+  // The page's colours for this sun (sunAt), as CSS variables. Everything else (hairlines, edges, panels) is mixed from
+  // these in the stylesheets. --night goes from 0 at sunset to 1 in the dark (−8°): the grid and the glow come out with it.
+  // The notes paint themselves with this too (head.html, post.js).
+  function paintPage(sun) {
+    var c = colours(bgFor(sun.alt)), root = document.documentElement.style;
     root.setProperty('--bg', c.bg);
-    root.setProperty('--ink', c.ink);
-    root.setProperty('--ink-soft', c.faint);
-    root.setProperty('--ink-card', c.soft);
-    root.setProperty('--rule', dark ? 'rgba(236,231,221,.18)' : 'rgba(38,36,33,.14)');
-    root.setProperty('--accent', c.accent);
     root.setProperty('--sheet', c.sheet);
-    root.colorScheme = dark ? 'dark' : 'light';
+    root.setProperty('--ink', c.ink);
+    root.setProperty('--ink-soft', c.soft);
+    root.setProperty('--accent', c.accent);
+    root.setProperty('--accent-ink', c.accentInk);
+    root.setProperty('--night', Math.max(0, Math.min(1, -sun.alt / 8)).toFixed(3));
+    root.setProperty('--dark', c.dark ? 1 : 0); // light words on a dark page, or the other way round
+    root.colorScheme = c.dark ? 'dark' : 'light';
+    tint(c.bg);
+    return (window.siteSky.page = c); // read by day.js for what it draws in the page's own ink
   }
-  // the home page's sky (sun: sunAt): the horizon as designed, the zenith made readable the way the ground is
-  // (colours), since the date card sits on it; the card's words take their colours from the zenith (--sky-*, day.css)
+  // The home page: the page, and the sky over it: the zenith (made as clear as the ground is, colours) with the text
+  // colours that read on it for the top line, the horizon as designed, the middle between them, and the stars.
+  // day.js keeps them in step; home.html paints them before first paint.
   function paintSky(sun) {
     var s = skyFor(sun.alt, sun.az), c = colours(s.top), root = document.documentElement.style;
-    root.setProperty('--sky-top', c.bg);
-    root.setProperty('--sky-horizon', hex(s.horizon));
-    // the middle of the sky, and the middle of the glow under the horizon (down to the ground, the page colour)
+    paintPage(sun);
     var top = [1, 3, 5].map(function (k) { return parseInt(c.bg.slice(k, k + 2), 16); });
-    var ground = colours(bgFor(sun.alt)).bg, g = [1, 3, 5].map(function (k) { return parseInt(ground.slice(k, k + 2), 16); });
+    root.setProperty('--sky-top', c.bg);
+    tint(c.bg);
     root.setProperty('--sky-mid', hex(between(top, s.horizon)));
-    root.setProperty('--sky-low', hex(between(s.horizon, g)));
+    root.setProperty('--sky-horizon', hex(s.horizon));
     root.setProperty('--sky-ink', c.ink);
-    root.setProperty('--sky-faint', c.faint);
-    root.setProperty('--sky-accent', c.accent);
+    root.setProperty('--sky-soft', c.soft);
+    root.setProperty('--sky-accent', c.accentInk);
     // the stars come out between −6° and −12°
     root.setProperty('--stars', Math.max(0, Math.min(1, (-6 - sun.alt) / 6)).toFixed(3));
   }
@@ -212,5 +222,5 @@
       } else { strip.style.transform = 'translateY(' + -to * 1.35 + 'em)'; strip._snap = null; }
     });
   }
-  window.siteSky = { CITY: CITY, HOME: HOME, sunAt: sunAt, bgFor: bgFor, colours: colours, hex: hex, paintNotes: paintNotes, paintHome: paintHome, skyFor: skyFor, paintSky: paintSky, shownMs: shownMs, keepAt: keepAt, SKY_STOPS: SKY_STOPS, contrast: contrast, rollClock: rollClock };
+  window.siteSky = { CITY: CITY, HOME: HOME, sunAt: sunAt, daylight: daylight, bgFor: bgFor, colours: colours, hex: hex, skyFor: skyFor, paintPage: paintPage, paintSky: paintSky, shownMs: shownMs, keepAt: keepAt, SKY_STOPS: SKY_STOPS, contrast: contrast, rollClock: rollClock };
 })();

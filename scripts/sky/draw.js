@@ -24,7 +24,7 @@ function strip(x0, y, w, h, colourAt) {
 let y = 28;
 text(L, y, '天色跟著太陽高度變（assets/js/sky.js）', { size: 16, bold: true });
 y += 20;
-text(L, y, '上：畫面上的底色。下：上面的內文顏色。刻度：BG_STOPS 的位置。天色變亮的地方，文字同時從淺換成深。');
+text(L, y, '上：頁面（地面）的顏色。下：文字的顏色。刻度：BG_STOPS 的位置。頁面變亮的地方，文字同時從淺換成深。');
 // 1. by the sun's height
 y += 18;
 const A0 = -20, A1 = 30, ax = a => L + (a - A0) / (A1 - A0) * PW;
@@ -69,7 +69,7 @@ y += 30;
 y += 14;
 text(L, y, '首頁的天空（SKY_STOPS）：天頂、地平線、地面', { size: 14, bold: true });
 y += 18;
-text(L, y, '同樣高度的太陽，早上（東）和下午（西）用不同的顏色。天頂用 colours() 調過，日期卡片的字放在它上面也讀得清楚。');
+text(L, y, '同樣高度的太陽，早上（東）和下午（西）用不同的顏色。天頂用 colours() 調過，頂部那一行字放在它上面也讀得清楚。');
 y += 8;
 for (const [label, md] of [['夏至', [5, 21]], ['春分', [2, 20]], ['冬至', [11, 21]]]) {
   const t0 = Date.UTC(2026, md[0], md[1]) - CITY.tz * 3600e3, at = x => sky.sunAt(t0 + (x + .5) / (PW - 56) * 864e5);

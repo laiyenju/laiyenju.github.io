@@ -49,7 +49,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 |---|---|
 | `index.md`、`_layouts/home.html` | 首頁。`home.html` 把文章清單和 `_data/` 寫成 JSON 放進頁面，畫面全部由 `day.js` 畫 |
 | `_layouts/default.html` | 文章頁。從首頁打開時放進首頁的閱讀畫面（2.4） |
-| `_includes/` | `head.html`（共用的 `<head>`，在 `body` 出現前套上天色）、`seo.html`（SEO 標籤）、`theme-boot.html`（夜晚的淺色字、介面語言） |
+| `_includes/` | `head.html`（文章頁的 `<head>`：字型、樣式）、`seo.html`（SEO 標籤） |
 | `notes/`、`works/` | `/notes/`、`/works/` 轉到首頁的 `?view=notes`、`?view=works` |
 | `sitemap.xml`、`robots.txt` | 給搜尋引擎 |
 
@@ -57,13 +57,15 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 | 檔案 | 處理什麼 |
 |---|---|
-| `assets/js/sky.js` | 全站共用：所在城市、太陽位置、天色和文字顏色、首頁的天空、倒轉後沿用的時刻、翻牌時鐘 |
-| `assets/js/day.js`、`assets/css/day.css` | 首頁：今天的建築、Timeline、terminal、閱讀畫面 |
+| `assets/js/sky.js` | 全站共用：所在城市、太陽位置、日照時數、天空和頁面的顏色、倒轉後沿用的時刻、翻牌時鐘 |
+| `assets/js/day.js`、`assets/css/day.css` | 首頁：今天的建築、弧形刻度、Timeline、指令盒、閱讀畫面。字型和由墨色混出來的線、邊寫在 `day.css` 開頭的 `:root` |
 | `assets/js/scenes.js` | 建築模型 `SCENES`、光線、影子、窗燈。分享卡片也用它 |
 | `assets/js/pixel-engine.js` | **產生的檔案**（3.3） |
-| `assets/js/post.js`、`theme.js`、`assets/css/site.css` | 文章頁：圖片、註腳、每分鐘跟著天色更新。Markdown 樣式在 `site.css` 的 `.post-prose` |
+| `assets/js/post.js`、`assets/css/site.css` | 文章頁：圖片、註腳、頂部的時鐘、介面語言。Markdown 樣式在 `site.css` 的 `.post-prose` |
 | `assets/vendor/pixel-plays/`、`scripts/pixel-engine/` | Pixel Plays 引擎原檔（MIT，作者 AmirMushich），和把它轉成 `pixel-engine.js` 的程式 |
-| `assets/fonts/`、`assets/icons/` | 字型、favicon |
+| `assets/paper.png` | 紙紋：透明的細顆粒，可以無縫接續。全站以 3% 的濃度鋪在最上層 |
+| `assets/grid.svg` | 晚上地面的製圖方格線，當遮罩用（顏色由頁面給） |
+| `assets/icons/` | favicon |
 
 **自動流程和文件**
 
@@ -148,7 +150,18 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
   result: 結果
   url: https://…             # 選填。只放公開的頁面
   url_label: open the presentation   # 選填。預設 open the portfolio
+  marginalia:                # 選填。右邊的眉批，沒有就是單欄置中
+    - label: Impact
+      value: About 20% faster development
+      highlight: true        # 選填。放大、橘色，一件作品只用一次
+    - label: Scope
+      value: Six subsidiaries, one design system.
+  panel: …                   # 選填。畫出來的產品畫面，欄位照 design-lint 那一筆
 ```
+
+- **眉批**（`marginalia`）：第 1、2、3 則分別放在 The problem、What Yen did、The result 旁邊，多的都放在最後一段旁邊。編號 `[01]` 自動加。只寫上面的文字也說到的、或能證明的事實。
+- **產品畫面**（`panel`）：`title`、`head`、`count`、`rows`（每列 `kind`、`found`）、`action`、`button`、`foot`、`caption`。內容是範例，`caption` 要說清楚不是截圖。
+- 樣子見 2.5.3「作品頁」。
 
 #### 2.3.2 去過的地方：`days.yml`
 
@@ -186,13 +199,13 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 設定 | 位置 | 預設 | 要一起改 |
 |---|---|---|---|
 | 分頁標題 | `index.md` 的 `title` | `hey, I'm Yen` | |
-| 自我介紹 | `day.js` 的 `BIO` | `Yen decides what gets built, then builds some of it. Writes about how those decisions get made.` | `scripts/og/build.js`（首頁卡片，第一人稱）、`_config.yml` 的 `description`、`seo.html` 的 `jobTitle` |
+| 自我介紹 | `day.js` 的 `BIO`；`COMMANDS.whoami` | `Yen decides what gets built, then builds some of it. Writes about how those decisions get made.`（首頁標題下面，一句一行；`whoami` 是同一段，開頭多 `Yen Lai, product manager,`） | `scripts/og/build.js`（首頁卡片，第一人稱）、`_config.yml` 的 `description`、`seo.html` 的 `jobTitle` |
 | 社群連結 | `day.js` 的 `COMMANDS.whoami` | github、linkedin、x | `seo.html` 的 `sameAs`、`_config.yml` 的 `author.twitter` |
-| 所在城市 | `sky.js` 的 `HOME`、`TRIPS` | `HOME`：台北（緯度、經度、時區 +8）。`TRIPS`：新加坡，2026-11-15 到 11-22 | 出國時只在 `TRIPS` 加一列：`from`、`to`（第一天和最後一天，當地日期）、`name`、`short`、`lat`、`lon`、`tz`。那幾天的時間、天色、影子、標題上方的城市和座標用那個城市，隔天自動回 `HOME`。分享卡片和天色圖一律用 `HOME` |
+| 所在城市 | `sky.js` 的 `HOME`、`TRIPS` | `HOME`：台北（緯度、經度、時區 +8）。`TRIPS`：新加坡，2026-11-15 到 11-22 | 出國時只在 `TRIPS` 加一列：`from`、`to`（第一天和最後一天，當地日期）、`name`、`short`、`lat`、`lon`、`tz`。那幾天的時間、天空、影子、標題上方的城市和座標用那個城市，隔天自動回 `HOME`。分享卡片和天色圖一律用 `HOME` |
 | 假日 | `scenes.js` 的 `HOLIDAYS` | 元旦、228、兒童節、勞動節、教師節、國慶、光復節、行憲紀念日 | 分享卡片也用它 |
 | 平日在家的打卡時間 | `scripts/checkin/update.js` 的 `MORNING` | 09:00–12:00 | 「打卡：在家嗎」的 10:30 要在這個範圍裡 |
 | 作息表 | `day.js` 的 `WEEKDAY`、`RESTDAY` | 見「Where's Yen」 | |
-| terminal 的按鈕和指令 | `day.js` 的 `CHIPS`、`COMMANDS`、`ALIASES` | `❯`、About Yen、Notes、Work、Where's Yen、Clear | 樣式：`day.css` 的 `.cmdbar`、`.term` |
+| 指令盒的按鈕和指令 | `day.js` 的 `CHIPS`、`COMMANDS`、`ALIASES` | About Yen、Notes、Work、Where's Yen、Clear | 樣式：`day.css` 的 `.dock`、`.cmdbar`、`.term` |
 
 #### 今天的建築
 
@@ -219,14 +232,19 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 作息表（平日）：00–07 asleep · 07–09 on the way to the office · 09–12 at the office · 12–13:30 lunch · 13:30–18:30 at the office · 18:30–19:30 on the way home · 之後 at home。今天是家的日子用 `RESTDAY`。
 
-#### terminal
+#### 指令盒和 terminal
+
+指令盒（`home.html` 的 `#dock`）固定在畫面底部，每個畫面都在。
 
 | 項目 | 規則 |
 |---|---|
-| 位置 | 寬螢幕（≥ 900px）：在今天的說明下面、置中（`home.html` 的 `#barSlot`）；往下捲到 terminal 時滑進去，貼在輸入框下面。手機：固定在畫面底部，放不下時左右滑 |
-| 隱藏 | Timeline、作品頁、文章打開時 |
-| 一開始 | 收起來，只有按鈕（`day.css` 的 `.term:not(.on)`）。點按鈕、`❯` 或按 `/` 才打開（`openTerm`） |
-| 執行指令 | 三拍：捲到日期卡片下方 → 一個字一個字打出指令 → 輸出一列一列淡入（`run`、`focusLine`、`reveal`）。這時輸入框和按鈕隱藏（`body.term-busy`） |
+| 一行 | 左：指令預覽（`.peek`）。中：按鈕（`.cmdbar`）。右：`/` 鍵帽（`.key`） |
+| 指令預覽 | 平常是 `> whoami`。滑鼠指到或鍵盤移到按鈕時，換成那顆按鈕的指令（`day.js` 的 `peek`） |
+| 打字 | 按 `/`、點指令預覽或鍵帽：整行換成輸入框（`openDock`，`.dock.typing`）。點到別處、按 Esc 或鍵帽收回 |
+| 手機 | 指令預覽只剩 `>`，沒有鍵帽，`Clear` 是 `×`。離左右邊緣至少 16px，不左右捲動，不會和返回手勢打架 |
+| `Clear` | terminal 有輸出時才出現（`.has-log`） |
+| 輸出 | 出現在首頁的下面（`.term`），第一次執行指令才打開（`openTerm`） |
+| 執行指令 | 三拍：捲到頂部那條線下方 → 一個字一個字打出指令 → 輸出一列一列淡入（`run`、`focusLine`、`reveal`）。在 Timeline、作品、文章裡執行時，先回到首頁 |
 | 清單 | 點一列立刻打開，不打字。⌘／Ctrl 點或中鍵點：在新分頁打開文章頁 |
 | `clear` | 清空、捲回頂端、收起來（`clearTerm`）。從其他畫面回到首頁時也清空；回到清單（`← Work`、`← Notes`、上一頁）時保留清單 |
 
@@ -235,77 +253,92 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 作品和文章共用（`day.js` 的 `openNote`、`openWork`、`backToList`）。
 
 - 文章的內容是文章頁本身，用 `iframe` 放進來（`html.post-embed`）。所以文章的樣式只有 `site.css` 一份。
-- 放在裡面時：不顯示自己的日期卡片；連結開在整個視窗；Esc 和放大圖片會通知首頁（`post.js` 的 `EMBED`、`tellHome`）。
-- 回清單：從清單打開的 → 關掉，剛讀的那一列反白再退掉。從連結打開的 → 執行一次 `ls notes`／`ls works`。Home 和 Esc 回到首頁。
-- 從外部連結直接打開文章頁：同樣的框架（`← Notes` 連到 `/?view=notes`、Home），標題一個字一個字打出來，文末是 `(END)`。
+- 放在裡面時：不顯示自己的頂部那一條；連結開在整個視窗；Esc 和放大圖片會通知首頁（`post.js` 的 `EMBED`、`tellHome`）。
+- 回清單：從清單打開的 → 關掉，剛讀的那一列反白再退掉。從連結打開的 → 執行一次 `ls notes`／`ls works`。右上角的小房子和 Esc 回到首頁。
+- 從外部連結直接打開文章頁：同樣的頂部（`← Notes` 連到 `/?view=notes`、Today、Timeline），標題一個字一個字打出來，文末是 `(END)`。
 
 ### 2.5 外觀
 
-**共同規則：系統設定「減少動態效果」時，所有動畫都直接跳到結果。**
+**共同規則：系統設定「減少動態效果」時，所有動畫都直接跳到結果。**首頁寫在 `day.css` 最後一條規則，新加的動畫自動遵守；用 `day.js` 寫的動畫要自己先看 `still()`。文章頁寫在 `site.css` 各段。
 
-#### 2.5.1 天色：整個網站只有一條顏色規則
+#### 2.5.1 顏色：上面是天空，下面是地面
 
-沒有日夜切換。**唯一的輸入是所在城市（`sky.js` 的 `CITY`：`HOME`，或今天在 `TRIPS` 裡的城市）現在的太陽位置**，其他顏色都從它算出來。
+首頁分成兩塊，中間一條地平線：
+
+```
+┌──────────────────────────────┐
+│ 天空：台北現在的太陽           │  sky.js SKY_STOPS
+│            ▟█▙               │
+├───────────┤██├──────────────┤  地平線（--horizon）
+│          ▟████▙              │
+│ 地面＝頁面：白天是紙，          │  sky.js BG_STOPS
+│ 晚上是有方格線的製圖桌          │
+└──────────────────────────────┘
+```
+
+Timeline、作品、文章頁沒有天空，整頁都是地面。所有顏色只有一個來源：`sky.js` 依太陽高度算出來，寫成 CSS 變數（`paintPage`、`paintSky`）。
+
+| 變數 | 白天 | 深夜 | 用在 |
+|---|---|---|---|
+| `--bg` | `#F4F1EA` | `#151920` | 頁面 |
+| `--sheet` | `--bg` 往白一半 | `--bg` 亮一點 | 指令盒、開關選中的那一格 |
+| `--ink` | `#1A1918` | `#EAE5DC` | 標題、內文 |
+| `--ink-soft` | `#6E6A63` | `#8A93A2` | 副標、日期、座標 |
+| `--accent` | `#E04F26` | `#E87442` | 記號：圓點、指針、選中的底線 |
+| `--accent-ink` | `#B33F1E` | `#E87442` | 橘色的**小字**。`--accent` 在紙上的對比只有 3.5，小字要 4.5 |
+| `--night` | 0 | 1 | 方格線和建築下面暖光的濃度：日落 0，太陽到 −8° 是 1 |
+
+- 線、邊、底色不寫死，用 `color-mix()` 從 `--ink` 混出來：`--rule`（14%）、`--edge`（22%）、`--press-soft`（7%），在 `day.css`、`site.css` 的 `:root`。
+- 字的顏色一律由 `colours` 檢查：任何太陽高度，對比都在 4.5 以上。
+- 兩個樣式檔 `:root` 裡的顏色只給還沒有程式時用（白天那一組）。改白天的顏色時一起改：`sky.js`、`day.css`、`site.css`、`seo.html` 的 `theme-color`、`scripts/og/card.html` 的 `:root`。
+
+唯一的輸入是所在城市（`sky.js` 的 `CITY`：`HOME`，或今天在 `TRIPS` 裡的城市）現在的太陽位置：
 
 ```mermaid
 flowchart LR
-  S["太陽高度<br/>sky.js sunAt"] --> B["① 天色（頁面底色）<br/>BG_STOPS → bgFor"]
-  B --> T["② 文字顏色<br/>TEXT → colours / fit"]
-  S --> K["③ 首頁的天空<br/>SKY_STOPS → skyFor"]
-  K --> T
+  S["太陽高度<br/>sky.js sunAt"] --> B["① 頁面<br/>BG_STOPS → bgFor"]
+  B --> T["② 文字的顏色<br/>TEXT → colours / fit"]
+  S --> K["③ 天空<br/>SKY_STOPS → skyFor"]
   S --> L["④ 建築的光<br/>scenes.js lightFor"]
-  B --> P["地磚、按鈕、程式碼底色<br/>用文字色和天色調出來"]
 ```
 
-![天色跟著太陽高度變](scripts/sky/sky.svg)
+![頁面跟著太陽高度變](scripts/sky/sky.svg)
 
 改了 `BG_STOPS`、`SKY_STOPS`、`TEXT` 或 `colours`：執行 `node scripts/sky/draw.js` 重畫上面的圖，和 `sky.js` 一起 commit。
 
-**① 天色**（`sky.js` 的 `BG_STOPS`）：九個顏色點，兩點之間連續漸變。
+**① 頁面**（`sky.js` 的 `BG_STOPS`）：九個顏色點，兩點之間連續漸變。
 
 | 太陽高度 | −18° 以下 | −9° | −4° | −0.6° | −0.4° | 0° | 5° | 14° | 28° 以上 |
 |---|---|---|---|---|---|---|---|---|---|
-| 顏色 | `#151926` | `#282e4a` | `#3e3560` | `#6e3e54` | `#e2cac0` | `#dec8be` | `#f4e6d4` | `#f7f3ea` | `#f8f8f5` |
+| 顏色 | `#151920` | `#1b1f2b` | `#2f2a3f` | `#5c3949` | `#ead7cb` | `#e8d5c8` | `#f2e7d7` | `#f4f1ea` | `#f4f1ea` |
 | 名稱 | 深夜 | 夜藍 | 黃昏紫 | 梅紫 | 轉亮 | 日出日落 | 晨光 | 白天 | 正午 |
 
 - 約 −0.5° 從暗換成亮（`colours` 的 `dark`：亮度 < 0.55）。
 - 梅紫（−0.6°）是玫瑰色地平線下面的地面，緊接著在 −0.4° 轉亮。**暗和亮之間要用兩個很近的點直接換**：慢慢漸變會經過灰色，被 `colours` 壓暗後變成濁的灰褐色。
-- 中間亮度的顏色放什麼字都不好讀，`colours` 會把它推暗或推亮（圖上「設定 → 實際」色號不同的就是）。**新的顏色點要選夠暗或夠亮的。**
+- 中間亮度的顏色，`colours` 會把它推暗或推亮（圖上「設定 → 實際」色號不同的就是）。**新的顏色點要選夠暗或夠亮的。**
 
-**② 文字**（`sky.js` 的 `TEXT`、`fit`）：兩組顏色，天亮一組（`TEXT.day`）、天暗一組（`TEXT.night`）。
+**② 文字的顏色**（`sky.js` 的 `TEXT`、`fit`）：頁面亮用 `TEXT.day`，頁面暗用 `TEXT.night`。對比不夠時，`fit` 把顏色往深或淺移到夠清楚為止。頂部那一行在天空上時，用同樣的方法依天頂的顏色算（`--sky-ink`、`--sky-soft`、`--sky-accent`）。
 
-| 文字 | 最低對比 | 說明 |
-|---|---|---|
-| 內文（ink） | 7 | |
-| 副標（soft） | 5.6 | |
-| 日期、提示（faint） | 5 | |
-| 強調色（accent） | 4.8 | 天亮 `#b5531e`、天暗 `#f0a46a`。分享卡片在 `scripts/og/card.html`，要一起改 |
+**③ 首頁的天空**（`sky.js` 的 `SKY_STOPS`、`skyFor`、`paintSky`；`day.js` 的 `placeSky`；`day.css` 的 `.sky`、`.ground`、`.glow`）
 
-- 對比不夠時，`fit` 把顏色往深或淺移到夠讀為止。
-- 卡片底色（`sheet`）、按鈕、地磚、程式碼底色（`site.css` 的 `--washi`：天色加 7% 文字色）都從文字色和天色調出來，不用另外設定。
-- 固定不變的顏色：`seo.html` 的 `theme-color`（`#fafaf7`／`#0d0f12`，跟系統設定）、分享卡片（`#fafaf7`）。`site.css` 裡的這兩個色號只在 `sky.js` 沒載入時用。
-- 文章頁：`head.html`、`theme-boot.html` 在第一個畫面前套上，`theme.js` 每分鐘更新。
-
-**③ 首頁的天空**（`sky.js` 的 `SKY_STOPS`、`skyFor`、`paintSky`；`day.js` 的 `placeSky`；`day.css` 的 `.sky`）：只在今天和往年今日。Timeline、作品、文章是單色。
-
-- 頁面最上面是天頂，往下漸變到建築底部的地平線，再用 128px 融進地面（地面就是 ① 的天色）。距離在 `day.js` 的 `SKY_FADE`，地平線不會是一條硬線。
-- 漸層的中間色不是直接混色：藍色的天頂和桃色的地平線直接混會變灰。`sky.js` 的 `between` 把中間色的鮮豔度補回兩端的平均（`--sky-mid`：天頂和地平線之間；`--sky-low`：地平線和地面之間）。
-- 地平線：地磚後角往內 12%；沒有地磚的 `home` 在建築圖的 85% 高。
+- 從頁面最上面的天頂漸變到地平線，然後停住，下面就是頁面。**地平線的天空色不能和 ① 的頁面色一樣**，不然線會不見。
+- 地平線在建築自己的地面後角（`scenes.js` 的 `getWorld` 算出 `horizon`），所以每棟建築的高度不同。影子也只畫到這條線。
+- 漸層的中間色不是直接混色：藍色的天頂和桃色的地平線直接混會變灰。`sky.js` 的 `between` 把中間色的鮮豔度補回兩端的平均（`--sky-mid`）。
 - 早上（太陽在東邊）和下午（西邊）各一組顏色；太陽在地平線下兩組相同。
 
 | 太陽高度 | 早上：天頂 → 地平線 | 下午：天頂 → 地平線 |
 |---|---|---|
-| −18° 以下 | `#090c16` → `#1a2038` | 同左 |
-| −9° | `#121633` → `#34355f` | 同左 |
+| −18° 以下 | `#0c111c` → `#1e2e48` | 同左 |
+| −9° | `#121730` → `#343a62` | 同左 |
 | −4° | `#1b1e44` → `#8f5f82` | 同左 |
-| 0° | `#8fa4cf` → `#f2c9b0` | `#8a8fbf` → `#f0b394` |
-| 10° | `#b2c8e0` → `#f3e4d6` | `#aab8d6` → `#f6dab6` |
-| 25° | `#b8d1e6` → `#f5f2ea` | `#bfcfdf` → `#f6eedd` |
-| 50° 以上 | `#a9c8e6` → `#f8f8f3` | 同左 |
+| 0° | `#8fa4cf` → `#f2bda3` | `#8a8fbf` → `#f0a98a` |
+| 10° | `#aac2dc` → `#eedcce` | `#a8b6d4` → `#f4d0aa` |
+| 25° | `#b2cbdf` → `#e0e7e2` | `#bccddc` → `#e5e5d8` |
+| 50° 以上 | `#aac7e2` → `#dae7e8` | 同左 |
 
-- 日期卡片的字放在天頂上，所以天頂也經過 `colours`，字用 `--sky-ink`、`--sky-faint`、`--sky-accent`。**新的天頂顏色要選夠暗或夠亮的**；0° 附近要能放深色字。
-- 捲到地面，或打開 Timeline、作品、文章時，卡片換回一般的樣子（`day.js` 的 `updateMore`、`day.css` 的 `.top.on-ground`）。
-- 星星：太陽 −6° 淡入、−12° 全亮（`--stars`）。固定的亂數種子，每晚位置一樣。
+- 天頂也經過 `colours`，所以**新的天頂顏色要選夠暗或夠亮的**。
+- 星星：太陽 −6° 淡入、−12° 全亮（`--stars`）。固定的亂數種子，每晚位置一樣，少數是小十字。
+- 晚上的地面：方格線（`assets/grid.svg`）和建築下面的暖光（`.glow`，`--accent`）跟著 `--night` 出現，像窗戶的燈照在製圖桌上。
 
 **④ 建築的光**（`scenes.js` 的 `lightFor`）：模型只畫白天的顏色，晚上由光算出來。
 
@@ -322,20 +355,19 @@ flowchart LR
 
 | 設定 | 位置 | 預設／規則 |
 |---|---|---|
-| 首頁建築的大小 | `day.js` 的 `sizeStage`、`homeScale`、`wholePixels` | 盡量大：框的 97%，最多 4.4 倍，取整數倍螢幕像素 |
-| 建築框：寬螢幕 | `sizeStage` | 最寬 900px，高 260–760px。建築和說明在卡片下方上下置中 |
-| 建築框：手機 | `sizeStage` | 畫面高度的 60%，不超過畫面寬度的 1.25 倍。字會被底部按鈕蓋住時縮小，最小 36% |
-| Timeline 的建築 | `day.js` 的 `TL_K`、`tlScale`；`day.css` 的 `--tl-k` | 首頁的 0.85 倍 |
+| 首頁建築的大小 | `day.js` 的 `fitCanvas`、`pixelScale`、`wholePixels` | 盡量大：高是 `.stage` 的 90%；寬最多是畫面的 46%（手機 94%），上面才留得住天空。最多 4.4 倍，取整數倍螢幕像素 |
+| 說明的高度 | `day.js` 的 `fitWords` | 有好幾年可以切換時，保留最長那一年的高度，切換時建築不會跳動 |
+| Timeline 的建築 | `day.js` 的 `tlScale`、`PRINT` | 最多 3 倍（手機 1.8 倍），用白天的顏色。左右是線稿 |
 | 地磚 | `day.js` 的 `PLATE`、`plateFor`、`placePlate` | 見「地磚」 |
 | 地上的影子 | `scenes.js` 的 `SHADOW` | `reach: 6`：影子最遠離建築 6 格（矮的維持原本長度，高樓的被收短）。`far: .3`：離建築的腳越遠越淡，到 6 格時剩三成 |
-| 說明上方的空間 | `day.css` 的 `.caption` 的 `padding-top` | 24px |
+| 說明上方的空間 | `day.css` 的 `.caption` 的 `padding` | 8–24px，跟著畫面高度 |
 | 會動的細節 | `scenes.js` 的 `e.moving`（`flag`、`usFlag`、`krFlag`、`birds`、`ripples`、`beacon`） | 只在首頁動，Timeline 是靜止的。`t` 是 `null` 時畫靜止的樣子 |
 | 建築的邊緣 | `scenes.js` 的 `getWorld`、`cleanShadow` | `bare` 的模型不畫地面的陰暗邊，影子邊緣整理成乾淨的線 |
 
 **地磚**
 
 - `bare: true` 的模型（除了 `home` 都是）站在一塊等距地磚上。大小照**碰到地面的像素**算（`scenes.js` 的 `getWorld` 算出 `foot`，`plateFor` 用它），四周多 0.6 格。懸空的部分下面要有碰地的東西，地磚才鋪得到。
-- 顏色是很淡的文字色，跟著天色變。透明度有兩組（`top`、`line`、`right`、`left`）：`PLATE.day`（深色字、亮的地面，稍微重一點，建築才不會像浮著）和 `PLATE.night`。
+- 顏色是很淡的 `--ink`（2.5.1 ②），跟著頁面變。透明度有兩組（`top`、`line`、`right`、`left`）：`PLATE.day`（深色字、亮的地面，稍微重一點，建築才不會像浮著）和 `PLATE.night`。
 - 進 Timeline 時收進建築中心（`suckPlate`，0.38 秒），回首頁時鋪開（`unrollPlate`，0.42 秒）。Timeline 裡沒有地磚。
 
 **家**（`scenes.js` 的 `SCENES.home`）
@@ -353,48 +385,50 @@ Timeline 的靜止版沒有柴犬和貓。
 
 | 設定 | 位置 | 預設 |
 |---|---|---|
-| 字型檔 | Quattro：`assets/fonts/quattro/`（`site.css`、`day.css` 開頭載入）。JetBrains Mono、Noto Sans TC：Google Fonts（`head.html`、`home.html`） | 見「字型」 |
-| 首頁字級 | `day.css` 的 `.caption .name`、`.caption .note` | 21px，行高 1.5 |
-| 標題上方的城市 | `day.js` 的 `geoLine`；`day.css` 的 `.geo-tag` | `Taipei  25.03° N 121.56° E`。座標只到小數 2 位（約 1 公里） |
-| 往年今日的標籤 | `day.js` 的 `whenTag`；`day.css` 的 `.past-tag` | 強調色的「幾年前・日期」 |
-| 日期卡片 | 首頁：`home.html` 的 `.top-row`、`day.css` 的 `.top`。文章頁：`default.html` 的 `.post-row`、`site.css` 的 `.post-top` | `--card-top`、`--card-title`（15px）、`--card-sub`（12px）在 `day.css` 和 `site.css` 各一份，**要一起改** |
-| 按鈕 | `day.css` 的 `.top-btn, .cmdbar button`、`--press-soft`；文章頁 `site.css` 的 `.post-btn` | 見「按鈕」 |
-| 倒轉今天 | `day.js` 的 rewind 區段；`day.css` 的 `.when.is-rewound`、`.dayline` | 見「倒轉今天」 |
+| 字型 | `day.css`、`site.css` 的 `--serif`、`--sans`、`--mono`；載入在 `home.html`、`head.html`（Google Fonts） | 見「字型」 |
+| 首頁字級 | `day.css` 的 `.name`、`.caption .note` | 標題 38–66px（360px 以下的手機 35px）；過去的地方 32–52px。說明 17px（手機 15.5px） |
+| 地名的中文 | `day.js` 的 `namesOf`；`day.css` 的 `.zh` | 接在英文後面，字級 0.56 倍、次要的灰色；放不下時整個換到下一行 |
+| 標題上方的城市 | `day.js` 的 `capGeo`；`day.css` 的 `.geo-tag` | `Taipei  25.03° N  121.56° E`，左邊 6px 的橘點會呼吸（倒轉時變成空心：現在不是即時）。座標只到小數 2 位（約 1 公里） |
+| 往年今日的標籤 | `day.js` 的 `whenTag`；`day.css` 的 `.past-tag` | 橘色的「幾年前・日期」 |
+| 頂部那一條 | 首頁：`home.html` 的 `.top`、`day.css` 的 `.top`。文章頁：`default.html` 的 `.post-top`、`site.css` 的 `.post-top` | 高 61px（`--top-h`），下面一條 1px 的線。首頁在天空上時是透明的，捲過地平線或打開別的畫面時是頁面色（`.on-ground`）。兩份**要一起改** |
+| 膠囊 Today、開關 Today \| Timeline | `day.css` 的 `.seg`、`.seg.pill`；文章頁 `site.css` 的 `.post-seg` | 見「頂部那一條」 |
+| 弧形刻度 | `day.js` 的 `ARC`、`paintArc`；`day.css` 的 `.arc` | 見「倒轉今天」 |
+| 指令盒 | `day.css` 的 `.dock`；高度 `--dock-h`（盒子 58px 加上下留白） | 見 2.4「指令盒和 terminal」 |
+| 倒轉今天 | `day.js` 的 rewind 區段；`day.css` 的 `.when.is-rewound`、`.arc` | 見「倒轉今天」 |
 | 轉場 | `day.js` 的 `lightRow`、`reveal`、`openTl`、`leaveTl`；`site.css` 的 `post-rise` | 見「轉場」 |
-| Timeline | `day.js` 的 `buildUp`、`dissolve`、`MOVE`、`renderRuler`、`renderRow`、`ROW` | 見「Timeline」 |
+| Timeline | `day.js` 的 `buildUp`、`dissolve`、`MOVE`、`renderRuler`、`slideTape`、`drawNext`、`placeRow`、`drawing`、`printed`、`stampFor` | 見「Timeline」 |
+| 作品頁 | `day.js` 的 `openWork`、`PARTS`、`marginFor`、`panelOf`；`day.css` 的 `.has-margin`、`.margin`、`.mg`、`.panel` | 見「作品頁」 |
 
-**字型**
+**字型**：三種字，各做一件事。
 
 | 用在 | 字型 |
 |---|---|
-| 一般文字（說明、Timeline、作品、文章） | iA Writer Quattro → Noto Sans TC |
-| terminal、日期、按鈕 | JetBrains Mono → Noto Sans TC |
+| 標題：首頁大標、作品和文章的標題、Timeline 的地名 | Instrument Serif → Noto Serif TC |
+| 說明、內文、按鈕 | Inter → Noto Sans TC |
+| 時鐘、日期、座標、年份、編號、指令、眉批 | JetBrains Mono → Noto Sans TC（數字等寬） |
 
-Quattro 只有 400、700，所以 Noto Sans TC 也只載入這兩個粗細。
+**頂部那一條**：左、中、右三格，中間一定在畫面正中央。
 
-**日期卡片**：頂部一行，置中，最寬 440px。
-
-| 畫面 | 左 | 中間 | 右（`ctaFor`） |
+| 畫面 | 左 | 中間 | 右（`setView`） |
 |---|---|---|---|
-| 今天的首頁 | | 時間 `HH:MM:SS`、星期 | Today → 打開 Timeline |
-| Timeline | | 那天的日期、「幾年前」 | Timeline → 回到今天 |
-| 過去某天（`#past-`） | | 時間、星期 | Today → 回到今天 |
-| 倒轉今天時 | | 倒轉到的時間（強調色），下面是時間軸 | Now（返回的圖示，`home.html` 的 `.i-now`）→ 回到現在 |
-| 作品、文章 | `← Work`／`← Notes` | 時間、星期 | Home |
+| 今天的首頁 | YEN LAI | 時間 `HH:MM:SS`、星期 | 膠囊 `● Today`。點了打開 Timeline（滑鼠指到時寫著 → Timeline） |
+| 倒轉今天時 | YEN LAI | 倒轉到的時間（橘色） | 膠囊 `● Now`（橘色）。點了回到現在 |
+| Timeline | `← Home` | 那天的日期、「幾年前」 | Today \| **Timeline** |
+| 過去某天（`#past-`） | YEN LAI | 時間、星期 | 兩格都沒選中 |
+| 作品、文章 | `← Work`／`← Notes` | 時間、星期 | 小房子：回到今天 |
+| 文章頁（從外部連結打開） | `← Notes` | 時間、星期 | 兩格都沒選中 |
 
-- 離頂端 `--card-top`：手機 12px；寬螢幕是畫面高度的 9%（28–96px）。
+- YEN LAI、開關裡的 Today、小房子都回到今天（`goToday`）。
 - 數字像翻牌一樣捲到下一個（`sky.js` 的 `rollClock`）。首頁由 `day.js` 的 `secondTick` 呼叫，文章頁由 `post.js` 的 `tick`。
 - 進出 Timeline 時，時間和日期交叉淡入淡出（`dialTo`、`.when .face`）。
-- 底下有一條往下淡出的天色帶子。首頁最上面卡片在天空上，沒有帶子（2.5.1 ③）。
 
-**按鈕**：全站只有一種。
+**可以按的東西**
 
 | 狀態 | 樣子 |
 |---|---|
-| 平常 | 等寬字 13px，沒有框和底色。`❯` 用強調色 |
-| 滑鼠指到 | 7% 文字色的底（只在有滑鼠的裝置） |
-| 按下、清單選中 | 整塊反白：文字色底、天色字、直角，左右多 10px（`.ls .lit`） |
-| 鍵盤移到 | 強調色的直角框 |
+| 滑鼠指到 | 7% 墨色的底（`--press-soft`，只在有滑鼠的裝置） |
+| 清單選中 | 整列反白：墨色底、紙色字，左右多 10px（`.ls .lit`） |
+| 鍵盤移到 | 橘色的框 |
 
 **倒轉今天**（只在今天的首頁，範圍是今天 00:00 到現在）
 
@@ -402,25 +436,22 @@ Quattro 只有 400、700，所以 Noto Sans TC 也只載入這兩個粗細。
 
 | 操作 | 結果 |
 |---|---|
-| 在**時間軸**上拖或點 | 位置就是時間：整天是時間軸的寬度，一次到任何時刻。點現在之後的位置 → 回到現在 |
-| 點時間軸下面的 `dawn`、`sunrise`、`sunset`、`dusk` | 滑到那個時刻。還沒到的時刻不能點 |
+| 在建築下面的**弧形刻度**上拖或點 | 位置就是時間：最左 00:00，中間 12:00，最右 24:00。點現在之後的位置 → 回到現在 |
+| 點弧線下面的 `dawn`、`sunrise`、`sunset`、`dusk` | 滑到那個時刻。還沒到的時刻不能點 |
 | 在建築上左右拖（觸控板：兩指左右滑） | 細調：往左是更早，慢拖 1 px 1 分鐘 |
-| 長按建築 0.35 秒（`HOLD`） | 時間軸出現，接著左右滑 |
+| 長按建築 0.35 秒（`HOLD`） | 四個時刻出現，接著左右滑 |
 | 快速點一下建築 | 打開 Timeline |
 | 在時鐘上拖 | 和建築一樣 |
 | 鍵盤（Tab 到時鐘） | `←` `→` 15 分鐘，加 Shift 1 小時，Home 到 00:00，End 回到現在 |
-| 點 Now（返回的圖示），或放著 60 秒（`IDLE_BACK`） | 回到現在 |
+| 點 Now，或放著 60 秒（`IDLE_BACK`） | 回到現在 |
 
-**時間軸**（`day.js` 的 `DL`、`paintDayline`、`placeDayline`、`scrubTo`；`day.css` 的 `.dayline`、`.dl-track`、`.dl-marks`、`.dl-m`）：在時鐘正下方，不蓋住建築。
+**弧形刻度**（`day.js` 的 `ARC`、`paintArc`、`wakeArc`、`restArc`、`scrubTo`；`day.css` 的 `.arc`）：在建築正下方。每 2 小時一個刻度，中午的長一點。橘色指針在現在的時刻，還沒到的時間比較淡。
 
-| 狀態 | 樣子 | 什麼時候 |
+| 狀態 | 弧線下面 | 什麼時候 |
 |---|---|---|
-| 展開（`.on`） | 地平線、太陽走過的弧線、每一刻的天色條、強調色的游標、四個時刻的按鈕 | 時間在動的時候；停下來 1.6 秒後收起 |
-| 收起（`.mini`） | 只剩天色條和游標（最下面 `DL.MINI` 列） | 停在過去的時刻。這是「現在不是現在」的痕跡。滑鼠指到或點一下就展開 |
-| 不顯示 | | 在現在；捲到地面；離開今天的首頁 |
-
-- 畫素：144 欄（每欄 10 分鐘），手機 2 倍、寬螢幕 3 倍。現在之後的部分是虛線、蓋淡。
-- 顏色用時鐘的顏色（在天空上是天頂的 `--sky-ink`、`--sky-accent`）。
+| `.hint` | `← DRAG TO REWIND LIGHT →` | 還沒倒轉過（`localStorage` 的 `rewound`）。倒轉一次後不再出現 |
+| `.on`、`.away` | 四個時刻的按鈕 | 時間在動，或停在過去的時刻。倒轉過以後，滑鼠指到弧線也會出現 |
+| 都沒有 | 空白（高度保留，版面不會跳） | 在現在 |
 
 | 參數 | 預設 | 意思 |
 |---|---|---|
@@ -430,10 +461,10 @@ Quattro 只有 400、700，所以 Noto Sans TC 也只載入這兩個粗細。
 | `GAIN_MAX` | 8 | 在建築上拖得最快時每 px 幾分鐘（最慢 1） |
 | `FLING_MAX` | 0.9 | 放開後繼續滑的最快速度（分鐘／毫秒） |
 
-- 跟著變的：天色、文字色、建築的光和影子（`minuteMs`）。真正的時間 `state.minute` 不變，Where's Yen 還是說現在。
-- 影子最多每 0.18 秒重畫一次（`swing`）。頁面底色的淡入從 1.2 秒縮成 0.12 秒（`body.rewinding`）。
-- **全站同一片天**：倒轉後離開首頁，天色留在那一刻（`sessionStorage` 的 `skyAt`；`sky.js` 的 `keepAt`、`shownMs`；`day.js` 的 `showAt`、`resetAt`、`resumeAt`）。只在同一個分頁、同一天有效。
-- 讓人發現：第一次來的訪客，約 2.4 秒後時間自己往回翻 40 分鐘再回來，時間軸跟著出現，只播一次（`localStorage` 的 `teased`）。還沒倒轉過時，時間左邊有淡淡的 `‹`（`rewound`）。
+- 跟著變的：天空、頁面的顏色、建築的光和影子（`minuteMs`）。真正的時間 `state.minute` 不變，Where's Yen 還是說現在。
+- 影子最多每 0.18 秒重畫一次（`swing`）。
+- 倒轉後離開首頁再回來，天空留在那一刻（`sessionStorage` 的 `skyAt`；`sky.js` 的 `keepAt`、`shownMs`；`day.js` 的 `showAt`、`resetAt`、`resumeAt`）。只在同一個分頁、同一天有效。
+- 讓人發現：第一次來的訪客，約 2.4 秒後時間自己往回翻 40 分鐘再回來，指針跟著走，只播一次（`localStorage` 的 `teased`）。弧線下面的提示文字留到第一次倒轉。
 - 過去某天的首頁（`#past-`）沒有倒轉，在建築上左右滑是切換年份（`drag.mode`：`time`／`h`）。
 
 **轉場**
@@ -443,20 +474,30 @@ Quattro 只有 400、700，所以 Noto Sans TC 也只載入這兩個粗細。
 | terminal 的輸出 | 一列一列往上浮現 |
 | 清單點一列 | 那一列反白 0.11 秒再打開 |
 | 打開作品、文章 | 直接切過去，內容約 0.25 秒浮現 |
-| 進出 Timeline | 今天的文字先退開，Timeline 的文字才出現。建築移動 0.48 秒（`MOVE`） |
+| 進出 Timeline | 今天的文字先退開，Timeline 的文字才出現。建築從首頁移到 Timeline 的中間，0.48 秒（`MOVE`），再換成白天的顏色 |
 | Timeline 換一天 | 一磚一磚蓋起來 0.9 秒（`buildUp`，磚塊 4×3 像素），溶解 0.2 秒（`dissolve`） |
 
 **Timeline**
 
-- 尺標：每棟建築一格、等距（同一天的間距減半），最舊的在左邊。點一格、按住左右滑、或用方向鍵切換。
-- 手機：尺標固定在畫面底部，不顯示兩旁的建築。
-- 寬螢幕：尺標在建築名稱下面；其他天的建築排在兩旁（小、灰、半透明），點一棟就切過去。
+- 選中的建築在正中間、彩色。左右是前後幾天的建築：線稿（`drawing` 從模型的輪廓和轉折算出來，不用另外畫），下面是編號（`NO. 013 · PAST`；建築被畫面邊緣切掉時往內移，放不下就不顯示）。點一棟就切過去。線稿的淡和灰在 `day.css` 的 `.tl-nb canvas` 的 `filter`，晚上反白（`--dark`）。
+- 線稿一次只做左右各三天的（`drawNext`），慢的手機才不會卡。
+- 地名下面的標本印記（`stampFor`、`.stamp`）：編號、城市和國家、那天的日照時數。編號是 `days.yml` 由舊到新的順序；日照由 `sky.js` 的 `daylight` 依日期和 `coords` 的緯度算，沒有 `coords` 就不顯示。
+- 刻度尺：像收音機的調頻尺，橘色指針固定在正中間，尺在下面滑動。每棟建築一條長刻度、等距（寬螢幕 80px，手機 60px：`stepOf` 和 `day.css` 的 `--step` 要一起改），最舊的在最左邊。換年時寫年份。按住左右滑、點一條、或用方向鍵切換。
+- 刻度尺上面：左邊 `14 DAYS KEPT · 19 PLACES · 4 COUNTRIES` 自動算，右邊是那天的月份。
+- 顏色是白天的光（`PRINT`），不跟著太陽變：這一頁是收藏的標本。底是方格紙，晚上線條濃一點。
+
+**作品頁**
+
+- 900px 以上：左邊 68% 是主文，右邊 26% 是眉批，中間一條從頂部到底的細線。最寬 960px。
+- 900px 以下：每則眉批變成一小塊，放在它說的那一段後面。
+- 沒有 `marginalia`：單欄置中，680px。
 
 #### 2.5.4 文章頁
 
 | 設定 | 位置 | 預設 |
 |---|---|---|
-| 文章欄寬 | `site.css` | 680px |
+| 文章欄寬 | `site.css` 的 `.post` | 680px |
+| 顏色 | `head.html`（打開時）、`post.js` 的 `repaint`（每分鐘） | 和首頁同一套，跟著太陽（2.5.1）。列印時一律白底深字 |
 | 單張圖片 | `site.css` 的 `.post-fig`；`post.js` 的 `buildFigures` | 和內文同寬。直式（高 > 寬 × 1.1）是 80% |
 | 並排圖片 | `site.css` 的 `.post-gallery` | 同一段有兩張以上時並排，總寬 960px，間距 20px。手機（≤ 640px）上下排 |
 | 圖片放大 | `site.css` 的 `.lb`；`post.js` 的 `buildLightbox` | 寬螢幕：左欄 320px 放關閉、圖說、張數。窄螢幕（≤ 767px）：上下排。Esc 關閉，左右鍵或滑動切換 |
@@ -519,9 +560,10 @@ flowchart TD
 
 | 部分 | 內容 |
 |---|---|
-| 左：建築 | 文章那天在 `days.yml` 有地點 → 那棟建築、名稱、城市・國家、`coords`。沒有 → 平日辦公室，週末和 `HOLIDAYS` 是家（`build.js` 的 `places`） |
-| 右：文字 | 郵戳（城市、日期、星期）、`cat notes/<檔名>`、標題、副標題（沒有就用摘要）、寄件地址 |
+| 左：建築 | 下午的天空到地平線為止，下面是紙，和首頁一樣。文章那天在 `days.yml` 有地點 → 那棟建築、名稱、城市・國家、`coords`。沒有 → 平日辦公室，週末和 `HOLIDAYS` 是家（`build.js` 的 `places`） |
+| 右：文字 | 郵戳（城市、日期、星期）、`> cat notes/<檔名>`、標題、副標題（沒有就用摘要）、寄件地址 |
 | 首頁的卡片 | 辦公室，郵戳不寫日期 |
+| 顏色、字型 | 和網站白天同一套顏色和字型（2.5.1、2.5.3），寫在 `card.html` 的 `:root`，要一起改 |
 
 - 改了 `card.html` 或畫建築的程式，所有卡片都會重畫。
 - 手動執行：GitHub → Actions → Share cards → **Run workflow**。
