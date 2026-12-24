@@ -261,6 +261,33 @@
   did: passed its orange walls and corner tower twice
   with: [mom, dad, two younger brothers]
   map: 旧大阪商船 門司港
+- date: "2025-05-02"
+  scene: tochoji
+  coords: [33.5951, 130.4141]
+  name: Tochoji Temple
+  zh: 東長寺
+  place: Hakata, Fukuoka
+  did: stood in the wide yard in front of the main hall
+  with: [mom, dad, two younger brothers]
+  map: 東長寺 福岡市博多区
+- date: "2025-05-02"
+  scene: engakuji
+  coords: [33.5957, 130.4145]
+  name: Engakuji Temple
+  zh: 圓覺寺
+  place: Hakata, Fukuoka
+  did: looked through the gate down a long stone path
+  with: [mom, dad, two younger brothers]
+  map: 円覚寺 福岡市博多区御供所町
+- date: "2025-05-02"
+  scene: hakata
+  coords: [33.5904, 130.4199]
+  name: JR Hakata City
+  zh: JR 博多城
+  place: Hakata, Fukuoka
+  did: saw the station's big clock from the footbridge
+  with: [mom, dad, two younger brothers]
+  map: JR博多シティ
 
 # Setouchi Triennale, Japan, autumn 2025 (dates from the photos, in the order they were taken; the new museum in Naoshima,
 #   without a photo, is on the day and in the place Yen gave)
