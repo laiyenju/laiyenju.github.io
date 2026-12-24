@@ -895,6 +895,8 @@ const Iso = (() => {
         const line = [s[0], s[1]]; let p;
         while ((p = next(line[line.length - 1]))) line.push(p);
         while ((p = next(line[0]))) line.unshift(p);
+        // a crumb, where a line only just comes out from behind something: too short to be a line
+        if (line.reduce((l, q, k) => k ? l + Math.hypot(q[0] - line[k - 1][0], q[1] - line[k - 1][1]) : 0, 0) < .9) return;
         // straight on: the point between is not needed
         for (let k = line.length - 2; k > 0; k--) { const [a, b, c] = [line[k - 1], line[k], line[k + 1]], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L > .5 && Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / L < .06 && (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) > 0) line.splice(k, 1); }
         d += 'M' + line.map(p => p[0] + ' ' + p[1]).join('L');

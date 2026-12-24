@@ -62,7 +62,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `assets/js/scenes.js` | 建築模型 `SCENES`、光線、影子、窗燈。分享卡片也用它 |
 | `assets/js/pixel-engine.js` | **產生的檔案**（3.3） |
 | `assets/js/iso-svg.js`、`assets/css/iso.css` | 等角向量畫法（墨線＋淡彩）：`iso-svg.js` 把模型畫成 SVG，`iso.css` 管白天、晚上、線稿三種狀態的顏色。還沒接上首頁 |
-| `assets/js/scenes-ink.js` | 用新畫法重畫的建築。目前只有 The office（樣板） |
+| `assets/js/scenes-ink.js` | 用新畫法重畫的建築，24 棟都在。還沒接上首頁 |
 | `assets/js/post.js`、`assets/css/site.css` | 文章頁：圖片、註腳、頂部的時鐘、介面語言。Markdown 樣式在 `site.css` 的 `.post-prose` |
 | `assets/vendor/pixel-plays/`、`scripts/pixel-engine/` | Pixel Plays 引擎原檔（MIT，作者 AmirMushich），和把它轉成 `pixel-engine.js` 的程式 |
 | `assets/paper.png` | 紙紋：透明的細顆粒，可以無縫接續。全站以 3% 的濃度鋪在最上層 |
