@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The tab's icon before the script runs: an isometric roof (30°) under a sky. sky.js (iconSvg) draws the same shapes in the
+       colours of the moment: change both. Then make the two pictures again: node scripts/icon/build.js -->
+  <style>
+    .top { stop-color: #B8CCD8 } .horizon { stop-color: #F0D5C1 } .wall { fill: #F4F1EA } .line { stroke: #1A1918 }
+    @media (prefers-color-scheme: dark) {
+      .top { stop-color: #111827 } .horizon { stop-color: #1F2937 } .wall { fill: #151920 } .line { stroke: #EAE5DC }
+    }
+  </style>
+  <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop class="top"/><stop class="horizon" offset="1"/></linearGradient>
+  <clipPath id="r"><rect width="64" height="64" rx="12"/></clipPath>
+  <g clip-path="url(#r)">
+    <path fill="url(#s)" d="M0 0H64V42.5L32 24L0 42.5Z"/>
+    <path class="wall" d="M0 42.5L32 24L64 42.5V64H0Z"/>
+    <path class="line" d="M-1 43.1L32 24L65 43.1M32 24V64" fill="none" stroke-width="3.6" stroke-linejoin="round"/>
+  </g>
+</svg>

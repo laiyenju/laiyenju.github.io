@@ -7,7 +7,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 自動 | 手動 |
 |---|---|
 | GitHub Pages 建置網站 | 改了天色 → 重畫天色圖（2.5.1） |
-| Action 一天重畫 11 次分享卡片（3.2） | |
+| Action 一天重畫 11 次分享卡片（3.2） | 改了 `assets/favicon.svg` → 重做點陣版（2.5.3） |
 | Action 記錄打卡（3.5） | |
 
 ## 我想要…
@@ -22,7 +22,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 改自我介紹、社群連結 | 2.4 |
 | 出國時改所在城市 | 2.4 |
 | 改顏色 | 2.5.1 |
-| 改字型、字級、按鈕 | 2.5.3 |
+| 改字型、字級、按鈕、分頁圖示 | 2.5.3 |
 | 改文章的圖片、註腳排版 | 2.5.4 |
 | 在本機看網站 | 3.4 |
 | 設定或修理打卡 | 3.5、[docs/checkin-setup.md](docs/checkin-setup.md) |
@@ -59,14 +59,15 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 | 檔案 | 處理什麼 |
 |---|---|
-| `assets/js/sky.js` | 全站共用：所在城市、太陽位置、天空和頁面的顏色、倒轉後沿用的時刻、翻牌時鐘 |
+| `assets/js/sky.js` | 全站共用：所在城市、太陽位置、天空和頁面的顏色、分頁圖示、倒轉後沿用的時刻、翻牌時鐘 |
 | `assets/js/day.js`、`assets/css/day.css` | 首頁：今天的建築、弧形刻度、Timeline、指令盒、閱讀畫面。字型和由墨色混出來的線、邊寫在 `day.css` 開頭的 `:root` |
 | `assets/js/scenes.js` | 建築模型 `SCENES`、影子的方向（`lightFor`）。分享卡片也用它 |
 | `assets/js/iso-svg.js`、`assets/css/iso.css` | 等角向量畫法（墨線＋淡彩）：`iso-svg.js` 把模型畫成 SVG，`iso.css` 管白天、晚上、線稿三種狀態的顏色（3.3） |
 | `assets/js/post.js`、`assets/css/site.css` | 文章頁：圖片、註腳、頂部的時鐘、介面語言。Markdown 樣式在 `site.css` 的 `.post-prose` |
 | `assets/paper.png` | 紙紋：透明的細顆粒，可以無縫接續。全站以 3% 的濃度鋪在最上層 |
 | `assets/grid.svg` | 晚上地面的製圖方格線，當遮罩用（顏色由頁面給） |
-| `assets/icons/` | favicon |
+| `assets/favicon.svg` | 分頁圖示（等角屋頂和天空）的靜態版。程式跑起來後，`sky.js` 換成現在的天色（2.5.3「分頁圖示」） |
+| `favicon.ico`、`assets/apple-touch-icon.png` | 同一個圖示的點陣版：舊瀏覽器、iOS 主畫面 |
 
 **自動流程和文件**
 
@@ -75,6 +76,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `scripts/og/`、`.github/workflows/og.yml`、`og` 分支 | 分享卡片（3.2）：`card.html` 是版面，`build.js` 截圖 |
 | `.github/workflows/checkin.yml`、`scripts/checkin/`、`checkin` 分支 | 打卡（3.5）、外出那天的建築（3.6） |
 | `scripts/sky/` | `draw.js` 從 `sky.js` 畫出天色圖 `sky.svg`（2.5.1） |
+| `scripts/icon/` | `build.js` 從 `assets/favicon.svg` 產生兩個點陣版的圖示（2.5.3） |
 | `scripts/sheet/` | `draw.js` 把一棟建築的三種狀態畫成一張圖（3.3） |
 | `scripts/check-days/` | `check.js` 檢查 `days.yml` 的一天在每個畫面都對（3.6） |
 | `docs/checkin-setup.md` | iPhone 打卡捷徑的設定步驟（只做一次） |
@@ -84,7 +86,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 | 項目 | 規則 |
 |---|---|
-| 產生的檔案 | `scripts/sky/sky.svg`（2.5.1）：改來源，再重新產生 |
+| 產生的檔案 | `scripts/sky/sky.svg`（2.5.1）、`favicon.ico` 和 `assets/apple-touch-icon.png`（2.5.3）：改來源，再重新產生 |
 | `og` 分支 | 只有分享卡片的圖，每次重畫都整個換掉（3.2）。不要手動改，不要合併進 `main`，不要刪 |
 | `checkin` 分支 | 只有一個 `location.json`。今天和平常不一樣時，Action 才整個覆寫（3.5）。不要手動改，不要合併進 `main` |
 | 打卡會寫進 `main` | 外出打卡選「當成今天的建築」時，Action 直接 commit「Today at …（check-in）」到 `main`。本機改東西前先 `git pull` |
@@ -396,6 +398,7 @@ Timeline 的靜止版沒有柴犬和貓。
 | 倒轉今天 | `day.js` 的 rewind 區段；`day.css` 的 `.when.is-rewound`、`.arc` | 見「倒轉今天」 |
 | 轉場 | `day.js` 的 `lightRow`、`reveal`、`openTl`、`leaveTl`；`site.css` 的 `post-rise` | 見「轉場」 |
 | Timeline | `day.js` 的 `TL`、`paintTl`、`turnTo`、`renderRuler`、`turnDate`、`handTl`、`glideTl`、`feel`、`click`、`MOVE`；`day.css` 的 `.tl-cap`、`.ruler` | 見「Timeline」 |
+| 分頁圖示 | `assets/favicon.svg`；`sky.js` 的 `iconSvg`、`ICON_MS`；掛載在 `seo.html` | 見「分頁圖示」 |
 | 作品頁 | `day.js` 的 `openWork`、`PARTS`、`marginFor`、`panelOf`；`day.css` 的 `.has-margin`、`.margin`、`.mg`、`.panel` | 見「作品頁」 |
 
 **字型**：三種字，各做一件事。
@@ -405,6 +408,17 @@ Timeline 的靜止版沒有柴犬和貓。
 | 標題：首頁大標、作品和文章的標題、Timeline 的地名 | Instrument Serif → Noto Serif TC |
 | 說明、內文、按鈕 | Inter → Noto Sans TC |
 | 時鐘、日期、座標、年份、編號、指令、眉批 | JetBrains Mono → Noto Sans TC（數字等寬） |
+
+**分頁圖示**：30° 的等角屋頂，上面是天空，下面是頁面。`viewBox` 64，圓角 12，線寬 3.6。
+
+| 版本 | 什麼時候看到 | 顏色 |
+|---|---|---|
+| 動態（`sky.js` 的 `iconSvg`） | 每一頁，`<head>` 裡就換上 | 和頁面同一組：`--sky-top`、`--sky-horizon`、`--bg`、`--ink`。兩顆星跟著 `--stars` 出現。跟著天色，不跟著瀏覽器的深色模式 |
+| 靜態（`assets/favicon.svg`） | 程式還沒跑，或關掉 JavaScript | 寫死的兩組，依瀏覽器的淺色、深色模式 |
+| 點陣（`favicon.ico`、`apple-touch-icon.png`） | 不支援 SVG 圖示的瀏覽器、iOS 主畫面 | 靜態版的淺色那組。iOS 那張是方的，圓角由 iOS 切 |
+
+- 最多每 200 ms 換一次（`ICON_MS`），倒轉時不會每一格都重畫；顏色沒變就不換。
+- 改形狀時，`assets/favicon.svg` 和 `iconSvg` 兩份**要一起改**。改了 `assets/favicon.svg`：執行 `node scripts/icon/build.js`（需要 Playwright：`npm install playwright`），三個檔一起 commit。
 
 **頂部那一條**：左、中、右三格，中間一定在畫面正中央。
 
