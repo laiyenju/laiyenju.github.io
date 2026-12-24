@@ -32,15 +32,6 @@
     return { alt: alt / rad, az: az };
   }
 
-  // How long the sun is up on a day (y, m, d) at a latitude, in minutes, sunrise to sunset as an almanac counts them
-  // (the sun's top edge on the horizon, bent by the air: −0.833°). 0 and 1440 are the polar night and day.
-  function daylight(y, m, d, lat) {
-    var rad = Math.PI / 180, n = (Date.UTC(y, m - 1, d, 12) - Date.UTC(y, 0, 0)) / 864e5;
-    var decl = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365) * rad;
-    var c = (Math.sin(-.833 * rad) - Math.sin(lat * rad) * Math.sin(decl)) / (Math.cos(lat * rad) * Math.cos(decl));
-    return Math.round(Math.acos(Math.max(-1, Math.min(1, c))) / rad / 15 * 120);
-  }
-
   // The ground (the page), by the sun's height in degrees: the drafting table after dark (#151920), dusk violet, plum,
   // sunrise warm, and paper by day (#F4F1EA). The plum (−0.6°) is the ground under a rose horizon, and the ground turns
   // light just above it (−0.4°), in a step: a slow run from violet to the warm sunrise colour goes through greys, which
@@ -228,5 +219,5 @@
       } else { strip.style.transform = 'translateY(' + -to * 1.35 + 'em)'; strip._snap = null; }
     });
   }
-  window.siteSky = { CITY: CITY, HOME: HOME, sunAt: sunAt, daylight: daylight, bgFor: bgFor, colours: colours, hex: hex, skyFor: skyFor, paintPage: paintPage, paintSky: paintSky, shownMs: shownMs, keepAt: keepAt, SKY_STOPS: SKY_STOPS, contrast: contrast, rollClock: rollClock };
+  window.siteSky = { CITY: CITY, HOME: HOME, sunAt: sunAt, bgFor: bgFor, colours: colours, hex: hex, skyFor: skyFor, paintPage: paintPage, paintSky: paintSky, shownMs: shownMs, keepAt: keepAt, SKY_STOPS: SKY_STOPS, contrast: contrast, rollClock: rollClock };
 })();

@@ -59,7 +59,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 | 檔案 | 處理什麼 |
 |---|---|
-| `assets/js/sky.js` | 全站共用：所在城市、太陽位置、日照時數、天空和頁面的顏色、倒轉後沿用的時刻、翻牌時鐘 |
+| `assets/js/sky.js` | 全站共用：所在城市、太陽位置、天空和頁面的顏色、倒轉後沿用的時刻、翻牌時鐘 |
 | `assets/js/day.js`、`assets/css/day.css` | 首頁：今天的建築、弧形刻度、Timeline、指令盒、閱讀畫面。字型和由墨色混出來的線、邊寫在 `day.css` 開頭的 `:root` |
 | `assets/js/scenes.js` | 建築模型 `SCENES`、影子的方向（`lightFor`）。分享卡片也用它 |
 | `assets/js/iso-svg.js`、`assets/css/iso.css` | 等角向量畫法（墨線＋淡彩）：`iso-svg.js` 把模型畫成 SVG，`iso.css` 管白天、晚上、線稿三種狀態的顏色（3.3） |
@@ -177,13 +177,13 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `scene` | 是 | `scenes.js` 的 `SCENES` 裡的模型名稱（見下面） |
 | `name` | 是 | 英文名稱 |
 | `zh` | 是 | 中文名稱。不要中文時寫 `no_zh: true` |
-| `place` | 是 | 城市或地區，例如 `Sangam, Seoul` |
+| `place` | 是 | 城市或地區，例如 `Sangam, Seoul`。Timeline 只寫最後一段（城市）和國家 |
 | `did` | 是 | Yen 做了什麼。小寫開頭，不加句號 |
 | `with` | 否 | 同行者：一個人，或 `[Mei, Ken]` |
 | `extra` | 否 | 補充一句 |
 | `map` | 否 | Google Maps 搜尋文字。預設 `name, place` |
 | `country` | 否 | 預設 `Japan`。Timeline 用它算國家數 |
-| `coords` | 否 | `[緯度, 經度]`。Timeline 用它算日照；外出打卡靠它認出地點（150 m 內，3.6） |
+| `coords` | 否 | `[緯度, 經度]`。外出打卡靠它認出地點（150 m 內，3.6） |
 
 - 目前的模型：`studio`（辦公室：富邦遼寧大樓）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）。`walkup`（設計圖上的五層公寓）是元件的範例，沒有用在任何一天（3.3）。新模型見 3.6。
 - 缺必填欄位或模型不存在時，那一筆不會出現，瀏覽器的 console 會列出缺了什麼。
@@ -360,7 +360,7 @@ flowchart LR
 |---|---|---|
 | 首頁建築的大小 | `day.js` 的 `fitBuilding` | 盡量大：高是 `.stage` 的 97%；寬最多是畫面的 46%（手機 94%），上面才留得住天空。最多 2.4 倍 |
 | 說明的高度 | `day.js` 的 `fitWords` | 有好幾年可以切換時，保留最長那一年的高度，切換時建築不會跳動 |
-| Timeline 的建築 | `day.js` 的 `tlScale` | 全部同一個比例，最多 1.6 倍。中間是白天的顏色，左右是線稿 |
+| Timeline 的建築 | `day.js` 的 `tlScale`、`placeDays` | 全部同一個比例，最多 1.6 倍。中間是白天的顏色，左右是線稿。兩棟之間留 64px（手機 26px） |
 | 線的粗細 | `iso.css` 的 `--w1`、`--w2`、`--w3` | 外輪廓 1.15、窗框和細節 0.75、最淡的紋理 0.5。`w: 4` 的線只在線稿出現（用在 Logo 這種只有顏色的圖案）。放大縮小都不變；`.thumb`（`day.css`）和分享卡片（`card.html`）各有自己的值 |
 | 顏色 | `iso-svg.js` 的 `MATS` | 見 3.3「材質」 |
 | 地上的影子 | `iso-svg.js` 的 `SHADOW_REACH`；`iso.css` 的 `.iso-cast` | 6：高樓的影子最多約 6 個單位長，才不會跑出畫面。濃度 0.2 |
@@ -395,7 +395,7 @@ Timeline 的靜止版沒有柴犬和貓。
 | 指令盒 | `day.css` 的 `.dock`；高度 `--dock-h`（盒子 58px 加上下留白） | 見 2.4「指令盒和 terminal」 |
 | 倒轉今天 | `day.js` 的 rewind 區段；`day.css` 的 `.when.is-rewound`、`.arc` | 見「倒轉今天」 |
 | 轉場 | `day.js` 的 `lightRow`、`reveal`、`openTl`、`leaveTl`；`site.css` 的 `post-rise` | 見「轉場」 |
-| Timeline | `day.js` 的 `makeDay`、`inkIn`、`drain`、`MOVE`、`renderRuler`、`slideTape`、`drawNext`、`placeRow`、`stampFor` | 見「Timeline」 |
+| Timeline | `day.js` 的 `TL`、`paintTl`、`turnTo`、`renderRuler`、`turnDate`、`handTl`、`glideTl`、`feel`、`click`、`MOVE`；`day.css` 的 `.tl-cap`、`.ruler` | 見「Timeline」 |
 | 作品頁 | `day.js` 的 `openWork`、`PARTS`、`marginFor`、`panelOf`；`day.css` 的 `.has-margin`、`.margin`、`.mg`、`.panel` | 見「作品頁」 |
 
 **字型**：三種字，各做一件事。
@@ -412,14 +412,14 @@ Timeline 的靜止版沒有柴犬和貓。
 |---|---|---|---|
 | 今天的首頁 | YEN LAI | 時間 `HH:MM:SS`、星期 | 膠囊 `● Today`。點了打開 Timeline（滑鼠指到時寫著 → Timeline） |
 | 倒轉今天時 | YEN LAI | 倒轉到的時間（橘色） | 膠囊 `● Now`（橘色）。點了回到現在 |
-| Timeline | `← Home` | 那天的日期、「幾年前」 | Today \| **Timeline** |
+| Timeline | `← Home` | 空白（日期只在尺規的指針上） | Today \| **Timeline** |
 | 過去某天（`#past-`） | YEN LAI | 時間、星期 | 兩格都沒選中 |
 | 作品、文章 | `← Work`／`← Notes` | 時間、星期 | 小房子：回到今天 |
 | 文章頁（從外部連結打開） | `← Notes` | 時間、星期 | 兩格都沒選中 |
 
 - YEN LAI、開關裡的 Today、小房子都回到今天（`goToday`）。
 - 數字像翻牌一樣捲到下一個（`sky.js` 的 `rollClock`）。首頁由 `day.js` 的 `secondTick` 呼叫，文章頁由 `post.js` 的 `tick`。
-- 進出 Timeline 時，時間和日期交叉淡入淡出（`dialTo`、`.when .face`）。
+- 時間旁邊的字換掉時交叉淡入淡出（`headerNow`、`.when .face`）。進 Timeline 時整塊淡出，離開時淡入。
 
 **可以按的東西**
 
@@ -473,16 +473,46 @@ Timeline 的靜止版沒有柴犬和貓。
 | 清單點一列 | 那一列反白 0.11 秒再打開 |
 | 打開作品、文章 | 直接切過去，內容約 0.25 秒浮現 |
 | 進出 Timeline | 今天的文字先退開，Timeline 的文字才出現。建築從首頁移到 Timeline 的中間，0.48 秒（`MOVE`），一邊換成白天的顏色 |
-| Timeline 換一天 | 整排滑過去 0.5 秒。舊的那棟褪回線稿 0.2 秒（`drain`），新的那棟從地面往上著色 0.8 秒（`inkIn`、`day.css` 的 `.ink.rise`） |
+| Timeline 換一天 | 建築和尺規一起滑，約 0.3 秒彈到定位。舊的那棟離開指針時褪回線稿，新的那棟停下後從地面往上著色 0.8 秒（`inkDay`、`day.css` 的 `.ink.rise`） |
 
 **Timeline**
 
-- 選中的建築在正中間、彩色。左右是前後幾天的建築：線稿（同一張 SVG 加上 `.is-linework`，不用另外畫；3.3），下面是編號（`NO. 013 · PAST`；建築被畫面邊緣切掉時往內移，放不下就不顯示）。點一棟就切過去。線的顏色在 `iso.css` 的 `--pen`：白天 `#7E786E`，晚上 `#5A6475`。
-- 線稿一次只做左右各三天的（`drawNext`），慢的手機才不會卡。
-- 地名下面的標本印記（`stampFor`、`.stamp`）：編號、城市和國家、那天的日照時數。編號是 `days.yml` 由舊到新的順序；日照由 `sky.js` 的 `daylight` 依日期和 `coords` 的緯度算，沒有 `coords` 就不顯示。
-- 刻度尺：像收音機的調頻尺，橘色指針固定在正中間，尺在下面滑動。每棟建築一條長刻度、等距（寬螢幕 80px，手機 60px：`stepOf` 和 `day.css` 的 `--step` 要一起改），最舊的在最左邊。換年時寫年份。按住左右滑、點一條、或用方向鍵切換。
-- 刻度尺上面：左邊 `14 DAYS KEPT · 19 PLACES · 4 COUNTRIES` 自動算，右邊是那天的月份。
-- 選中的建築是白天的顏色（`iso.css` 的 `.is-print`），不跟著太陽變，也沒有行人：這一頁是收藏的標本。底是方格紙，晚上線條濃一點。
+每件事只寫一次：建築下面只有地名和 `城市, 國家`，日期只在指針上面，總計在最底下。那天的故事點建築進去看。
+
+- 選中的建築在正中間、彩色。左右是前後幾天的建築：線稿（同一張 SVG 加上 `.is-linework`，不用另外畫；3.3）。點一棟就滑過去。線的顏色在 `iso.css` 的 `--pen`：白天 `#7E786E`，晚上 `#5A6475`。
+- 線稿一次畫一棟，近的先畫，左右各 `NEAR` 天；滑動時不畫新的（`drawNext`），慢的手機才不會卡。
+- `城市, 國家`（`cityOf`、`countryOf`）：城市和國家同名時只寫一次（`Singapore`）；華盛頓寫 `Washington, D.C.`。
+- 最底下的 `14 DAYS KEPT · 19 PLACES · 4 COUNTRIES` 自動算。
+- 選中的建築是白天的顏色（`iso.css` 的 `.is-print`），不跟著太陽變，也沒有行人：這一頁是收藏的標本。底是方格紙，晚上線條濃一點，到尺規上面淡出。
+
+**尺規**（`renderRuler`、`day.css` 的 `.ruler`）：像游標卡尺，兩條軌道在固定的橘色指針下面滑動，沒有外框，兩端淡出到紙裡。
+
+| 軌道 | 樣子 |
+|---|---|
+| 上：日刻度（`.ticks`、`.mark`） | 等距的細線。每棟建築一條長一點的，最舊的在最左邊。刻度是「一筆紀錄一格」，不是真實的日曆天數；沒有紀錄的年份不會出現 |
+| 下：年份（`.yr`） | 每年一段 2px 的線，換年的地方斷開 10px（`YEAR_GAP`）。指針所在的年份是墨色，其他年份的線是 22% 墨色、數字是 `--ink-soft`。年份寫在那一段「看得到的部分」的中間 |
+
+- 指針上面的日期 `2026 · DEC 24`（`turnDate`）：數字和月份像翻牌一樣捲到定位。換年時年份變橘色 0.35 秒。
+- 建築和尺規由同一個數字決定位置：`TL.pos`（指針在第幾筆，可以有小數）。拖曳、慣性、按鍵都只改它，`paintTl` 照著畫。
+
+| 操作 | 結果 |
+|---|---|
+| 在建築或尺規上左右拖 | 手指按著的那一個 1:1 跟著走，另一個跟上。放開後滑一段，彈到最近的一筆 |
+| 在建築上短短拉一下（超過 40px） | 換一棟 |
+| 觸控板兩指左右滑 | 同樣跟著走。用觸控板自己的慣性，停下時吸到最近的一筆 |
+| 點尺規上的刻度、點旁邊的建築 | 滑到那一筆 |
+| `←` `→`；在尺規上按 Home、End | 前後一筆；最舊、今天 |
+
+| 參數（`day.js`） | 預設 | 意思 |
+|---|---|---|
+| `TL.step`（`renderRuler`） | 80px（手機 60px） | 兩筆之間的距離。`day.css` 的 `--step` 由它寫入，不用另外改 |
+| `FLING` | `ms: 200`、`days: 5` | 放開後照放開時的速度再滑多久；一次最多滑幾筆 |
+| `SPRING` | `w: .02`、`z: .76` | 最後半格的彈簧。`w` 越大越快；`z` 越小彈得越多（1 是不彈） |
+| `DETENT` | `px: 14`、`ms: 50` | 換年的斷口：手指在前後幾 px 內會覺得卡一下；自己滑過時停多久 |
+| `NEAR` | 8 | 左右先畫好幾天的線稿 |
+
+- 過一筆震動 6 毫秒、換年 16 毫秒，加上 8 毫秒的錶冠聲（`click`、`wakeClick`）：過一筆是高的，換年是低的。聲音用程式合成，沒有音檔；瀏覽器規定要先點過或按過鍵才能出聲。iPhone 的 Safari 不支援網頁震動，只有聲音，靜音模式時沒有聲音。
+- 系統設定「減少動態」時：沒有慣性、彈跳、斷口、震動和聲音，直接切到那一筆。
 
 **作品頁**
 
@@ -703,7 +733,7 @@ flowchart LR
 - 新模型在 `days.yml` 的那筆一定要有 `coords`，下次在那裡打卡才認得出來。
 - 模型加進 `SCENES` 後，更新 2.3.2 的模型清單，並看它的分享卡片：`node scripts/og/build.js --scene <模型>`，再加 `--title 測試` 跑一次看文章那張。取景不好看就在 `VIEWS` 加一列（3.2）。
 
-**檢查**（改了 `days.yml` 或 `day.js` 後做一次）：在那一天和隔天，首頁今天的建築、Timeline 裡同一天的每一筆（名稱、國家）、點每一格打開的頁面都要對。需要 Playwright（`npm install playwright`）：
+**檢查**（改了 `days.yml` 或 `day.js` 後做一次）：在那一天和隔天，首頁今天的建築、Timeline 裡同一天的每一筆（名稱、國家、指針上的日期、亮著的年份）、點每一格打開的頁面都要對。需要 Playwright（`npm install playwright`）：
 
 ```bash
 jekyll build

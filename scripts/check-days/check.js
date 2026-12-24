@@ -1,5 +1,6 @@
 // Checks every view a day in _data/days.yml appears in, on that day and on the day after (CLAUDE.md, README 3.6):
-// today's building on the home page, the timeline (every place of the day, by name), and tapping each one.
+// today's building on the home page, the timeline (every place of the day: its name, its country, the date over the
+// ruler's needle and the year under it), and tapping each one.
 // Build the site first, then run:
 //   jekyll build && node scripts/check-days/check.js              the newest day in days.yml
 //   node scripts/check-days/check.js 2026-11-16 2026-11-17         these days
@@ -51,7 +52,23 @@ async function open(browser, base, day) {
   return page;
 }
 const settle = (page) => page.clock.runFor(2500);
-const tlCaption = (page) => page.evaluate(() => ({ name: document.getElementById("tlName").textContent, place: document.getElementById("tlPlace").textContent }));
+// what the timeline shows: the words under the building, the date over the needle (each figure is a strip turned to its
+// place: the one that shows), the year whose line is lit, and whether the needle stands on that year's line
+const tlCaption = (page) => page.evaluate(() => {
+  const shown = (el) => { if (!el.children.length) return el.textContent; if (!el.classList.contains("strip")) return [...el.children].map(shown).join("");
+    const up = -new DOMMatrix(getComputedStyle(el).transform).f / el.children[0].getBoundingClientRect().height; return el.children[Math.round(up)].textContent; };
+  const lit = [...document.querySelectorAll(".yr.on")], needle = document.querySelector(".needle").getBoundingClientRect();
+  return { name: document.getElementById("tlName").textContent, place: document.getElementById("tlPlace").textContent,
+    date: shown(document.querySelector("#tlDate .dial")).replace(/\u00a0/g, " "), year: lit.map((y) => y.textContent).join(),
+    under: lit.some((y) => { const r = y.getBoundingClientRect(); return r.left <= needle.left && r.right >= needle.right; }) };
+});
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// the ruler says `date`: over the needle, and in the year's line under it
+function checkRuler(when, cap, date, name) {
+  const [y, m, d] = date.split("-"), want = `${y} · ${MON[m - 1]} ${d}`;
+  if (cap.date !== want) fail(when, `the date over the needle is "${cap.date}" for ${name}, not "${want}"`);
+  if (cap.year !== y || !cap.under) fail(when, `the year under the needle is "${cap.year}" for ${name}, not ${y}`);
+}
 const heroText = (page) => page.evaluate(() => document.querySelector(".hero, main").innerText);
 
 // the places of `date` (as the page reads them), and in the timeline: every one of them, by name; tapping each one
@@ -69,6 +86,7 @@ async function checkTimeline(browser, base, day, date, when) {
     const cap = await tlCaption(page);
     if (!cap.name.startsWith(p.name)) fail(when, `the timeline shows "${cap.name}" for ${p.name} (${p.id})`);
     if (!cap.place.startsWith(p.country)) fail(when, `the timeline says "${cap.place}" under ${p.name}, not ${p.country}`);
+    checkRuler(when, cap, date, p.name);
     await page.evaluate(() => tapTl());
     await settle(page);
     const hash = await page.evaluate(() => location.hash), hero = await heroText(page);
@@ -102,6 +120,7 @@ async function checkTimeline(browser, base, day, date, when) {
     await settle(page);
     const cap = await tlCaption(page);
     if (last && !cap.name.startsWith(last)) fail(date, `today in the timeline is "${cap.name}", not ${last}`);
+    checkRuler(date, cap, date, "today");
     for (const l of page.logs) fail(date, l);
     await page.close();
     const places = await checkTimeline(browser, base, date, date, date);
