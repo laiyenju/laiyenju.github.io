@@ -65,7 +65,6 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `assets/paper.png` | 紙紋：透明的細顆粒，可以無縫接續。全站以 3% 的濃度鋪在最上層 |
 | `assets/grid.svg` | 晚上地面的製圖方格線，當遮罩用（顏色由頁面給） |
 | `assets/icons/` | favicon |
-| `assets/js/pixel-engine.js`、`assets/vendor/pixel-plays/`、`scripts/pixel-engine/` | 舊的像素引擎（Pixel Plays，MIT，作者 AmirMushich）。**現在沒有用到**，可以刪（第 4 節） |
 
 **自動流程和文件**
 
@@ -88,7 +87,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `checkin` 分支 | 只有一個 `location.json`。今天和平常不一樣時，Action 才整個覆寫（3.5）。不要手動改，不要合併進 `main` |
 | 打卡會寫進 `main` | 外出打卡選「當成今天的建築」時，Action 直接 commit「Today at …（check-in）」到 `main`。本機改東西前先 `git pull` |
 | 草稿 | 放根目錄，檔名結尾 `.draft.md`，不會上線 |
-| 不會上線的檔案 | `_config.yml` 的 `exclude`：`*.draft.md`、`README.md`、`CLAUDE.md`、`docs/`、`scripts/`、`assets/vendor/`、`assets/og/manifest.json`。新增根目錄的檔案時，確認要不要加進去 |
+| 不會上線的檔案 | `_config.yml` 的 `exclude`：`*.draft.md`、`README.md`、`CLAUDE.md`、`docs/`、`scripts/`、`assets/og/manifest.json`。新增根目錄的檔案時，確認要不要加進去 |
 | 樣式測試頁 | `published/2026-10-29-markdown-styles.md`（和 `assets/images/markdown-sample*.svg`）：`sitemap: false`，不在清單和 sitemap，網址 `/published/2026-10-29-markdown-styles.html` 可直接打開，改 Markdown 樣式（2.5.4）時用 |
 | 文章網址 | `published/2026-10-29-題目.md` → `/published/2026-10-29-題目.html`。改檔名會讓舊連結失效 |
 
@@ -182,7 +181,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `country` | 否 | 預設 `Japan`。Timeline 用它算國家數 |
 | `coords` | 否 | `[緯度, 經度]`。分享卡片會印出來；外出打卡靠它認出地點（150 m 內，3.6） |
 
-- 目前的模型：`studio`（辦公室：設計圖上的五層公寓）、`fubon`（原本的辦公室：富邦遼寧大樓，現在沒有用到）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）。新模型見 3.6。
+- 目前的模型：`studio`（辦公室：富邦遼寧大樓）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）。`walkup`（設計圖上的五層公寓）是元件的範例，沒有用在任何一天（3.3）。新模型見 3.6。
 - 缺必填欄位或模型不存在時，那一筆不會出現，瀏覽器的 console 會列出缺了什麼。
 
 #### 2.3.3 小事：`little.yml`
@@ -605,6 +604,8 @@ flowchart LR
 | 地面 | `slab`、`lot`、`grid`、`ripples`；`onto`（屋頂上也有影子） |
 | 會動的 | `walker`、`animal`、`vehicle`、`flag`、`birds`、`steam`、`cat`、`sit`（坐著，不動） |
 
+範例：`SCENES.walkup` 用到大部分的屋頂和外牆元件，做新模型時可以參考。
+
 **材質**（`MATS`）：`concrete`、`brick`、`glass`、`leaf`、`iron`、`steel`、`wood`… 每個都有頂、左、右三個顏色，白天和晚上各一組。也可以直接寫 `#rrggbb`，三面和晚上的顏色會自動算。
 
 **看一棟建築的三種狀態**（需要 Playwright：`npm install playwright`）：
@@ -711,4 +712,3 @@ node scripts/check-days/check.js --all                   # 每一天，約 6 分
 | # | 項目 | 狀況 | 建議 |
 |---|------|------|------|
 | 1 | `published/2026-03-08-hello.md` | 範例文章。已加 `sitemap: false`（不在清單、sitemap，有 `noindex`），網址仍可直接打開 | 第一篇正式文章上線後刪除 |
-| 2 | 舊的像素引擎：`assets/js/pixel-engine.js`、`assets/vendor/pixel-plays/`、`scripts/pixel-engine/` | 建築改成等角向量畫法後，沒有任何頁面載入它 | 確認不需要後刪除，同時拿掉 `_config.yml` 和 `.gitignore` 裡的 `assets/vendor` |

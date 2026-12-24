@@ -336,14 +336,15 @@ const Iso = (() => {
       return this;
     }
     /* A glass wall: floors × panes, with its own lights. o: floors, n panes, glass, band (the height of the solid part of
-       each floor, 0 to 1, in the material o.wall), lit (how likely a pane is lit), run (lit panes come in runs of about this many) */
+       each floor, 0 to 1, in the material o.wall), lit (how likely a pane is lit), run (lit panes come in runs of about this many),
+       wf, wn (the pen for its floors and its mullions; wf 0: no line between the floors) */
     curtain(side, c, h0, z0, h1, z1, o = {}) {
       const F = o.floors || 10, n = o.n || 6, g = matOf(o.glass || 'glass'), y = side === 'y', dz = (z1 - z0) / F, dh = (h1 - h0) / n, up = o.band || 0;
       this.rect(side, c, h0, z0, h1, z1, y ? paint(g.l, g.nl) : paint(g.r, g.nr));
       const hi = matOf(o.shineMat || 'shine');
       if (o.shine !== false) for (const [t, w] of [[.12, .1], [.3, .035]]) { const s = Math.min(h1 - h0, (z1 - z0) * .5) * .5, P = [[h0 + (h1 - h0) * t, z0], [h0 + (h1 - h0) * (t + w), z0], [Math.min(h1, h0 + (h1 - h0) * (t + w) + s), z1], [Math.min(h1, h0 + (h1 - h0) * t + s), z1]]; this.patch(side, c, P, y ? paint(hi.l, hi.nl) : paint(hi.r, hi.nr)); }
       if (up) for (let k = 0; k < F; k++) this.rect(side, c, h0, z0 + k * dz, h1, z0 + (k + up) * dz, o.wall || 'concrete');
-      for (let k = 1; k < F; k++) this.draw(side, c, [[h0, z0 + k * dz], [h1, z0 + k * dz]], o.wf || 2);
+      if (o.wf !== 0) for (let k = 1; k < F; k++) this.draw(side, c, [[h0, z0 + k * dz], [h1, z0 + k * dz]], o.wf || 2);
       if (up) for (let k = 0; k < F; k++) this.draw(side, c, [[h0, z0 + (k + up) * dz], [h1, z0 + (k + up) * dz]], o.wf || 2);
       for (let i = 1; i < n; i++) if (up) for (let k = 0; k < F; k++) this.draw(side, c, [[h0 + i * dh, z0 + (k + up) * dz], [h0 + i * dh, z0 + (k + 1) * dz]], o.wn || 2); else this.draw(side, c, [[h0 + i * dh, z0], [h0 + i * dh, z1]], o.wn || 2);
       this.draw(side, c, [[h0, z0], [h1, z0], [h1, z1], [h0, z1]], o.w || 2, true);

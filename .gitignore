@@ -7,5 +7,3 @@ Gemfile.lock
 *.swp
 .DS_Store
 scripts/sheet/out/
-# …but keep the vendored sources the site is built from.
-!assets/vendor/

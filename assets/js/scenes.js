@@ -37,106 +37,51 @@ const warm = (() => {
   };
 })();
 const SCENES = {
-  /* The office: a five-storey Taipei walk-up (the design sheet, Option B). In front (+y) two bays of windows with brick
-     between the floors, over a glass ground floor and its canopy; on the right (+x) smaller windows, air conditioners, a
-     drain pipe, and a steel Z stair up to the stair house. On the roof hedges, a pergola with a table, a water tank. */
+  /* The office: the Fubon building at 177 Liaoning Street, Taipei. A slim blue glass tower: a middle bay of upright glass
+     between two dark recesses, a metal sunshade on every floor either side of it and round the corner, louvres and the
+     Fubon mark at the top. It stands on a wide podium: a glass ground floor set back, a long glass band, a perforated
+     metal panel, and a roof garden (a wood deck, round planters, blue umbrellas, a lawn, solar panels). In front, the
+     curved white roof over the MRT stairs. */
   studio: {
-    seed: 5,
-    build(m, o) {
-      const W = 6, D = 6.6, F = 2.2, H = 1.92, N = 4, TOP = F + H * N + .5, BRICK = 'brick';
-      m.slab(-.7, -D - .75, W + 1.4, 1.5, { deep: .26 });
-      m.isoBox(0, -D, 0, W, 0, TOP, 'concrete');
-      // front: two recessed bays, window over brick over window
-      const bay = (x0, x1, n) => {
-        const z0 = F + .32, r = .14, z1 = z0 + r + (N - 1) * H + 1.02, a = x0 + r;
-        m.rect('y', 0, x0, z0, x1, z1, 'concrete');
-        m.patch('y', 0, [[x0, z0], [a, z0 + r], [a, z1], [x0, z1]], m.tone('concrete', 'r'));
-        m.patch('y', 0, [[x0, z0], [x1, z0], [x1, z0 + r], [a, z0 + r]], m.tone('concrete', 't'));
-        for (let k = 0; k < N; k++) {
-          const w0 = z0 + r + k * H, w1 = w0 + 1.02;
-          if (k) m.rect('y', 0, a, w1 - H, x1, w0, BRICK);
-          m.windowBand('y', 0, a, w0, x1, w1, { n, deep: .09, late: .1 + .12 * k + x0 * .03, odd: k });
-        }
-        m.draw('y', 0, [[a, z0 + r], [a, z1]]); m.draw('y', 0, [[a, z0 + r], [x1, z0 + r]]);
-        m.draw('y', 0, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 1, true);
-      };
-      bay(.4, 2.2, 3); bay(2.62, 5.55, 5);
-      // the ground floor: a low window and its planter on the left, the glass doors on the right, a canopy over them round the corner
-      m.windowBand('y', 0, .5, 1.12, 2.15, 1.82, { n: 3, deep: .12, late: .2 });
-      m.windowBand('y', 0, 2.72, 0, 5.5, 1.86, { n: 4, deep: .26, bars: [.84], late: 0 });
-      for (const x of [4.22, 4.42]) m.draw('y', 0, [[x, .8], [x, 1.15]], 1);
-      m.isoBox(-.14, 0, F - .02, 2.34, .22, F + .2, 'concrete');
-      m.prism([[2.34, 0], [2.34, .7], [6.5, .7], [6.5, -2.75], [W, -2.75], [W, 0]], F - .26, F, 'concrete');
-      m.isoBox(-.05, .38, 0, 1.95, .98, .46, 'concrete', { w: 1 }); m.hedge(.02, .44, 1.88, .92, .46, .4);
-      m.lamp('y', 0, 2.42, 1.3, { r: .8 }); m.lamp('y', 0, 5.78, 1.3, { r: .8 });
-      m.pool(4.1, 1, 1.5, .55); m.pool(6.8, -1.2, .9, .35);
-      // right: the glass corner, one window a floor, air conditioners, the drain pipe
-      m.windowBand('x', W, -2.35, 0, -.42, 1.86, { n: 3, deep: .2, bars: [.72], late: 0 });
-      for (let k = 0; k < N; k++) m.windowBand('x', W, -2.4, F + .62 + k * H, -.68, F + 1.66 + k * H, { n: 3, deep: .13, late: .15 + .13 * k, odd: k + 1 });
-      m.acUnit('x', W, -2.72, F + .02 + 1 * H, .95); m.acUnit('x', W, -2.72, F + .02 + 3 * H, .95);
-      m.acUnit('x', W, -3.45, .95, .95, { stand: 0 });
-      m.beam([W + .06, -2.92, F], [W + .06, -2.92, TOP - .1], .1, 'concrete');
-      for (const z of [3.4, 5.6, 7.8]) m.draw('x', W + .07, [[-2.98, z], [-2.86, z]], 1);
-      // the stair house on the roof, flush with the right wall; the Z stair climbs to its door
-      const PY0 = -6.05, PY1 = -3.4, PX = 3.6, PT = TOP + 1.55;
-      m.isoBox(PX, PY0, TOP, W, PY1, PT, 'concrete');
-      m.isoBox(PX, -D, TOP, W, PY0, TOP + .45, 'concrete');
-      m.parapetTop(PX, PY0, W, PY1, PT, .16, 'concrete');
-      m.door('y', PY1, 3.95, TOP, 4.5, TOP + 1.12, {}); m.isoBox(3.8, PY1, TOP + 1.2, 4.72, PY1 + .4, TOP + 1.3, 'concrete', { w: 2 });
-      m.windowBand('y', PY1, 5.15, TOP + .62, 5.6, TOP + 1.02, { deep: .06, late: .5 });
-      const floors = [0, F + .02, F + .02 + H, F + .02 + 2 * H, F + .02 + 3 * H, F + .02 + 4 * H];
-      floors.slice(1).forEach((z, k) => { const top = k === 4, h = top ? -5.95 : -4.1; m.door('x', W, h, z, h + .55, z + 1.2, { deep: .05, lamp: top ? 0 : .75 }); });
-      m.fireEscape('x', W, -6.45, -3.35, floors, { out: 1.05, rail: .5, top: -5.3 });
-      m.rooftopTank(4.85, -4.72, PT, .66, 1.4, { leg: .85 });
-      // the roof garden
-      m.onto(0, -D, W, 0, TOP);
-      const E = .1;
-      // (the leaves stay behind the rail)
-      m.isoBox(.22, -6.35, TOP, .85, -1.3, TOP + .2, 'wood', { w: 2 }); m.hedge(.3, -6.2, .78, -1.45, TOP + .16, .42);
-      m.hedge(.95, -.86, 5.1, -.44, TOP, .4); m.hedge(5.02, -2.8, 5.44, -1.15, TOP, .38);
-      m.tree(.5, -.62, TOP, 1.5, .4, { kind: 'cone' }); m.tree(1.35, -.62, TOP, .95, .28, { kind: 'cone' }); m.tree(5.25, -.62, TOP, 1.1, .32, { kind: 'cone' });
-      m.pergola(1.5, -5.5, 3.2, -2.5, TOP, 1.55, { vine: true, slats: 7 });
-      m.table(2.45, -3.9, TOP, .95);
-      m.rail([[E, -D + E, TOP], [E, -E, TOP], [W - E, -E, TOP], [W - E, PY1, TOP]], .5, { gap: .55, w: 1 });
-      m.scooter(6.95, -1.3, 0, .95);
-      m.walker([[-.2, 1.25], [6.9, 1.25], [6.95, -6.9]], { secs: 30, coat: '#6f8796' });
-      if (o.shiba) m.animal('shiba', [[6.95, -6.4], [6.95, 1.1], [.4, 1.2]], { secs: 22, from: .3 });
-      m.birds(1.5, -6, TOP + 2.6, 3);
-    },
-  },
-
-  /* The Fubon tower on Liaoning Street, the office drawn here until this sheet: a glass tower on a podium with a garden
-     on its roof. To have it back as the office, give `studio` this build (README 2.3.2). */
-  fubon: {
     seed: 11,
     build(m, o) {
-      const X0 = -2.6, X1 = 2.6, Y0 = -3, Y1 = -.2, TOP = 15.4, P = 3, PX0 = -5, PX1 = 5.4, PY0 = -3.4, PY1 = 3, MET = '#c9cac6', GL = '#7d95a6';
-      m.slab(PX0 - .8, PY0 - .8, PX1 + .8, PY1 + 2.3);
-      // the podium: a glass ground floor under a long glass band, the perforated panel on the right
-      m.isoBox(PX0, PY0, 0, PX1, PY1, P, MET);
-      m.curtain('y', PY1, PX0 + .15, 1.2, 2.2, P - .25, { floors: 1, n: 18, lit: .8, run: 5, w: 1 });
-      m.windowBand('y', PY1, PX0 + .3, 0, PX1 - .3, 1, { n: 12, deep: .22, late: 0 }); m.windowBand('x', PX1, PY0 + .4, 0, PY1 - .3, 1, { n: 6, deep: .22, late: 0 });
-      m.rect('y', PY1, 2.35, 1.2, PX1 - .15, P - .25, '#b4b6b4', { w: 2 }); m.rect('x', PX1, PY0 + .15, 1.2, PY1 - .15, P - .25, '#b4b6b4', { w: 2 });
-      for (const z of row(1.4, 2.6, 6)) { m.draw('y', PY1, [[2.35, z], [PX1 - .15, z]], 3); m.draw('x', PX1, [[PY0 + .15, z], [PY1 - .15, z]], 3); }
-      // the tower, split by two dark recesses, louvres across its top floors
-      m.isoBox(X0, Y0, P, X1, Y1, TOP, GL);
-      m.curtain('y', Y1, X0, P, X1, TOP - 1, { floors: 19, n: 9, glass: GL, lit: .72, wf: 3 }); m.curtain('x', X1, Y0, P, Y1, TOP - 1, { floors: 19, n: 6, glass: GL, lit: .72, wn: 3 });
-      for (const x of [-1.75, 1.55]) m.rect('y', Y1, x, P, x + .2, TOP - 1, '#4f5a64', { w: 2 });
-      m.rect('y', Y1, X0, TOP - 1, X1, TOP, MET, { w: 2 }); m.rect('x', X1, Y0, TOP - 1, Y1, TOP, MET, { w: 2 });
-      for (const z of row(TOP - .82, TOP - .18, 4)) { m.draw('y', Y1, [[X0, z], [X1, z]], 3); m.draw('x', X1, [[Y0, z], [Y1, z]], 3); }
-      m.rect('y', Y1, -1.5, TOP - .52, -1, TOP - .16, '#4a78b4', { w: 2 }); m.rect('y', Y1, -1.34, TOP - .86, -.84, TOP - .5, '#6aa67c', { w: 2 });
+      const X0 = -2.6, X1 = 2.6, Y0 = -3, Y1 = -.2, TOP = 15.4, P = 3, PX0 = -5, PX1 = 5.4, PY0 = -3.4, PY1 = 3, MET = '#cfd0cb', FIN = '#dddeda', GL = '#7391a8', DARK = '#46525e', FL = 15;
+      m.slab(PX0 - .8, PY0 - .8, PX1 + .8, PY1 + 2.3); m.grid(PX0 - .8, PY0 - .8, PX1 + .8, PY1 + 2.3, 0, 1.2);
+      // the podium: the ground floor set back under it, the glass band, the perforated panel, a pale rim
+      const B = 1.25, IN = .32;
+      m.isoBox(PX0 + IN, PY0 + IN, 0, PX1 - IN, PY1 - IN, B, DARK, { cast: false });
+      m.windowBand('y', PY1 - IN, PX0 + .5, 0, PX1 - .5, B, { n: 13, deep: 0, late: 0 }); m.windowBand('x', PX1 - IN, PY0 + .5, 0, PY1 - .5, B, { n: 7, deep: 0, late: 0 });
+      m.rect('y', PY1 - IN, -1.2, .3, -.75, .72, '#3aa5a3', { w: 2 });
+      m.isoBox(PX0, PY0, B, PX1, PY1, P, MET);
+      m.curtain('y', PY1, PX0 + .12, B + .14, 2.2, P - .24, { floors: 1, n: 20, lit: .85, run: 6, w: 2, shine: false });
+      for (let k = 0; k < 6; k++) { const z = B + .24 + k * .255, h = k % 2 * .14; for (let x = 2.42 + h; x < PX1 - .15; x += .28) m.draw('y', PY1, [[x, z], [x + .1, z]], 3); for (let y = PY0 + .15 + h; y < PY1 - .15; y += .28) m.draw('x', PX1, [[y, z], [y + .1, z]], 3); }
+      m.draw('y', PY1, [[PX0, P - .16], [PX1, P - .16]], 2); m.draw('x', PX1, [[PY0, P - .16], [PY1, P - .16]], 2);
+      // the tower
+      const T = TOP - 1.05, dz = (T - P) / FL; m.isoBox(X0, Y0, P, X1, Y1, TOP, GL);
+      m.curtain('y', Y1, -1.55, P, 1.55, T, { floors: FL, n: 9, glass: GL, lit: .74, run: 5, wf: 0 });
+      m.curtain('y', Y1, X0, P, -1.75, T, { floors: FL, n: 1, glass: GL, lit: .7, wf: 3, shine: false }); m.curtain('y', Y1, 1.75, P, X1, T, { floors: FL, n: 1, glass: GL, lit: .7, wf: 3, shine: false });
+      m.curtain('x', X1, Y0, P, Y1, T, { floors: FL, n: 4, glass: GL, lit: .72, run: 3, wf: 3, wn: 3, shine: false });
+      for (const x of [-1.75, 1.55]) m.rect('y', Y1, x, P, x + .2, T, DARK, { w: 2 }); m.rect('x', X1, -1.7, P, -1.5, T, DARK);
+      // the sunshades: one at the foot of each floor, going round the corner
+      const E = .17; for (let k = 1; k <= FL; k++) { const z = P + k * dz - .06; m.isoBox(X0, Y1, z, -1.75, Y1 + E, z + .12, FIN, { w: 2, cast: false }); m.prism([[1.75, Y1], [1.75, Y1 + E], [X1 + E, Y1 + E], [X1 + E, Y0], [X1, Y0], [X1, Y1]], z, z + .12, FIN, { w: 2, cast: false }); }
+      m.rect('y', Y1, X0, T + .06, X1, TOP, MET, { w: 2 }); m.rect('x', X1, Y0, T + .06, Y1, TOP, MET, { w: 2 });
+      for (const z of row(T + .24, TOP - .16, 4)) { m.draw('y', Y1, [[X0, z], [X1, z]], 3); m.draw('x', X1, [[Y0, z], [Y1, z]], 3); }
+      m.rect('y', Y1, -1.62, TOP - .56, -1.06, TOP - .12, '#3f76bb', { w: 2 }); m.rect('y', Y1, -1.42, TOP - 1, -.86, TOP - .56, '#5aa871', { w: 2 });
       m.parapetTop(X0, Y0, X1, Y1, TOP, .14, MET); m.isoBox(-1.2, -2.4, TOP, 1.2, -1, TOP + .4, MET, { w: 2 }); m.beacon(0, -1.7, TOP + .7);
-      // the roof garden: a deck with round planters, umbrellas; a lawn and solar panels on the raised block
-      m.onto(PX0, PY0, PX1, PY1, P); m.parapetTop(PX0, PY0, PX1, PY1, P, .14, MET, { drop: .08 });
+      // the roof garden: a deck with trees in round planters, umbrellas; the raised block with its lawn and solar panels
+      m.onto(PX0, PY0, PX1, PY1, P); m.parapetTop(PX0, PY0, PX1, PY1, P, .14, FIN, { drop: .08 });
       m.rect('z', P, PX0 + .3, .1, 1.2, PY1 - .3, 'wood', { w: 2 }); for (const x of row(PX0 + .7, .8, 12)) m.draw('z', P, [[x, .1], [x, PY1 - .3]], 3);
-      m.isoBox(1.5, .1, P, PX1 - .3, PY1 - .3, P + .6, 'white'); m.rect('z', P + .6, 1.7, .3, 3.5, PY1 - .5, 'grass', { w: 2 });
-      for (const x of [3.7, 4.2, 4.7]) m.rect('z', P + .6, x, .35, x + .38, PY1 - .55, '#6b7f97', { w: 2 });
-      for (const [x, y] of [[-4.2, 1], [-1.6, .7], [-2.9, 1.7], [-.3, 1.9]]) { m.cyl(x, y, .4, P, P + .24, 'white', { w: 2 }); m.tree(x, y, P + .2, 1.5, .5); }
-      for (const [x, y] of [[-3.5, .5], [.5, .8]]) { m.beam([x, y, P], [x, y, P + .75], .05, 'iron'); m.loft(x, y, Iso.ring(0, 0, .46, 8), [[P + .7, 1], [P + .95, 0]], '#5e86b8', { w: 2 }); }
-      // the white canopy over the MRT stairs
-      m.isoBox(PX0 - .1, PY1 + .7, 0, PX0 + 1.5, PY1 + 1.5, .7, 'glass', { w: 2 }); m.isoBox(PX0 - .25, PY1 + .55, .7, PX0 + 1.65, PY1 + 1.65, .86, 'white');
-      m.walker([[-3, PY1 + 1.4], [PX1 + .5, PY1 + 1.4]], { s: .8, secs: 26 }); m.walker([[PX1 + .5, PY1 + 1.9], [PX1 + .5, PY0]], { s: .8, secs: 24, from: .4, coat: '#5f7a8c' });
-      if (o.shiba) m.animal('shiba', [[1, PY1 + 1.9], [5.6, PY1 + 1.9]], { s: .7 });
+      const G = P + .6, BX = PX1 - .3, BY = PY1 - .3; m.prism([[1.5, .1], [2.95, .1], [2.95, -1.8], [BX, -1.8], [BX, BY], [1.5, BY]], P, G, 'white');
+      m.rect('z', G, 1.65, .25, 3.62, BY - .15, 'grass'); m.rect('z', G, 3.1, -1.65, 3.62, .25, 'grass'); m.draw('z', G, [[1.65, .25], [3.1, .25], [3.1, -1.65], [3.62, -1.65], [3.62, BY - .15], [1.65, BY - .15]], 2, true);
+      for (const x of [3.8, 4.24, 4.68]) { m.rect('z', G, x, -1.6, x + .36, BY - .2, '#5b7193', { w: 2 }); for (const y of row(-.9, BY - .9, 5)) m.draw('z', G, [[x, y], [x + .36, y]], 3); }
+      for (const [x, y] of [[-4.2, 2.1], [-2.8, .9], [-1.4, 2.2], [-.2, 1]]) { m.cyl(x, y, .42, P, P + .24, 'white', { w: 2 }); m.patch('z', P + .24, Iso.ring(x, y, .32, 20), 'leaf'); m.tree(x, y, P + .22, 1.5, .52); }
+      for (const [x, y] of [[-3.6, .45], [.55, .5], [.6, 2]]) { m.beam([x, y, P], [x, y, P + .8], .05, 'iron'); m.loft(x, y, Iso.ring(0, 0, .52, 8), [[P + .72, 1], [P + 1, 0]], '#4f83bd', { w: 2 }); }
+      // the roof over the MRT stairs
+      const MX = PX0 - .25, MW = 1.95, MY = PY1 + .55, arch = Array.from({ length: 13 }, (_, k) => [MX + MW * k / 12, .66 + .34 * Math.sin(Math.PI * k / 12)]);
+      m.isoBox(MX + .15, MY + .15, 0, MX + MW - .15, MY + .95, .66, 'glass', { w: 2 }); m.windowBand('y', MY + .95, MX + .2, .06, MX + MW - .2, .6, { n: 3, deep: 0, late: 0 }); m.extrude('y', arch, MY, MY + 1.12, 'white', { smooth: true });
+      for (const x of [-3.3, 0, 3.3]) m.pool(x, PY1 + .5, 1.6, .4); m.pool(PX1 + .4, 0, 1.4, .3);
+      m.walker([[-2.6, PY1 + 1.3], [PX1 + .4, PY1 + 1.3]], { s: .8, secs: 26 }); m.walker([[PX1 + .45, PY1 + 1.8], [PX1 + .45, PY0]], { s: .8, secs: 24, from: .4, coat: '#5f7a8c' }); m.walker([[4.6, PY1 + 1.85], [-3, PY1 + 1.85]], { s: .8, secs: 31, from: .6, coat: '#c08a5a' });
+      if (o.shiba) m.animal('shiba', [[-1, PY1 + 1.75], [5.4, PY1 + 1.75]], { s: .7 });
       m.birds(0, 0, 13, 4);
     },
   },
@@ -841,6 +786,75 @@ const SCENES = {
       m.lot([X1 + .15, Y1, DX, Y1 + .85], '#e2d3b2', { w: 2 }); const CAC = '#7fa384'; for (const [x, dy, h] of [[2, .5, 1.05], [2.6, .32, .6], [3.2, .58, 1.3], [3.8, .35, .7], [4.35, .55, .5]]) { const y = Y1 + dy; m.cyl(x, y, .16, 0, .26, '#c08263', { n: 14, w: 2 }); m.cyl(x, y, .09, .26, .2 + h, CAC, { n: 12, w: 2 }); m.dome(x, y, .09, .2 + h, .09, CAC, { n: 12, steps: 3, w: 2 }); if (h > .9) for (const s of [-1, 1]) { m.beam([x, y, .5 + s * .08], [x + s * .22, y, .5 + s * .08], .1, CAC, { w: 2 }); m.cyl(x + s * .22, y, .06, .48 + s * .08, .82 + s * .1, CAC, { n: 10, w: 2 }); } }
       m.tree(X0 - .25, B - .1, 0, 4.9, 1.05);
       m.walker([[-3.9, 2.2], [5, 2.2]], { s: .92, secs: 28 }); m.walker([[5, 2.3], [5, -3]], { s: .92, coat: '#5f7a8c', from: .4 }); m.walker([[-2.6, F - .1], [1, F - .1]], { s: .92, coat: '#e6e0d2', secs: 18, from: .6 }); m.vehicle('car', [[-3.6, 3.15], [4.7, 3.15]], { mat: '#8fae6c', s: 1.35, secs: 13, once: true }); m.birds(0, -.5, 6, 3);
+    },
+  },
+
+  /* A five-storey Taipei walk-up: the building of the design sheet (Option B), kept as the example of the parts a building
+     is dressed with (README 3.3); no day uses it. In front (+y) two bays of windows with brick
+     between the floors, over a glass ground floor and its canopy; on the right (+x) smaller windows, air conditioners, a
+     drain pipe, and a steel Z stair up to the stair house. On the roof hedges, a pergola with a table, a water tank. */
+  walkup: {
+    seed: 5,
+    build(m, o) {
+      const W = 6, D = 6.6, F = 2.2, H = 1.92, N = 4, TOP = F + H * N + .5, BRICK = 'brick';
+      m.slab(-.7, -D - .75, W + 1.4, 1.5, { deep: .26 });
+      m.isoBox(0, -D, 0, W, 0, TOP, 'concrete');
+      // front: two recessed bays, window over brick over window
+      const bay = (x0, x1, n) => {
+        const z0 = F + .32, r = .14, z1 = z0 + r + (N - 1) * H + 1.02, a = x0 + r;
+        m.rect('y', 0, x0, z0, x1, z1, 'concrete');
+        m.patch('y', 0, [[x0, z0], [a, z0 + r], [a, z1], [x0, z1]], m.tone('concrete', 'r'));
+        m.patch('y', 0, [[x0, z0], [x1, z0], [x1, z0 + r], [a, z0 + r]], m.tone('concrete', 't'));
+        for (let k = 0; k < N; k++) {
+          const w0 = z0 + r + k * H, w1 = w0 + 1.02;
+          if (k) m.rect('y', 0, a, w1 - H, x1, w0, BRICK);
+          m.windowBand('y', 0, a, w0, x1, w1, { n, deep: .09, late: .1 + .12 * k + x0 * .03, odd: k });
+        }
+        m.draw('y', 0, [[a, z0 + r], [a, z1]]); m.draw('y', 0, [[a, z0 + r], [x1, z0 + r]]);
+        m.draw('y', 0, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 1, true);
+      };
+      bay(.4, 2.2, 3); bay(2.62, 5.55, 5);
+      // the ground floor: a low window and its planter on the left, the glass doors on the right, a canopy over them round the corner
+      m.windowBand('y', 0, .5, 1.12, 2.15, 1.82, { n: 3, deep: .12, late: .2 });
+      m.windowBand('y', 0, 2.72, 0, 5.5, 1.86, { n: 4, deep: .26, bars: [.84], late: 0 });
+      for (const x of [4.22, 4.42]) m.draw('y', 0, [[x, .8], [x, 1.15]], 1);
+      m.isoBox(-.14, 0, F - .02, 2.34, .22, F + .2, 'concrete');
+      m.prism([[2.34, 0], [2.34, .7], [6.5, .7], [6.5, -2.75], [W, -2.75], [W, 0]], F - .26, F, 'concrete');
+      m.isoBox(-.05, .38, 0, 1.95, .98, .46, 'concrete', { w: 1 }); m.hedge(.02, .44, 1.88, .92, .46, .4);
+      m.lamp('y', 0, 2.42, 1.3, { r: .8 }); m.lamp('y', 0, 5.78, 1.3, { r: .8 });
+      m.pool(4.1, 1, 1.5, .55); m.pool(6.8, -1.2, .9, .35);
+      // right: the glass corner, one window a floor, air conditioners, the drain pipe
+      m.windowBand('x', W, -2.35, 0, -.42, 1.86, { n: 3, deep: .2, bars: [.72], late: 0 });
+      for (let k = 0; k < N; k++) m.windowBand('x', W, -2.4, F + .62 + k * H, -.68, F + 1.66 + k * H, { n: 3, deep: .13, late: .15 + .13 * k, odd: k + 1 });
+      m.acUnit('x', W, -2.72, F + .02 + 1 * H, .95); m.acUnit('x', W, -2.72, F + .02 + 3 * H, .95);
+      m.acUnit('x', W, -3.45, .95, .95, { stand: 0 });
+      m.beam([W + .06, -2.92, F], [W + .06, -2.92, TOP - .1], .1, 'concrete');
+      for (const z of [3.4, 5.6, 7.8]) m.draw('x', W + .07, [[-2.98, z], [-2.86, z]], 1);
+      // the stair house on the roof, flush with the right wall; the Z stair climbs to its door
+      const PY0 = -6.05, PY1 = -3.4, PX = 3.6, PT = TOP + 1.55;
+      m.isoBox(PX, PY0, TOP, W, PY1, PT, 'concrete');
+      m.isoBox(PX, -D, TOP, W, PY0, TOP + .45, 'concrete');
+      m.parapetTop(PX, PY0, W, PY1, PT, .16, 'concrete');
+      m.door('y', PY1, 3.95, TOP, 4.5, TOP + 1.12, {}); m.isoBox(3.8, PY1, TOP + 1.2, 4.72, PY1 + .4, TOP + 1.3, 'concrete', { w: 2 });
+      m.windowBand('y', PY1, 5.15, TOP + .62, 5.6, TOP + 1.02, { deep: .06, late: .5 });
+      const floors = [0, F + .02, F + .02 + H, F + .02 + 2 * H, F + .02 + 3 * H, F + .02 + 4 * H];
+      floors.slice(1).forEach((z, k) => { const top = k === 4, h = top ? -5.95 : -4.1; m.door('x', W, h, z, h + .55, z + 1.2, { deep: .05, lamp: top ? 0 : .75 }); });
+      m.fireEscape('x', W, -6.45, -3.35, floors, { out: 1.05, rail: .5, top: -5.3 });
+      m.rooftopTank(4.85, -4.72, PT, .66, 1.4, { leg: .85 });
+      // the roof garden
+      m.onto(0, -D, W, 0, TOP);
+      const E = .1;
+      // (the leaves stay behind the rail)
+      m.isoBox(.22, -6.35, TOP, .85, -1.3, TOP + .2, 'wood', { w: 2 }); m.hedge(.3, -6.2, .78, -1.45, TOP + .16, .42);
+      m.hedge(.95, -.86, 5.1, -.44, TOP, .4); m.hedge(5.02, -2.8, 5.44, -1.15, TOP, .38);
+      m.tree(.5, -.62, TOP, 1.5, .4, { kind: 'cone' }); m.tree(1.35, -.62, TOP, .95, .28, { kind: 'cone' }); m.tree(5.25, -.62, TOP, 1.1, .32, { kind: 'cone' });
+      m.pergola(1.5, -5.5, 3.2, -2.5, TOP, 1.55, { vine: true, slats: 7 });
+      m.table(2.45, -3.9, TOP, .95);
+      m.rail([[E, -D + E, TOP], [E, -E, TOP], [W - E, -E, TOP], [W - E, PY1, TOP]], .5, { gap: .55, w: 1 });
+      m.scooter(6.95, -1.3, 0, .95);
+      m.walker([[-.2, 1.25], [6.9, 1.25], [6.95, -6.9]], { secs: 30, coat: '#6f8796' });
+      if (o.shiba) m.animal('shiba', [[6.95, -6.4], [6.95, 1.1], [.4, 1.2]], { secs: 22, from: .3 });
+      m.birds(1.5, -6, TOP + 2.6, 3);
     },
   },
 };
