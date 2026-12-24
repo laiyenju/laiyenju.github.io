@@ -1,25 +1,28 @@
 {% comment %}Search and share: canonical URL, description, Open Graph / Twitter cards, structured data, icons.
-  Each note has its own card, assets/og/<file name>.jpg, drawn by scripts/og/build.js (run by
-  .github/workflows/og.yml after a push); home uses home.jpg. Until a note's card exists, home's stands in.{% endcomment %}
-{% assign seo_desc = page.description | default: "" %}
+  Home, every work (_layouts/work.html) and every public note has a share card of its own, drawn again through the day by
+  .github/workflows/og.yml and kept on the og branch (site.og_cards). ?v= is the hour this page was built, so that a
+  site which keeps link previews takes the new drawing; the workflow builds the site again after it draws.{% endcomment %}
+{% assign seo_work = nil %}{% if page.work %}{% assign seo_work = site.data.works | where: "slug", page.work | first %}{% endif %}
+{% assign seo_desc = page.description | default: seo_work.sub | default: "" %}
 {% if seo_desc == "" and page.date %}{% assign seo_desc = content | strip_html | strip_newlines | strip | truncate: 120 %}{% endif %}
 {% if seo_desc == "" %}{% assign seo_desc = site.description %}{% endif %}
-{% assign seo_title = page.title | default: site.title %}
+{% assign seo_title = page.title | default: seo_work.title | default: site.title %}
 {% assign seo_url = page.url | replace: "index.html", "" | absolute_url %}
-{% if page.date %}{% assign og_path = "/assets/og/" | append: page.name | replace: ".md", ".jpg" %}{% else %}{% assign og_path = "/assets/og/home.jpg" %}{% endif %}
-{% assign og_file = site.static_files | where: "path", og_path | first %}
-{% if og_file %}{% assign seo_image = og_path | absolute_url %}{% else %}{% assign seo_image = site.og_image | absolute_url %}{% endif %}
+{% assign og_card = "home" %}
+{% if seo_work %}{% assign og_card = "work-" | append: seo_work.slug %}{% elsif page.date and page.sitemap != false %}{% assign og_card = page.name | replace: ".md", "" %}{% endif %}
+{% capture seo_image %}{{ site.og_cards }}{{ og_card | uri_escape }}.png?v={{ site.time | date: "%Y%m%d-%H" }}{% endcapture %}
 {% assign seo_image_alt = seo_title | append: " — " | append: seo_desc %}
 <meta name="description" content="{{ seo_desc | escape }}">
 <meta name="author" content="{{ site.author.name }}">
 <link rel="canonical" href="{{ seo_url }}">
 {% if page.sitemap == false %}<meta name="robots" content="noindex">
 {% endif %}<meta property="og:site_name" content="{{ site.title | escape }}">
-<meta property="og:locale" content="{% if page.lang == 'en' %}en_US{% else %}zh_TW{% endif %}">
+<meta property="og:locale" content="{% if page.lang == 'en' or seo_work %}en_US{% else %}zh_TW{% endif %}">
 <meta property="og:title" content="{{ seo_title | escape }}">
 <meta property="og:description" content="{{ seo_desc | escape }}">
 <meta property="og:url" content="{{ seo_url }}">
 <meta property="og:image" content="{{ seo_image }}">
+<meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{{ seo_image_alt | escape }}">

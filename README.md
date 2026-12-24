@@ -7,7 +7,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 自動 | 手動 |
 |---|---|
 | GitHub Pages 建置網站 | 改了天色 → 重畫天色圖（2.5.1） |
-| Action 畫分享卡片（3.2） | |
+| Action 一天重畫 11 次分享卡片（3.2） | |
 | Action 記錄打卡（3.5） | |
 
 ## 我想要…
@@ -16,6 +16,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 |---|---|
 | 發布一篇文章 | 3.1、2.2 |
 | 加一件作品 | 2.3.1 |
+| 分享一件作品、改分享卡片 | 3.2 |
 | 加一個去過的地方 | 2.3.2 |
 | 加一棟新的建築模型 | 3.6 |
 | 改自我介紹、社群連結 | 2.4 |
@@ -50,7 +51,8 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `index.md`、`_layouts/home.html` | 首頁。`home.html` 把文章清單和 `_data/` 寫成 JSON 放進頁面，畫面全部由 `day.js` 畫 |
 | `_layouts/default.html` | 文章頁。從首頁打開時放進首頁的閱讀畫面（2.4） |
 | `_includes/` | `head.html`（文章頁的 `<head>`：字型、樣式）、`seo.html`（SEO 標籤） |
-| `notes/`、`works/` | `/notes/`、`/works/` 轉到首頁的 `?view=notes`、`?view=works` |
+| `notes/index.html`、`works/index.html` | `/notes/`、`/works/` 轉到首頁的 `?view=notes`、`?view=works` |
+| `works/<slug>.html`、`_layouts/work.html` | 每件作品用來分享的網址 `/works/<slug>/`：有自己的分享卡片，打開後轉到首頁的 `#work-<slug>`（3.2） |
 | `sitemap.xml`、`robots.txt` | 給搜尋引擎 |
 
 **程式和樣式**
@@ -70,7 +72,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 | 檔案 | 處理什麼 |
 |---|---|
-| `assets/og/`、`scripts/og/`、`.github/workflows/og.yml` | 分享卡片（3.2） |
+| `scripts/og/`、`.github/workflows/og.yml`、`og` 分支 | 分享卡片（3.2）：`card.html` 是版面，`build.js` 截圖 |
 | `.github/workflows/checkin.yml`、`scripts/checkin/`、`checkin` 分支 | 打卡（3.5）、外出那天的建築（3.6） |
 | `scripts/sky/` | `draw.js` 從 `sky.js` 畫出天色圖 `sky.svg`（2.5.1） |
 | `scripts/sheet/` | `draw.js` 把一棟建築的三種狀態畫成一張圖（3.3） |
@@ -83,11 +85,11 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 項目 | 規則 |
 |---|---|
 | 產生的檔案 | `scripts/sky/sky.svg`（2.5.1）：改來源，再重新產生 |
-| `assets/og/` | Action 自動產生並 commit。不要手動改或刪 |
+| `og` 分支 | 只有分享卡片的圖，每次重畫都整個換掉（3.2）。不要手動改，不要合併進 `main`，不要刪 |
 | `checkin` 分支 | 只有一個 `location.json`。今天和平常不一樣時，Action 才整個覆寫（3.5）。不要手動改，不要合併進 `main` |
 | 打卡會寫進 `main` | 外出打卡選「當成今天的建築」時，Action 直接 commit「Today at …（check-in）」到 `main`。本機改東西前先 `git pull` |
 | 草稿 | 放根目錄，檔名結尾 `.draft.md`，不會上線 |
-| 不會上線的檔案 | `_config.yml` 的 `exclude`：`*.draft.md`、`README.md`、`CLAUDE.md`、`docs/`、`scripts/`、`assets/og/manifest.json`。新增根目錄的檔案時，確認要不要加進去 |
+| 不會上線的檔案 | `_config.yml` 的 `exclude`：`*.draft.md`、`README.md`、`CLAUDE.md`、`docs/`、`scripts/`。新增根目錄的檔案時，確認要不要加進去 |
 | 樣式測試頁 | `published/2026-10-29-markdown-styles.md`（和 `assets/images/markdown-sample*.svg`）：`sitemap: false`，不在清單和 sitemap，網址 `/published/2026-10-29-markdown-styles.html` 可直接打開，改 Markdown 樣式（2.5.4）時用 |
 | 文章網址 | `published/2026-10-29-題目.md` → `/published/2026-10-29-題目.html`。改檔名會讓舊連結失效 |
 
@@ -100,7 +102,8 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `#timeline` | Timeline |
 | `#day-YYYY-MM-DD` | Timeline 停在那天。同一天第二棟以後加 `-2`、`-3` |
 | `#past-YYYY-MM-DD` | 首頁換成那天的建築 |
-| `#work-<slug>` | 一件作品 |
+| `/works/<slug>/` | 一件作品，連結預覽是這件作品的卡片。**分享作品用這個**（3.2） |
+| `#work-<slug>` | 同一件作品，但連結預覽是首頁的卡片 |
 | `#note-<檔名>` | 一篇文章，例如 `#note-2026-11-05-題目`（`sitemap: false` 的文章不在清單裡，只能用文章頁網址打開） |
 | `?view=notes`、`?view=works` | 首頁打開 terminal 並執行 `ls notes`／`ls works` |
 
@@ -119,7 +122,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `url` | `https://laiyenju.github.io` | 換網域時改 |
 | `author.name` | `Yen Lai` | 結構化資料的作者 |
 | `author.twitter` | `theYenLai` | X 分享卡片的帳號 |
-| `og_image` | `/assets/og/home.jpg` | 文章的卡片還沒產生時用這張 |
+| `og_cards` | `https://raw.githubusercontent.com/laiyenju/laiyenju.github.io/og/` | 分享卡片放在哪裡（3.2）。改 repo 名稱時一起改 |
 | `lang` | `zh-Hant` | 頁面語言。單一頁面用 front matter 的 `lang` 覆蓋（`index.md` 是 `en`） |
 
 ### 2.2 文章：front matter
@@ -129,7 +132,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `title` | 是 | — | 標題 |
 | `subtitle` | 否 | 無 | 標題下方的副標題，也是 `ls notes` 清單的第二行（沒有就用 `description`） |
 | `date` | 是 | — | `YYYY-MM-DD`。決定排序和顯示的日期（不看檔名的日期） |
-| `description` | 否 | 內文前 120 字 | 搜尋摘要、分享卡片的摘要 |
+| `description` | 否 | 內文前 120 字 | 搜尋摘要、分享連結時圖片下面的文字 |
 | `lang` | 否 | `zh-Hant` | 英文文章填 `en`。結構化資料的語言固定是 `zh-Hant`（`_includes/seo.html`） |
 | `sitemap` | 否 | 無（公開） | 填 `false`：不列進 `ls notes`、`sitemap.xml`，不畫分享卡片，頁面加 `noindex`。檔案還在，網址仍可直接打開（測試頁用） |
 
@@ -137,13 +140,13 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 #### 2.3.1 作品集：`works.yml`
 
-一件作品一筆。`ls works` 依檔案順序列出，檔案裡由新到舊排（看 `year`，範圍以結束年為準，例如 `"2024–25"` 算 2025；同年份的照原本順序）。新作品插在對應年份的最前面。點了打開 `#work-<slug>`。全部用英文寫。
+一件作品一筆。`ls works` 依檔案順序列出，檔案裡由新到舊排（看 `year`，範圍以結束年為準，例如 `"2024–25"` 算 2025；同年份的照原本順序）。新作品插在對應年份的最前面，**同時加一個 `works/<slug>.html`**（複製另一件的，改兩個 slug），沒有它 Share cards 會失敗（3.2）。點了打開 `#work-<slug>`。全部用英文寫。
 
 ```yaml
 - slug: design-lint          # 網址用，英文小寫和 -
   year: "2026"               # 文字，可以寫 "2024–25"
   title: Design Lint
-  sub: 一句話說明
+  sub: 一句話說明           # 分享卡片上也有
   role: Design and build
   problem: 當時的問題
   did: Yen 做了什麼
@@ -179,7 +182,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `extra` | 否 | 補充一句 |
 | `map` | 否 | Google Maps 搜尋文字。預設 `name, place` |
 | `country` | 否 | 預設 `Japan`。Timeline 用它算國家數 |
-| `coords` | 否 | `[緯度, 經度]`。分享卡片會印出來；外出打卡靠它認出地點（150 m 內，3.6） |
+| `coords` | 否 | `[緯度, 經度]`。Timeline 用它算日照；外出打卡靠它認出地點（150 m 內，3.6） |
 
 - 目前的模型：`studio`（辦公室：富邦遼寧大樓）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）。`walkup`（設計圖上的五層公寓）是元件的範例，沒有用在任何一天（3.3）。新模型見 3.6。
 - 缺必填欄位或模型不存在時，那一筆不會出現，瀏覽器的 console 會列出缺了什麼。
@@ -201,7 +204,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 分頁標題 | `index.md` 的 `title` | `hey, I'm Yen` | |
 | 自我介紹 | `day.js` 的 `BIO`；`COMMANDS.whoami` | `Yen decides what gets built, then builds some of it. Writes about how those decisions get made.`（首頁標題下面，一句一行；`whoami` 是同一段，開頭多 `Yen Lai, product manager,`） | `scripts/og/build.js`（首頁卡片，第一人稱）、`_config.yml` 的 `description`、`seo.html` 的 `jobTitle` |
 | 社群連結 | `day.js` 的 `COMMANDS.whoami` | github、linkedin、x | `seo.html` 的 `sameAs`、`_config.yml` 的 `author.twitter` |
-| 所在城市 | `sky.js` 的 `HOME`、`TRIPS` | `HOME`：台北（緯度、經度、時區 +8）。`TRIPS`：新加坡，2026-11-15 到 11-22 | 出國時只在 `TRIPS` 加一列：`from`、`to`（第一天和最後一天，當地日期）、`name`、`short`、`lat`、`lon`、`tz`。那幾天的時間、天空、影子、標題上方的城市和座標用那個城市，隔天自動回 `HOME`。分享卡片和天色圖一律用 `HOME` |
+| 所在城市 | `sky.js` 的 `HOME`、`TRIPS` | `HOME`：台北（緯度、經度、時區 +8）。`TRIPS`：新加坡，2026-11-15 到 11-22 | 出國時只在 `TRIPS` 加一列：`from`、`to`（第一天和最後一天，當地日期）、`name`、`short`、`lat`、`lon`、`tz`。那幾天的時間、天空、影子、標題上方的城市和座標用那個城市，隔天自動回 `HOME`。分享卡片也跟著換；天色圖一律用 `HOME` |
 | 假日 | `scenes.js` 的 `HOLIDAYS` | 元旦、228、兒童節、勞動節、教師節、國慶、光復節、行憲紀念日 | 分享卡片也用它 |
 | 作息表 | `day.js` 的 `WEEKDAY`、`RESTDAY` | 見「Where's Yen」 | |
 | 指令盒的按鈕和指令 | `day.js` 的 `CHIPS`、`COMMANDS`、`ALIASES` | About Yen、Notes、Work、Where's Yen、Clear | 樣式：`day.css` 的 `.dock`、`.cmdbar`、`.term` |
@@ -220,7 +223,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 - 出國（`sky.js` 的 `TRIPS`）而且 `days.yml` 沒有今天：建築照上表（家或辦公室），標題改成 `Yen is in Singapore today.`。要換成當地的建築：外出打卡選「當成今天的建築」（3.5、3.6）。
 - 農曆假日、請假、補班不用改程式。週末補班：抵達公司就變成辦公室。平日沒上班、人在家：平日 10:30 的自動化會打一次「家」，在那之前先顯示辦公室。平日沒上班、人不在家：自己按一次「打卡：家」，任何時間都可以，到那天結束。
 - 平日的「家」就是「今天不進辦公室」。所以不要做「抵達家」的自動化：下班到家時，它會把今天改成在家。
-- 分享卡片不看打卡，只照週末和 `HOLIDAYS`。
+- 分享卡片也照這張表，在下一次重畫時換（3.2）。
 
 #### Where's Yen
 
@@ -291,7 +294,7 @@ Timeline、作品、文章頁沒有天空，整頁都是地面。所有顏色只
 
 - 線、邊、底色不寫死，用 `color-mix()` 從 `--ink` 混出來：`--rule`（14%）、`--edge`（22%）、`--press-soft`（7%），在 `day.css`、`site.css` 的 `:root`。
 - 字的顏色一律由 `colours` 檢查：任何太陽高度，對比都在 4.5 以上。
-- 兩個樣式檔 `:root` 裡的顏色只給還沒有程式時用（白天那一組）。改白天的顏色時一起改：`sky.js`、`day.css`、`site.css`、`seo.html` 的 `theme-color`、`scripts/og/card.html` 的 `:root`。
+- 兩個樣式檔 `:root` 裡的顏色只給還沒有程式時用（白天那一組）。改白天的顏色時一起改：`sky.js`、`day.css`、`site.css`、`seo.html` 的 `theme-color`。分享卡片的字有自己的顏色（3.2）。
 
 唯一的輸入是所在城市（`sky.js` 的 `CITY`：`HOME`，或今天在 `TRIPS` 裡的城市）現在的太陽位置：
 
@@ -520,7 +523,7 @@ flowchart LR
   B --> C["移到 published/<br/>改名 YYYY-MM-DD-題目.md"]
   C --> D["git push main"]
   D --> E["GitHub Pages 建置上線"]
-  D --> F["og.yml 畫分享卡片<br/>commit 回 main"]
+  D --> F["og.yml 畫分享卡片<br/>放到 og 分支（3.2）"]
   F --> E
 ```
 
@@ -533,39 +536,52 @@ flowchart LR
 | 內文標題 | 寫短一點，它會變成段落的開頭（2.5.4） |
 | 圖片 | `![替代文字](/assets/images/檔名.jpg "圖說")`。不寫引號就沒有圖說 |
 | 並排圖片 | 兩張以上放在同一段（連續幾行，中間不空行） |
-| 檔名 | `cat` 指令和分享卡片上會去掉日期（`markdown-styles.md`） |
+| 檔名 | `cat` 指令會去掉日期（`markdown-styles.md`） |
 
 ### 3.2 分享卡片（自動）
 
+別人貼網站的連結時出現的圖（1200 × 630）。畫的是**那個時候**的天空、時間和今天的建築，一天重畫 11 次。
+
 ```mermaid
 flowchart TD
-  P["push 到 main<br/>改到 published/**、index.md、scripts/og/**<br/>或 sky.js、iso-svg.js、scenes.js、iso.css"] --> W["og.yml"]
-  W --> N["安裝 Node 20 + Playwright 1.48.2 + Chromium"]
-  N --> B["node scripts/og/build.js"]
-  B --> H{"hash（card.html、sky.js、iso-svg.js、scenes.js、iso.css<br/>+ 卡片文字）和 manifest.json 一樣？"}
-  H -- 一樣 --> S["跳過"]
-  H -- 不一樣 --> R["用 card.html 截圖<br/>寫入 assets/og/檔名.jpg"]
-  B --> X["刪掉已不存在文章的卡片"]
-  R --> M["更新 manifest.json"]
-  M --> C["有變動就 commit<br/>「Update share cards」並 push 到 main"]
+  T["排程：台北 0、3、6、9、12、15、18、21 點的 07 分<br/>和 16:37、17:37、18:37（日落前後）"] --> W["og.yml"]
+  P["push 到 main，改到文章、作品、地點<br/>或畫卡片、畫建築的程式"] --> W
+  W --> B["node scripts/og/build.js<br/>每張卡片用 card.html 截圖"]
+  B --> O["og 分支換成一個新的 commit<br/>（只有圖，沒有歷史）"]
+  O --> G["請 GitHub Pages 重建<br/>圖片網址換成新的 ?v=日期-小時"]
 ```
 
-卡片是一張明信片（`scripts/og/card.html`）：
+| 卡片 | 要分享的網址 | 圖檔（`og` 分支） | 內容 |
+|---|---|---|---|
+| 首頁 | `/` | `home.png` | 城市和時間、`hey, I'm Yen.`、兩行自我介紹。建築在右邊約 45% |
+| 作品 | `/works/<slug>/` | `work-<slug>.png` | `WORK · 年份`、`title`、`sub`。建築更近，約 40% |
+| 文章 | 文章頁 | `<檔名>.png` | `NOTE · 年份`、標題（中文用 Noto Serif TC）。右下角只露出建築的上半部。`sitemap: false` 的文章用首頁那張 |
 
-| 部分 | 內容 |
-|---|---|
-| 左：建築 | 下午的天空到地平線為止，下面是紙，和首頁一樣。文章那天在 `days.yml` 有地點 → 那棟建築、名稱、城市・國家、`coords`。沒有 → 平日辦公室，週末和 `HOLIDAYS` 是家（`build.js` 的 `places`） |
-| 右：文字 | 郵戳（城市、日期、星期）、`> cat notes/<檔名>`、標題、副標題（沒有就用摘要）、寄件地址 |
-| 首頁的卡片 | 辦公室，郵戳不寫日期 |
-| 顏色、字型 | 和網站白天同一套顏色和字型（2.5.1、2.5.3），寫在 `card.html` 的 `:root`，要一起改 |
-
-- 改了 `card.html` 或畫建築的程式，所有卡片都會重畫。
+- **作品要分享 `/works/<slug>/`，不要分享 `/#work-<slug>`**。`#` 後面的字不會送到伺服器，所以那個連結只會出現首頁的卡片。兩個網址打開的畫面一樣。
+- 天空：和首頁同一套公式（2.5.1 的 `SKY_STOPS`），填滿整張。白天字是墨色；太陽低於地平線 3° 就直接換成深夜的天空、象牙色的字、很淡的星星。中間的顏色太暗也太亮，字讀不清楚，所以跳過。
+- 建築：和首頁同一棟（2.4「今天的建築」，包括打卡），只有線稿。牆面填的是同一片天空，所以看起來透明，後面的線不會透出來。晚上亮一到兩扇窗；看得到的地方沒有窗，就亮燈。
+- 剛發布的文章，等 Actions 的 Share cards 跑完（約兩分鐘）再分享。
+- Facebook、LINE、X 會記住抓過的預覽，已經貼出去的連結不會跟著變。之後再貼的連結，多久換新圖由各平台決定。
+- GitHub 會停掉 60 天沒有 commit 的 repo 的排程：到 Actions → Share cards 按 **Enable workflow**。
+- 不要從 Check in 啟動這個 workflow，也不要在它的紀錄印出建築的名字：執行時間是公開的，會讓人知道打卡的時間（3.5）。
 - 手動執行：GitHub → Actions → Share cards → **Run workflow**。
-- 本機執行：
 
-  ```bash
-  npm install --no-save playwright && npx playwright install chromium && node scripts/og/build.js
-  ```
+| 設定 | 位置 | 預設 |
+|---|---|---|
+| 重畫的時間 | `og.yml` 的 `cron`（UTC，台北減 8 小時） | 如上圖 |
+| 字的大小、行數；建築從哪裡開始；哪個位置亮燈 | `card.html` 的 `KINDS` | 標題：首頁 132、作品 120、文章 112（中文 84）px，太長會自動縮小 |
+| 一棟建築的取景 | `card.html` 的 `VIEWS`（`[放大倍數, 畫面中央在圖上的高度 0–1]`） | 自動算。自動的不好看才加一列，目前有 `studio`、`gardensbay` |
+| 顏色、字型 | `card.html` 的 `:root`、`.night` | 墨 `#1A1918`、象牙 `#F2ECE1`、強調色 `#E04F26`（晚上 `#E87442`）、晚上的線 `#9FB0C7` |
+
+在本機畫（存到 `scripts/og/out/`，不進 git）：
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+node scripts/og/build.js                                      # 全部，現在的天空
+node scripts/og/build.js --at 2026-12-24T17:05                # 指定時間（台北）
+node scripts/og/build.js --scene marinabay --only home        # 換一棟建築；只畫檔名有 home 的
+node scripts/og/build.js --title "文章標題" --scene marinabay  # 試一個文章標題（title.png）
+```
 
 ### 3.3 建築的畫法
 
@@ -574,8 +590,8 @@ flowchart LR
   M["scenes.js 的 SCENES<br/>模型：盒子、窗、樹…"] --> D["iso-svg.js draw<br/>30° 投影、算掉被擋住的線、排前後"]
   D --> S["一張 SVG，四層"]
   S --> A["白天 → 晚上<br/>iso.css + sky.js 的變數"]
-  S --> P[".is-print<br/>Timeline 中間、縮圖、分享卡片"]
-  S --> L[".is-linework<br/>Timeline 左右的線稿"]
+  S --> P[".is-print<br/>Timeline 中間、縮圖"]
+  S --> L[".is-linework<br/>Timeline 左右的線稿、分享卡片"]
 ```
 
 **四層**（由下到上，每棟都一樣）
@@ -589,7 +605,7 @@ flowchart LR
 
 - **投影固定 30°**，所有模型用同一套座標：+x 往右下、+y 往左下、z 往上。看得到的是 +y 面（左、亮）、+x 面（右、暗）和頂面。
 - **被擋住的線不會寫進 SVG**（`hideLines`）。所以線稿不會透出後面的線，不用靠填色蓋住。
-- 線稿不用濾鏡和透明度：填色換成頁面色 `--bg`，線換成 `--pen`。
+- 線稿不用濾鏡和透明度：填色換成頁面色 `--bg`（分享卡片是天空的漸層），線換成 `--pen`。
 
 **元件**（`iso-svg.js` 的 `Model`，每個函式上面有一行說明）
 
@@ -683,7 +699,7 @@ flowchart LR
 
 - 做法和檢查規則在 `CLAUDE.md` 的「新建築模型」。
 - 新模型在 `days.yml` 的那筆一定要有 `coords`，下次在那裡打卡才認得出來。
-- 模型加進 `SCENES` 後，更新 2.3.2 的模型清單。
+- 模型加進 `SCENES` 後，更新 2.3.2 的模型清單，並看它的分享卡片：`node scripts/og/build.js --scene <模型>`，再加 `--title 測試` 跑一次看文章那張。取景不好看就在 `VIEWS` 加一列（3.2）。
 
 **檢查**（改了 `days.yml` 或 `day.js` 後做一次）：在那一天和隔天，首頁今天的建築、Timeline 裡同一天的每一筆（名稱、國家）、點每一格打開的頁面都要對。需要 Playwright（`npm install playwright`）：
 

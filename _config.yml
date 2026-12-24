@@ -5,8 +5,8 @@ url: https://laiyenju.github.io
 author:
   name: Yen Lai
   twitter: theYenLai
-# Share card when a page has none of its own (see scripts/og/).
-og_image: /assets/og/home.jpg
+# Where the share cards are: the og branch, which the Share cards workflow replaces through the day (README 3.2).
+og_cards: https://raw.githubusercontent.com/laiyenju/laiyenju.github.io/og/
 lang: zh-Hant
 timezone: Asia/Taipei
 
@@ -24,7 +24,6 @@ exclude:
   - "*.draft.md"
   - scripts
   - docs
-  - assets/og/manifest.json
 
 defaults:
   - scope:

@@ -3,7 +3,7 @@
                    --dusk 0 day, 1 night: every wash carries both its colours (--d, --n) and mixes them
                    --lit  0 to 1: the windows and lamps
                    --sun  0 to 1: how strong the shadow is
-     .is-print     always by day, and nobody in it (the timeline's chosen building, the thumbnails, the share cards)
+     .is-print     always by day, and nobody in it (the timeline's chosen building, the thumbnails)
      .is-linework  the timeline's other days: lines only. The washes become the page's own colour, not nothing, so the
                    building stays solid; the lines behind a wall were never written (iso-svg.js hideLines)
    Lines keep their width at any size (non-scaling-stroke): 1.15 the outline, .75 the details. */

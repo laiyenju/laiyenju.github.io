@@ -1,134 +1,73 @@
-// Share cards: one image per published note plus one for home, written to
-// assets/og/ (note: <file name without .md>.jpg, home: home.jpg).
-// The GitHub Action in .github/workflows/og.yml runs this after a push;
-// to run it by hand: npm install playwright && node scripts/og/build.js
-// A card is redrawn only when its text or the card design changed
-// (assets/og/manifest.json keeps a hash of each).
+// Share cards: one PNG (1200 × 630) for home, one per work (_data/works.yml), one per published note, as the sky over
+// the city, the time and today's building are now (card.html draws them). The GitHub Action in .github/workflows/og.yml
+// runs this and puts the images on the og branch, where _includes/seo.html finds them:
+//   home.png, work-<slug>.png, <a note's file name without .md>.png
+// By hand (needs Playwright: npm install playwright), into scripts/og/out/, which is not in git (--out <folder>: there):
+//   node scripts/og/build.js                                    every card, now
+//   node scripts/og/build.js --at 2026-12-24T16:42              at another moment, in the city's own time
+//   node scripts/og/build.js --scene marinabay --only home      with another building; only the cards with this in their name
+//   node scripts/og/build.js --title "Why design systems drift" one note's card, to try a title (title.png)
 
 const fs = require("fs");
 const path = require("path");
-const crypto = require("crypto");
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(__dirname, "../..");
-const OUT = path.join(ROOT, "assets/og");
-const CARD = path.join(__dirname, "card.html");
-const MANIFEST = path.join(OUT, "manifest.json");
-const DRAWN_WITH = ["js/sky.js", "js/iso-svg.js", "js/scenes.js", "css/iso.css"].map((f) => path.join(ROOT, "assets", f));
+const args = process.argv.slice(2), arg = (name) => { const i = args.indexOf("--" + name); return i < 0 ? null : args[i + 1]; };
+const OWN = path.join(__dirname, "out"), OUT = path.resolve(arg("out") || OWN);
+const CHECKIN = "https://raw.githubusercontent.com/laiyenju/laiyenju.github.io/checkin/location.json"; // as in assets/js/day.js
 
-// Same text as the page's description (_includes/seo.html): the front
-// matter's description, else the opening of the note, 120 characters.
-function plain(md) {
-  return md
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/^\[\^[^\]]+\]:.*$/gm, " ")      // footnote bodies
-    .replace(/\[\^[^\]]+\]/g, "")              // footnote marks
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")     // images
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")   // links → their text
-    .replace(/<[^>]+>/g, "")
-    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
-    .replace(/[*_~`]/g, "")
-    .replace(/\\(.)/g, "$1")
-    .replace(/\s+/g, " ")
-    // A line break between two Chinese characters is not a space.
-    .replace(/([\u3000-\u9fff\uff00-\uffef]) (?=[\u3000-\u9fff\uff00-\uffef])/g, "$1")
-    .trim();
-}
-function truncate(text, n) {
-  return text.length > n ? text.slice(0, n - 1) + "…" : text;
-}
+const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8");
+const bare = (v) => v.trim().replace(/^(["'])(.*)\1$/, "$2");
+
 function frontMatter(file) {
-  const raw = fs.readFileSync(file, "utf8");
-  const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  const data = {};
-  if (!m) return { data, body: raw };
-  for (const line of m[1].split("\n")) {
-    const kv = line.match(/^(\w+):\s*(.*)$/);
-    if (kv) data[kv[1]] = kv[2].replace(/^["']|["']$/g, "");
-  }
-  return { data, body: m[2] };
+  const m = read(file).match(/^---\n([\s\S]*?)\n---/), data = {};
+  for (const line of m ? m[1].split("\n") : []) { const kv = line.match(/^(\w+):\s*(.*)$/); if (kv) data[kv[1]] = bare(kv[2]); }
+  return data;
 }
-
-// _data/days.yml, read just far enough for the cards: a list of flat "key: value" items
-function places() {
+// _data/*.yml, read just far enough for the cards: a list of items, and the "key: text" lines at an item's own level
+function items(file) {
   const list = [];
-  let item = null;
-  for (const raw of fs.readFileSync(path.join(ROOT, "_data/days.yml"), "utf8").split("\n")) {
-    const line = raw.replace(/\s+#.*$/, "");
-    if (/^\s*#/.test(line) || !line.trim()) continue;
-    const kv = line.match(/^(-\s+|\s+)(\w+):\s*(.*)$/);
+  for (const line of read(file).split("\n")) {
+    const kv = line.match(/^(- |  )(\w+):\s*(.*)$/);
     if (!kv) continue;
-    if (kv[1].startsWith("-")) list.push((item = {}));
-    let v = kv[3].trim().replace(/^["']|["']$/g, "");
-    if (/^\[.*\]$/.test(v)) v = v.slice(1, -1).split(",").map((x) => x.trim().replace(/^["']|["']$/g, ""));
-    if (item) item[kv[2]] = v;
+    if (kv[1] === "- ") list.push({});
+    list[list.length - 1][kv[2]] = bare(/^\s*["']/.test(kv[3]) ? kv[3] : kv[3].replace(/\s+#.*$/, ""));
   }
   return list;
 }
 
 function cards() {
-  const days = places();
-  const list = [];
-  const home = frontMatter(path.join(ROOT, "index.md")).data;
-  // home: the office, no date on the postmark
-  list.push({
-    out: "home.jpg",
-    cmd: "whoami",
-    title: home.title || "hey, I'm Yen",
-    summary: "I decide what gets built, then build some of it. I write down how those decisions get made.",
-    date: "",
-  });
-  const dir = path.join(ROOT, "published");
-  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
-    const { data, body } = frontMatter(path.join(dir, name));
+  // home: Yen's own words, one sentence to a line (day.js BIO says the same in the third person)
+  const list = [{ out: "home", kind: "home", title: (frontMatter("index.md").title || "hey, I'm Yen") + ".", sub: "I decide what gets built, then build some of it.\nI write down how those decisions get made." }];
+  for (const w of items("_data/works.yml")) {
+    list.push({ out: "work-" + w.slug, kind: "work", year: w.year, title: w.title, sub: w.sub });
+    if (!fs.existsSync(path.join(ROOT, `works/${w.slug}.html`))) throw new Error(`works/${w.slug}.html is missing: the page this card is for (README 2.3.1)`);
+  }
+  for (const name of fs.readdirSync(path.join(ROOT, "published")).filter((f) => f.endsWith(".md")).sort()) {
+    const data = frontMatter("published/" + name);
     if (data.sitemap === "false") continue; // left out of the public index, so no card either
-    const parts = name.split("-");
-    const file = parts.length > 3 && parts[0].length === 4 ? parts.slice(3).join("-") : name;
-    const text = plain(body);
-    // a note: a postcard from its date, with that day's building
-    list.push({
-      out: name.replace(/\.md$/, ".jpg"),
-      cmd: "cat notes/" + file,
-      title: data.title || file,
-      summary: data.subtitle || data.description || truncate(text, 120),
-      date: data.date ? String(data.date).slice(0, 10) : name.slice(0, 10),
-    });
-    // a note written on a day in _data/days.yml gets that place's building, name, city, country and coordinates
-    const day = list[list.length - 1].date, at = days.find((d) => d.date === day);
-    if (at) list[list.length - 1].place = { scene: at.scene, name: at.name, city: at.place, country: at.country || "Japan", coords: (at.coords || []).map(Number) };
+    list.push({ out: name.replace(/\.md$/, ""), kind: "note", year: String(data.date || name).slice(0, 4), title: data.title || name });
   }
   return list;
 }
 
 (async () => {
+  const at = arg("at"), only = arg("only"), title = arg("title"), scene = arg("scene");
+  const todo = title ? [{ out: "title", kind: "note", year: String(new Date().getFullYear()), title }] : cards().filter((c) => !only || c.out.includes(only));
+  // what is unusual about today, if Yen checked in (README 3.5). Without it, weekends and holidays are home
+  const checkin = at || scene ? null : await fetch(CHECKIN).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (OUT === OWN) fs.rmSync(OUT, { recursive: true, force: true }); // no card of a note that is gone; another folder is not ours to empty
   fs.mkdirSync(OUT, { recursive: true });
-  // the design is the card page and everything it draws the building with
-  const design = crypto.createHash("sha1")
-    .update([CARD, ...DRAWN_WITH].map((f) => fs.readFileSync(f, "utf8")).join("\n")).digest("hex");
-  let manifest = {};
-  try { manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8")); } catch (e) {}
-  const todo = cards();
-  const next = {};
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-  await page.goto("file://" + CARD);
-  let drawn = 0;
-  for (const card of todo) {
-    const key = crypto.createHash("sha1").update(design + JSON.stringify(card)).digest("hex");
-    next[card.out] = key;
-    const target = path.join(OUT, card.out);
-    if (manifest[card.out] === key && fs.existsSync(target)) continue;
-    await page.reload();
-    await page.evaluate((data) => window.render(data), card);
-    await page.screenshot({ path: target, type: "jpeg", quality: 88 });
-    drawn++;
-    console.log("drew", card.out);
-  }
-  await browser.close();
-  // Cards for notes that are gone go too.
-  for (const old of Object.keys(manifest)) {
-    if (!next[old]) { fs.rmSync(path.join(OUT, old), { force: true }); console.log("removed", old); }
-  }
-  fs.writeFileSync(MANIFEST, JSON.stringify(next, null, 2) + "\n");
-  console.log(drawn + " drawn, " + (todo.length - drawn) + " unchanged");
-})();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+    for (const { out, ...card } of todo) {
+      await page.goto("file://" + path.join(__dirname, "card.html"));
+      // throws when a font is missing, so a card in the wrong type is never published
+      await page.evaluate(([card, now, at]) => render(card, { ...now, ms: at ? Date.parse(at + "Z") - siteSky.CITY.tz * 3600e3 : Date.now() }), [card, { days: items("_data/days.yml"), checkin, scene }, at]);
+      await page.screenshot({ path: path.join(OUT, out + ".png") });
+    }
+  } finally { await browser.close(); }
+  console.log(`${todo.length} cards in ${path.relative(process.cwd(), OUT) || "."}`);
+})().catch((e) => { console.error(e.message); process.exit(1); });

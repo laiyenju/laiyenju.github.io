@@ -1,155 +1,218 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>share card</title>
 <!--
-  The share card (1200 × 630), one per note plus one for home. build.js opens this page, calls render(data)
-  and saves a screenshot to assets/og/.
-  A postcard from that day. The picture side (left): the building of the note's date, drawn with the site's own
-  models (assets/js/scenes.js) as the timeline draws it (iso.css .is-print: by day, nobody in it), large, on the page,
-  with that afternoon's sky down to the horizon behind it, as on the home page:
-  a place from _data/days.yml if the note is from that day, else the office on a weekday and home on a rest day.
-  Under it, what and where: for a place, its name, city and country, and its coordinates. The writing side
-  (right): a postmark with the city and the date, the command that prints the note, its title and opening
-  words, and the return address. Flat, on the site's paper and in its type.
+  The share card (1200 × 630): one for home, one per work, one per note. build.js opens this page, calls render(card, now)
+  and saves a screenshot.
+  The sky at that moment (assets/js/sky.js) fills the card. On it, in pen lines only, today's building, the same one
+  as on the home page, larger than the card and cut off by its edges: a part of it on home, closer on a work, only its
+  top on a note. The building's walls are painted with the same sky as the card, in the same place, so it looks
+  see-through while the lines behind a wall stay hidden. At night one or two of its windows are lit.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400&family=Noto+Serif+TC:wght@500&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400&family=JetBrains+Mono:wght@400&family=Noto+Sans+TC:wght@400&family=Noto+Serif+TC:wght@500&display=block" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/css/iso.css">
 <style>
   :root {
-    --paper: #F4F1EA; --ink: #1A1918; --soft: #57534C; --faint: #6E6A63; --accent: #B33F1E; --rule: #D8D5CE; /* the site's page by day (assets/js/sky.js) */
     --mono: "JetBrains Mono", "Noto Sans TC", monospace;
     --sans: Inter, "Noto Sans TC", sans-serif;
     --serif: "Instrument Serif", "Noto Serif TC", serif;
+    /* on a light sky; the dark sky's set is under .night */
+    --ink: #1A1918; --soft: #1A1918; --accent: #E04F26; --line-ink: #1A1918; --line-a: .82;
   }
+  .night { --ink: #F2ECE1; --soft: #94A0B2; --accent: #E87442; --line-ink: #9FB0C7; --line-a: .65; }
   html, body { margin: 0; }
-  body { width: 1200px; height: 630px; overflow: hidden; background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
-  .card { position: relative; width: 1200px; height: 630px; display: grid; grid-template-columns: 640px 1fr; }
+  body { position: relative; width: 1200px; height: 630px; overflow: hidden; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  #sky { position: absolute; inset: 0; }
+  #sky .star { fill: #F2ECE1; }
 
-  /* the picture side: the sky down to the horizon (render), and the page under it */
-  .pic { position: relative; overflow: hidden; background: linear-gradient(var(--sky-top), var(--sky-horizon)) 0 0 / 100% var(--horizon) no-repeat; }
-  .pic .iso { position: absolute; --w1: 1.6; --w2: 1; --w3: .7; } /* a card is looked at small: the pen is thicker */
-  .cap { position: absolute; left: 48px; right: 40px; bottom: 36px; display: grid; gap: 4px; }
-  .cap .n { font: 400 31px/1.15 var(--serif); letter-spacing: -.01em; color: var(--ink); }
-  .cap .p, .cap .g { font: 400 15px/1.4 var(--mono); color: var(--faint); letter-spacing: .02em; }
+  /* the building: lines, and walls of sky. The card is looked at small, so the pen is thicker than on the page */
+  .iso.is-linework { position: absolute; --pen: var(--line-ink); --w1: 2; --w2: 1.3; --w3: .9; }
+  .iso.is-linework .iso-fills path { fill: url(#skyGradIso); stroke: url(#skyGradIso); }
+  .iso.is-linework .iso-strokes { opacity: var(--line-a); }
+  .lit { fill: #E87442; filter: drop-shadow(0 0 5px rgba(232, 116, 66, .55)); }
 
-  /* the writing side; its left edge is the postcard's middle line */
-  .back { position: relative; padding: 56px 60px 48px 48px; display: flex; flex-direction: column; border-left: 1px solid var(--rule); }
-  /* the postmark: a round date stamp with wavy lines, top right */
-  .mark { position: absolute; top: 44px; right: 48px; width: 280px; height: 128px; color: var(--ink); opacity: .55; transform: rotate(-6deg); }
-  .mark text { font: 500 12px var(--mono); letter-spacing: .14em; fill: currentColor; }
-  .mark .day { font: 600 14px var(--mono); letter-spacing: .02em; }
-
-  .msg { margin-top: 176px; }
-  .cmd { margin: 0; font: 400 18px/1.4 var(--mono); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cmd i { font-style: normal; color: var(--accent); }
-  h1 { margin: 12px 0 0; font: 400 56px/1.08 var(--serif); letter-spacing: -.015em; text-wrap: balance;
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .sum { margin: 14px 0 0; font: 400 21px/1.6 var(--sans); color: var(--soft);
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-  .addr { margin-top: auto; display: grid; gap: 14px; font: 400 18px/1 var(--mono); color: var(--soft); }
-  .addr div { padding-bottom: 9px; border-bottom: 1px solid var(--rule); display: flex; gap: 14px; }
-  .addr span { color: var(--faint); min-width: 3.4em; }
-  .addr em { font-style: normal; }
+  /* the words, 64px or more from every edge */
+  .words { position: absolute; left: 72px; top: 68px; bottom: 66px; display: flex; flex-direction: column; align-items: flex-start; }
+  .words p, h1 { margin: 0; }
+  .tag, .url { font: 400 25px/1 var(--mono); }
+  .tag { display: flex; align-items: center; gap: 14px; }
+  .home .tag::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
+  .work .tag { box-sizing: border-box; height: 50px; padding: 0 22px; border: 1.5px solid; border-radius: 25px; }
+  .url, .note .tag { color: var(--soft); }
+  .main { margin: auto 0; }
+  h1 { font: 400 var(--size)/1.02 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
+  h1:lang(zh) { font: 500 var(--size)/1.32 "Noto Serif TC", serif; letter-spacing: 0; line-break: strict; word-break: keep-all; }
+  .sub { padding-top: 22px; font: 400 27px/1.5 var(--sans); text-wrap: balance; }
+  .home .words { width: 640px; } .work .words { width: 600px; } .note .words { width: 780px; }
 </style>
 </head>
 <body>
-<div class="card">
-  <div class="pic" id="pic"><div class="cap"><div class="n" id="capName"></div><div class="p" id="capPlace"></div><div class="g" id="capGeo"></div></div></div>
-  <div class="back">
-    <svg class="mark" viewBox="0 0 280 128" aria-hidden="true">
-      <g fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M0 44 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0"/>
-        <path d="M0 64 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0"/>
-        <path d="M0 84 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0"/>
-        <circle cx="216" cy="64" r="60"/>
-        <circle cx="216" cy="64" r="53" stroke-width="1"/>
-      </g>
-      <text id="pmCity" x="216" y="44" text-anchor="middle"></text>
-      <text id="pmDay" class="day" x="216" y="69" text-anchor="middle"></text>
-      <text id="pmTail" x="216" y="93" text-anchor="middle"></text>
-    </svg>
-    <div class="msg">
-      <p class="cmd" id="cmd"></p>
-      <h1 id="title"></h1>
-      <p class="sum" id="sum"></p>
-    </div>
-    <div class="addr">
-      <div><span>from</span><em id="addrFrom"></em></div>
-      <div><span>at</span><em>laiyenju.github.io</em></div>
-    </div>
-  </div>
+<svg id="sky" width="1200" height="630" viewBox="0 0 1200 630" aria-hidden="true">
+  <defs>
+    <linearGradient id="skyGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="630"><stop offset="0"/><stop offset="1"/></linearGradient>
+    <linearGradient id="skyGradIso" href="#skyGrad"/>
+  </defs>
+  <rect width="1200" height="630" fill="url(#skyGrad)"/>
+  <g id="stars"></g>
+</svg>
+<div class="words">
+  <p class="tag" id="tag"></p>
+  <div class="main"><h1 id="title"></h1><p class="sub" id="sub"></p></div>
+  <p class="url">laiyenju.github.io</p>
 </div>
 
-<script>window.SKY_HOME = true; // home and the office are in Taipei, also when a card is drawn during a trip (sky.js TRIPS)</script>
 <script src="../../assets/js/sky.js"></script>
 <script src="../../assets/js/iso-svg.js"></script>
 <script src="../../assets/js/scenes.js"></script>
 <script>
-  /* data: { title, summary, cmd, date ("YYYY-MM-DD", or empty for the home card),
-             place (optional: { scene, name, city, country, coords: [lat, lon] }) } */
-  var CITY = siteSky.CITY;
-  function two(n) { return (n < 10 ? '0' : '') + n; }
-  // the building the home page shows on that day (day.js buildItems): home on a rest day, else the office
-  function sceneFor(y, m, d) {
-    var wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    return wd === 0 || wd === 6 || HOLIDAYS[two(m) + '-' + two(d)] ? 'home' : 'studio';
+  const W = 1200, H = 630, $ = id => document.getElementById(id), two = n => String(n).padStart(2, '0');
+  const isZh = s => /[\u3400-\u9fff]/.test(s), city = siteSky.CITY, local = ms => new Date(ms + city.tz * 3600e3);
+  /* size: the title's (zh: a Chinese one's); it goes down to fit in `lines`. from: where the building may begin, beside
+     the words. lit: where on the card a window is lit at night (the nearest small one is taken) */
+  const KINDS = {
+    home: { size: 132, lines: 2, from: 680, lit: [[990, 80], [1170, 340]] },
+    work: { size: 120, lines: 2, from: 715, lit: [[1060, 150], [1130, 330]] },
+    note: { size: 112, zh: 84, lines: 3, from: 868, lit: [[920, 520], [1060, 570]] },
+  };
+  /* What home and a work show of a building: how large (k), and the height on its drawing (at: 0 its top, 1 its foot) that
+     is in the middle of the card. Without a line here it is worked out, like where the building stands from left to
+     right, and all of a note's (place). */
+  const VIEWS = {
+    studio: { home: [3.6, .485], work: [4.3, .5] },
+    gardensbay: { home: [2.6, .52], work: [2.7, .58] },
+  };
+
+  // today's building, as the home page finds it (day.js todayPlace, todayScene; README 2.4)
+  function sceneOf({ ms, days, checkin }) {
+    const d = local(ms), day = d.toISOString().slice(0, 10), here = days.filter(x => x.date === day && SCENES[x.scene]).pop();
+    if (here) return here.scene;
+    if (checkin && checkin.day === day && checkin.place) return checkin.place === 'office' ? 'studio' : 'home';
+    return d.getUTCDay() % 6 === 0 || HOLIDAYS[day.slice(5)] ? 'home' : 'studio';
   }
-  // 40.7527, -73.9772 → "40.753° N, 73.977° W"
-  function geo(c) {
-    if (!c || c.length < 2 || isNaN(c[0])) return '';
-    return Math.abs(c[0]).toFixed(3) + '° ' + (c[0] >= 0 ? 'N' : 'S') + ', ' + Math.abs(c[1]).toFixed(3) + '° ' + (c[1] >= 0 ? 'E' : 'W');
+  // the sky of that moment. Between day and night its colours are too dark for ink and too light for ivory, so the
+  // card stays at sunset until the sun is 3° down, and is then at once in the night
+  function skyOf(ms) {
+    const sun = siteSky.sunAt(ms), dark = sun.alt < -3, s = siteSky.skyFor(dark ? Math.min(sun.alt, -12) : Math.max(sun.alt, 1), sun.az);
+    return { top: siteSky.hex(s.top), horizon: siteSky.hex(s.horizon), dark };
   }
-  // the building on its own ground, as large as fits, centred above the caption
-  function paintPicture(pic, D, boxW, boxH, areaW, midY) {
-    var f = Math.min(boxW / D.w, boxH / D.h), el = Iso.make(D), top = Math.round(midY - D.h * f / 2);
-    el.classList.add('is-print');
-    el.style.width = D.w * f + 'px'; el.style.height = D.h * f + 'px';
-    el.style.left = Math.round((areaW - D.w * f) / 2) + 'px'; el.style.top = top + 'px';
-    pic.prepend(el);
-    // behind it, the horizon of the model (iso-svg.js draw), where the sky stops
-    document.documentElement.style.setProperty('--horizon', Math.round(top + D.horizon * f) + 'px');
+
+  // every closed shape of a drawing's washes or lights, as its corners (a leaf's round lobe as a square around it)
+  const shapes = (el, of) => [...el.querySelectorAll(of + ' > path:not(.iso-cast)')].flatMap(p => p.getAttribute('d').match(/M[^M]+/g) || []).map(d => {
+    const n = d.match(/-?[\d.]+/g).map(Number);
+    if (d.includes('a')) { const [x, y, r] = n; return { d, pts: [[x, y - r], [x + 2 * r, y - r], [x + 2 * r, y + r], [x, y + r]] }; }
+    return { d, pts: n.reduce((l, v, i) => (i % 2 ? l[l.length - 1].push(v) : l.push([v]), l), []) };
+  });
+  // how far left and right the building reaches on each row of its drawing
+  function outline(el, h) {
+    const rows = Array.from({ length: h + 1 }, () => [1e9, -1e9]);
+    for (const { pts } of shapes(el, '.iso-fills')) pts.forEach(([x0, y0], i) => {
+      const [x1, y1] = pts[(i + 1) % pts.length], a = Math.floor(Math.min(y0, y1)), b = Math.ceil(Math.max(y0, y1));
+      for (let y = Math.max(0, a); y <= Math.min(h, b); y++) {
+        const t = y1 === y0 ? 0 : Math.max(0, Math.min(1, (y - y0) / (y1 - y0))), xs = y1 === y0 ? [x0, x1] : [x0 + (x1 - x0) * t];
+        for (const x of xs) { rows[y][0] = Math.min(rows[y][0], x); rows[y][1] = Math.max(rows[y][1], x); }
+      }
+    });
+    // flags, which have coordinates of their own (el is on the page at its own size, at 0, 0)
+    for (const f of el.querySelectorAll('.iso-stay')) { const b = f.getBoundingClientRect(); for (let y = Math.max(0, Math.floor(b.top)); y <= Math.min(h, b.bottom); y++) rows[y] = [Math.min(rows[y][0], b.left), Math.max(rows[y][1], b.right)]; }
+    return rows;
   }
-  window.render = async function (data) {
-    var parts = (data.date || '').split('-').map(Number), y = parts[0], m = parts[1], d = parts[2];
-    var place = data.place || null;
-    var scene = place ? place.scene : data.date ? sceneFor(y, m, d) : 'studio';
-    var day = data.date ? Date.UTC(y, m - 1, d) : Date.UTC(2026, 9, 29);
-    var root = document.documentElement.style;
-    // the sky: the site's own, with the sun 14° up in the west
-    var sky = siteSky.skyFor(14, 240);
-    root.setProperty('--sky-top', siteSky.hex(sky.top)); root.setProperty('--sky-horizon', siteSky.hex(sky.horizon));
-
-    paintPicture(document.getElementById('pic'), drawingOf(scene), 540, 440, 640, 262);
-
-    var name = place ? place.name : scene === 'home' ? 'Home' : 'The office';
-    document.getElementById('capName').textContent = name;
-    document.getElementById('capPlace').textContent = place ? place.city + ' · ' + place.country : CITY.name + ' · Taiwan';
-    document.getElementById('capGeo').textContent = place ? geo(place.coords) : '';
-
-    document.getElementById('addrFrom').textContent = 'yen@' + CITY.short;
-    document.getElementById('pmCity').textContent = CITY.name.toUpperCase();
-    document.getElementById('pmDay').textContent = data.date ? data.date.replace(/-/g, '.') : 'YEN LAI';
-    document.getElementById('pmTail').textContent = data.date ? ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][new Date(day).getUTCDay()] : 'TAIWAN';
-
-    var cmd = document.getElementById('cmd');
-    cmd.innerHTML = '<i>&gt;</i> ';
-    cmd.appendChild(document.createTextNode(data.cmd));
-    document.getElementById('title').textContent = data.title;
-    document.getElementById('sum').textContent = data.summary;
-    var all = data.title + data.summary + data.cmd + name;
-    await Promise.all([
-      document.fonts.load('400 56px "Instrument Serif"', all),
-      document.fonts.load('500 56px "Noto Serif TC"', all),
-      document.fonts.load('400 21px Inter', data.summary),
-      document.fonts.load('400 21px "Noto Sans TC"', data.summary),
-      document.fonts.load('400 18px "JetBrains Mono"', all + 'fromat°NSEW'),
-      document.fonts.load('600 14px "JetBrains Mono"', '0123456789.'),
-    ]);
+  // where the drawing goes: k times as large, its corner at left, top
+  function place(kind, scene, D, el) {
+    const rows = outline(el, D.h), { from } = KINDS[kind], view = (VIEWS[scene] || {})[kind];
+    const seen = (k, top) => rows.map(([l, r], y) => [l, r, top + y * k]).filter(([l, , y]) => l < 1e9 && y > -10 && y < H + 10);
+    // the row of the ground's left corner. It goes to the foot of the card, so the building fills it and not the ground
+    const corner = rows.reduce((a, r, y) => r[0] < rows[a][0] ? y : a, 0);
+    let k, top;
+    if (kind === 'note') { // only its top, in the lower right corner, 23% of the card wide; a wide building is cut off on the right
+      top = 292;
+      const wide = k => { const s = seen(k, top); return (Math.max(...s.map(r => r[1])) - Math.min(...s.map(r => r[0]))) * k; };
+      for (k = 3; k * D.h > H - top + 30 && wide(k) > 276;) k -= .05;
+      // a tall one goes on past the foot of the card, without its ground
+      if (380 / corner < k * 1.45) k = Math.max(k, 380 / corner);
+      const s = seen(k, top);
+      return { k, top, left: Math.max(1136 - k * Math.max(...s.map(r => r[1])), from - k * Math.min(...s.map(r => r[0]))) };
+    }
+    if (view) { k = view[0]; top = H / 2 - k * D.h * view[1]; }
+    else { k = Math.min(kind === 'work' ? 4.6 : 4, Math.max(kind === 'work' ? 4 : 3.4, 640 / corner)); top = 590 - k * corner; }
+    // as far left as the words let it: clear of them down to 470, then only of the address
+    return { k, top, left: Math.max(...seen(k, top).map(([l, , y]) => (y < 470 ? from : 440) - k * l)) };
+  }
+  function paintBuilding(kind, scene, sky) {
+    const D = drawingOf(scene), el = Iso.make(D);
+    el.classList.add('is-linework');
+    el.style.cssText = `left:0;top:0;width:${D.w}px;height:${D.h}px`;
+    $('sky').after(el);
+    const { k, left, top } = place(kind, scene, D, el);
+    Object.assign(el.style, { left: left + 'px', top: top + 'px', width: D.w * k + 'px', height: D.h * k + 'px' });
+    // the card's sky, in the drawing's own coordinates
+    $('skyGradIso').setAttribute('gradientTransform', `scale(${1 / k}) translate(0 ${-top})`);
+    if (sky.dark) {
+      const panes = shapes(el, '.iso-lights').map(({ d, pts }) => {
+        const xs = pts.map(p => left + p[0] * k), ys = pts.map(p => top + p[1] * k), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        const area = Math.abs(pts.reduce((a, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return a + x * v - u * y; }, 0)) / 2 * k * k;
+        // a whole window is a parallelogram; what a sunshade or a tree leaves of one is lit only when there is no other
+        const whole = pts.length === 4 && [0, 1].every(i => Math.abs(pts[0][i] + pts[2][i] - pts[1][i] - pts[3][i]) < .5);
+        return { d, whole, x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, ok: area > (kind === 'note' ? 60 : 350) && x0 > 0 && x1 < W - 8 && y0 > 8 && y1 < H - 8 };
+      }).filter(p => p.ok);
+      const off = (p, [x, y]) => Math.hypot(p.x - x, p.y - y) + 3 * Math.max(0, p.w - 40) + 3 * Math.max(0, p.h - 60) + (p.whole ? 0 : 400);
+      const lit = new Set(panes.length ? KINDS[kind].lit.map(at => panes.reduce((a, b) => off(b, at) < off(a, at) ? b : a)) : []);
+      // a building without windows has its lamps lit instead
+      if (!panes.length) for (const c of el.querySelectorAll('.iso-lights circle')) {
+        const [cx, cy] = ['cx', 'cy'].map(a => +c.getAttribute(a)), x = left + cx * k, y = top + cy * k;
+        if (x > 0 && x < W - 8 && y > 8 && y < H - 8 && lit.size < 2) lit.add({ w: 0, d: `M${cx - 6 / k} ${cy}a${6 / k} ${6 / k} 0 1 0 ${12 / k} 0a${6 / k} ${6 / k} 0 1 0 ${-12 / k} 0` });
+      }
+      // a long row of windows is lit only at one end
+      el.querySelector('.iso-strokes').insertAdjacentHTML('beforebegin', `<g class="lit">${[...lit].map(p => `<path style="clip-path:inset(0 ${p.w > 60 ? 100 - 4000 / p.w : 0}% 0 0)" d="${p.d}"/>`).join('')}</g>`);
+    }
+    // a flag has coordinates of its own: it takes the one colour the sky has behind it
+    for (const p of el.querySelectorAll('.iso-stay path:not(.ln)')) {
+      const b = p.getBoundingClientRect(), t = Math.max(0, Math.min(1, (b.top + b.bottom) / 2 / H));
+      p.style.cssText += `;fill:color-mix(in srgb, ${sky.horizon} ${t * 100}%, ${sky.top});stroke:var(--pen)`;
+    }
+  }
+  // faint, the same every time, and none behind the words
+  function paintStars() {
+    let q = 20261109; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647;
+    const words = [...document.querySelectorAll('.words p, h1')].map(e => e.getBoundingClientRect());
+    let out = '';
+    for (let n = 70; n--;) {
+      const x = rnd() * W, y = rnd() * 600, r = rnd() < .2 ? 1.5 : 1, a = (.25 + rnd() * .5) * (1 - .6 * y / H);
+      if (words.some(b => x > b.left - 12 && x < b.right + 12 && y > b.top - 8 && y < b.bottom + 8)) continue;
+      out += `<circle class="star" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" opacity="${a.toFixed(2)}"/>`;
+    }
+    $('stars').innerHTML = out;
+  }
+  // a card in the wrong type must not be published: every face has to be there, for these letters
+  async function loadFonts(card) {
+    const want = [[isZh(card.title) ? '500 90px "Noto Serif TC"' : '400 90px "Instrument Serif"', card.title], ['400 25px "JetBrains Mono"', $('tag').textContent + 'laiyenju.github.io']];
+    if (card.sub) want.push([isZh(card.sub) ? '400 27px "Noto Sans TC"' : '400 27px Inter', card.sub]);
+    for (const [font, text] of want) if (!(await document.fonts.load(font, text)).length) throw new Error('font not loaded: ' + font);
     await document.fonts.ready;
+  }
+
+  /* card: { kind: home | work | note, title, sub (optional; \n starts a new line), year (a work or a note) }
+     now: { ms, days: _data/days.yml, checkin: location.json or null, scene (optional: this building instead of today's) } */
+  window.render = async (card, now) => {
+    const K = KINDS[card.kind], sky = skyOf(now.ms), h1 = $('title'), zh = isZh(card.title), t = local(now.ms);
+    document.body.className = card.kind + (sky.dark ? ' night' : '');
+    $('skyGrad').querySelectorAll('stop').forEach((s, i) => s.setAttribute('stop-color', i ? sky.horizon : sky.top));
+    $('tag').textContent = card.kind === 'home' ? `${city.name.toUpperCase()} · ${two(t.getUTCHours())}:${two(t.getUTCMinutes())}` : `${card.kind.toUpperCase()} · ${card.year}`;
+    h1.lang = zh ? 'zh-Hant' : 'en'; h1.textContent = card.title;
+    // Chinese has no spaces: a line may end only between two words, not inside one
+    if (zh) h1.replaceChildren(...[...new Intl.Segmenter('zh-Hant', { granularity: 'word' }).segment(card.title)].flatMap(w => w.isWordLike ? [document.createElement('wbr'), w.segment] : [w.segment]));
+    $('sub').innerText = card.sub || ''; $('sub').hidden = !card.sub;
+    await loadFonts(card);
+    // as large as it can be in so many lines, no word wider than its column
+    for (let size = zh && K.zh || K.size; size >= 56; size -= 4) {
+      h1.style.setProperty('--size', size + 'px');
+      if (h1.offsetHeight / parseFloat(getComputedStyle(h1).lineHeight) < K.lines + .5 && h1.scrollWidth <= h1.parentNode.parentNode.clientWidth) break;
+    }
+    paintBuilding(card.kind, now.scene || sceneOf(now), sky);
+    if (sky.dark) paintStars();
   };
 </script>
 </body>
