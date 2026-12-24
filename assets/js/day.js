@@ -10,6 +10,8 @@ const CITY = siteSky.CITY; // where Yen is: assets/js/sky.js
 const NOTES = (SITE.notes || []).map(n => ({ ...n, slug: decodeURIComponent(n.url.split('/').pop()).replace(/\.html?$/, '') }));
 const WORKS = (SITE.works || []).map(w => ({ slug: w.slug, year: String(w.year || ''), title: w.title, sub: w.sub || '', role: w.role || '',
   problem: w.problem || '', did: w.did || '', result: w.result || '', url: w.url || '', urlLabel: w.url_label || '', notes: w.marginalia || [], panel: w.panel || null }));
+// this page's address without the work it may have been opened on (works/<slug>.html), and a work's own address
+const HOME_URL = location.pathname.replace(/(works\/[^/]+\/)?(index\.html)?$/, ''), workUrl = slug => HOME_URL + 'works/' + slug + '/';
 const BIO = 'Yen decides what gets built, then builds some of it. Writes about how those decisions get made.';
 
 // each sentence stays whole on its own line where there is room for it (day.css .note span)
@@ -251,6 +253,10 @@ function setView(view) {
   $('tlText').textContent = now ? 'Now' : today ? 'Today' : 'Timeline';
   tlb.classList.toggle('now', now);
   if (today || inTl) tlb.setAttribute('aria-current', 'page'); else tlb.removeAttribute('aria-current');
+  // the title and the address that a phone's share sheet reads (it takes the canonical link, not the address bar)
+  const p = read && pageOf(READ.kind, READ.slug), canon = document.querySelector('link[rel="canonical"]');
+  document.title = p ? p.title + ' · Yen Lai' : SITE.title;
+  if (canon) canon.href = new URL(p ? p.url : HOME_URL, canon.href).href;
   if (today) tlb.setAttribute('aria-label', now ? 'Now. Back to the time now' : 'Today. Open the timeline'); else tlb.removeAttribute('aria-label');
 }
 function exitPast() {
@@ -313,7 +319,7 @@ const line = (t, cls = '') => `<div class="out-line ${cls}">${esc(t)}</div>`;
 const COMMANDS = {
   'whoami': () => line(BIO.replace(/^Yen /, 'Yen Lai, product manager, ')) + `<div class="out-line mono"><a href="https://github.com/laiyenju" target="_blank" rel="noopener">github</a> · <a href="https://www.linkedin.com/in/laiyenju/" target="_blank" rel="noopener">linkedin</a> · <a href="https://x.com/theYenLai" target="_blank" rel="noopener">x</a></div>`,
   'ls notes': () => NOTES.length ? lsRows(NOTES) : line('No notes yet.'),
-  'ls works': () => WORKS.length ? `<div class="ls">${WORKS.map(w => `<button type="button" data-run="open works/${w.slug}" lang="en"><span class="d">${w.year}</span><span class="t">${esc(w.title)}</span><span class="r">${esc(w.sub)}</span></button>`).join('')}</div>` : line('Nothing here yet.'),
+  'ls works': () => WORKS.length ? `<div class="ls">${WORKS.map(w => `<a href="${workUrl(w.slug)}" data-run="open works/${w.slug}" lang="en"><span class="d">${w.year}</span><span class="t">${esc(w.title)}</span><span class="r">${esc(w.sub)}</span></a>`).join('')}</div>` : line('Nothing here yet.'),
   'ls': () => line('notes/   works/', 'mono'),
   'whereis yen': () => line(whereNow()),
   'timeline': () => { go2('#timeline'); return line('Opened the timeline.'); },
@@ -433,7 +439,7 @@ function lightRow(row, fade) {
 }
 logEl.addEventListener('click', ev => {
   const b = ev.target.closest('[data-run]');
-  // a note's row is also a link: opened in a new tab (⌘-click, middle click) it is the note's own page
+  // a row is also a link: opened in a new tab (⌘-click, middle click) or copied, it is the note's or the work's own page
   if (!b || (b.matches('a') && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0))) return;
   ev.preventDefault();
   const go = () => run(b.dataset.run, true);
@@ -467,20 +473,32 @@ CHIPS.forEach(([label, c]) => {
 function clearTerm() { logEl.innerHTML = ''; $('cmd').value = ''; $('cmd').blur(); const t = document.querySelector('.term'); t.style.paddingBottom = ''; t.classList.remove('on'); dock.classList.remove('has-log'); updateMore(); }
 function openTerm() { document.querySelector('.term').classList.add('on'); dock.classList.add('has-log'); }
 
-/* overlays: one work (#work-<slug>), the timeline (#timeline), one day (#day-YYYY-MM-DD) */
+/* overlays: one work, the timeline (#timeline), one day (#day-YYYY-MM-DD).
+   The address is always the one to share. What comes after a # never reaches a server, so a link with one has the home
+   page's share card. A work and a note have a card of their own, and so an address of their own: /works/<slug>/ (this page
+   with the work open, works/<slug>.html) and /published/<file>.html (the note's own page), README 3.2. In here they are
+   still called #work-<slug> and #note-<slug>, and an old link with that opens them and gets the new address. */
+const PAGES = [...WORKS.map(w => ({ hash: '#work-' + w.slug, url: workUrl(w.slug), title: w.title })),
+  ...NOTES.map(n => ({ hash: '#note-' + n.slug, url: n.url, title: n.title }))];
+const pageOf = (kind, slug) => PAGES.find(p => p.hash === (kind === 'works' ? '#work-' : '#note-') + slug);
 const reader = $('reader'), tl = $('tl');
 const openOverlay = () => (!reader.hidden && reader) || (!tl.hidden && tl) || null;
-function go2(hash) { if (location.hash !== hash) { try { history.pushState(null, '', hash); } catch (e) { location.hash = hash; return; } } route(); }
+// what the address shows, as a #… ('' for the home page), and the address of a #…
+function shown() { const p = PAGES.find(p => p.url === location.pathname); return p ? p.hash : location.hash; }
+function urlOf(hash) { const p = PAGES.find(p => p.hash === hash); return p ? p.url : HOME_URL + hash; }
+// opened by an old link: the address becomes the one to share
+function ownUrl({ url }) { if (location.pathname !== url) { try { history.replaceState(null, '', url); } catch (e) {} } }
+function go2(hash) { if (shown() !== hash) { try { history.pushState(null, '', urlOf(hash)); } catch (e) { location.hash = hash; return; } } route(); }
 function showOverlay(el) {
   for (const o of [reader, tl]) o.hidden = o !== el;
-  setView(location.hash.startsWith('#work-') ? 'Work' : location.hash.startsWith('#note-') ? 'Notes' : 'Timeline');
+  setView(el === tl ? 'Timeline' : READ.kind === 'works' ? 'Work' : 'Notes');
   el.scrollTop = 0; document.body.style.overflow = 'hidden'; updateMore();
 }
 function closeOverlays(keep) {
   if (!keep) clearTerm();
   reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; setView('Today'); document.body.classList.remove('tl-in');
   if (state.pastDate) exitPast(); else renderText();
-  if (location.hash) { try { history.pushState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; } }
+  if (shown()) { try { history.pushState(null, '', HOME_URL); } catch (e) { location.hash = ''; } }
   updateMore(); resumeAt();
 }
 // what the reader shows: a work (works) or a note (notes), and whether it was opened from a list in the terminal
@@ -512,6 +530,7 @@ const panelOf = p => !p ? '' : `<figure class="panel"><div class="pn" lang="en">
 function openWork(slug) {
   const w = WORKS.find(x => x.slug === slug);
   if (!w) return;
+  ownUrl(pageOf('works', slug));
   endNote();
   const parts = PARTS.map(([title, key], k) => `<section class="part"><h2>${two(k + 1)} / ${title}</h2><p>${esc(w[key])}</p>${k === PARTS.length - 1 && w.url ? `<p class="out"><a href="${w.url}" target="_blank" rel="noopener">${esc(w.urlLabel || 'open the portfolio')} ↗</a></p>` : ''}</section>${marginFor(w, k)}`).join('');
   $('readerBody').classList.toggle('has-margin', w.notes.length > 0);
@@ -528,9 +547,11 @@ function openWork(slug) {
 function openNote(slug) {
   const n = NOTES.find(x => x.slug === slug);
   if (!n) return;
+  ownUrl(n);
   Object.assign(READ, { kind: 'notes', slug, fromList: !!logEl.querySelector(`.ls [data-run="open notes/${slug}"]`) });
   const f = document.createElement('iframe');
-  f.className = 'note-frame'; f.title = n.title; f.src = n.url;
+  f.className = 'note-frame'; f.title = n.title;
+  f.src = n.url + '?framed'; // a browser leaves a frame empty when its address is the page's own, as it now is
   // keys go to the note at once (space and arrows scroll it)
   f.addEventListener('load', () => { try { f.contentWindow.focus({ preventScroll: true }); } catch (e) {} });
   reader.classList.add('is-note');
@@ -851,7 +872,7 @@ const MOVE = 480;
 function leaveTl(setup, hash) {
   const nb = dayAt(TL.idx), ink = nb && nb.querySelector('.ink:not(.out) .iso'), from = nb && nb.firstChild.getBoundingClientRect();
   TL.token++;
-  try { history.pushState(null, '', hash || (location.pathname + location.search)); } catch (e) {}
+  try { history.pushState(null, '', HOME_URL + (hash || '')); } catch (e) {}
   clearTerm();
   setup();
   scrollTo(0, 0);
@@ -888,7 +909,7 @@ function tapTl() {
 }
 function leaveToToday() { leaveTl(() => { homeToday(); renderText(); }); }
 function route() {
-  const h = location.hash;
+  const h = shown();
   let m;
   if (h && h !== '#') resetAt(); // the rewind's controls are for today's home page only (the sky stays)
   if ((m = h.match(/^#work-(.+)$/))) openWork(m[1]);
@@ -904,8 +925,8 @@ function route() {
   }
 }
 addEventListener('hashchange', route);
-addEventListener('hashchange', () => setTimeout(syncCardRole, 0)); // after the view has changed
 addEventListener('popstate', route);
+for (const e of ['hashchange', 'popstate']) addEventListener(e, () => setTimeout(syncCardRole, 0)); // after the view has changed
 for (const o of [reader, tl]) {
   o.addEventListener('scroll', () => updateMore(), { passive: true });
 }

@@ -1,9 +1,10 @@
-<!DOCTYPE html>
+{% comment %}The home page, and every work's own page (works/<slug>.html): the same page, with the work open on it from the start
+  (day.js route) and the work's title and share card (seo.html).{% endcomment %}<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{ page.title | default: site.title }}</title>
+{% if page.work %}{% assign work = site.data.works | where: "slug", page.work | first %}<title>{{ work.title }} · {{ site.title }}</title>{% else %}<title>{{ page.title | default: site.title }}</title>{% endif %}
 {% include seo.html %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,8 +20,10 @@
 {% comment %}Being in published/ is the publish signal (see README); `sitemap: false` keeps a page out of the list.
   Notes, works, places and small things go to the page as JSON; assets/js/day.js draws everything from it.{% endcomment %}
 {% assign notes = site.pages | where_exp: "p", "p.path contains 'published/'" | where_exp: "p", "p.sitemap != false" | sort: "date" | reverse %}
+{% assign home = site.pages | where: "url", "/" | first %}
 <script type="application/json" id="site-data">
 {
+  "title": {{ home.title | default: site.title | jsonify }},
   "notes": [{% for n in notes %}{ "date": {{ n.date | date: "%Y-%m-%d" | jsonify }}, "title": {{ n.title | jsonify }}, "sub": {{ n.subtitle | default: n.description | default: "" | jsonify }}, "lang": {{ n.lang | default: site.lang | jsonify }}, "url": {{ n.url | relative_url | jsonify }} }{% unless forloop.last %},{% endunless %}{% endfor %}],
   "works": {{ site.data.works | jsonify }},
   "days": {{ site.data.days | jsonify }},

@@ -1,23 +1,36 @@
-# Share cards: after a push that adds or changes a note, draw each note's
-# card (scripts/og/build.js) and commit any new or changed image to
-# assets/og/. Only cards whose text or design changed are redrawn.
+# Share cards (README 3.2): through the day, draws every card again with the city's sky, the time and today's building
+# as they are now (scripts/og/build.js), then:
+# - puts the images on the `og` branch, always as one single commit. Every run replaces all the cards, so on main
+#   (or with a history) the repo would grow by megabytes a day.
+# - builds the site again, so the images' addresses get a new ?v= (_includes/seo.html).
+# This repo is public, and so are its logs and run times: do not start this from the Check in workflow, and do not
+# print the building's name here, or the time of a check-in could be read from the runs (README 3.5).
 name: Share cards
 
 on:
+  schedule:
+    # UTC. In Taipei: every three hours from 00:07, and also 16:37, 17:37 and 18:37, so that one run a day falls near
+    # sunset all year (17:04 in December, 18:48 in July). GitHub may start a run some minutes late.
+    - cron: "7 1-22/3 * * *"
+    - cron: "37 8-10 * * *"
   push:
     branches: [main]
     paths:
       - "published/**"
       - "index.md"
+      - "_data/works.yml"
+      - "_data/days.yml"
       - "scripts/og/**"
       - "assets/js/scenes.js"
       - "assets/js/iso-svg.js"
       - "assets/css/iso.css"
       - "assets/js/sky.js"
+      - ".github/workflows/og.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write # the og branch
+  pages: write # to ask for the build
 
 concurrency:
   group: share-cards
@@ -26,6 +39,7 @@ concurrency:
 jobs:
   draw:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,14 +51,17 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Draw cards
         run: node scripts/og/build.js
-      - name: Commit new cards
+      - name: Replace the og branch with one commit
         run: |
-          git add assets/og
-          if git diff --cached --quiet; then
-            echo "No card changed."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update share cards"
-          git push
+          for f in scripts/og/out/*.png; do
+            printf '100644 blob %s\t%s\n' "$(git hash-object -w "$f")" "$(basename "$f")"
+          done > "$RUNNER_TEMP/tree"
+          [ -s "$RUNNER_TEMP/tree" ]
+          commit=$(git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit-tree "$(git mktree < "$RUNNER_TEMP/tree")" -m "Share cards")
+          git push -f origin "$commit:refs/heads/og"
+      - name: Build the site again, for a new ?v=
+        # a run by hand on another branch only draws; the site is always built from main
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status

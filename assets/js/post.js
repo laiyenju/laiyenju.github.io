@@ -349,6 +349,11 @@
     });
   }
 
+  /* —— Opened from the home page and then loaded again, this page takes the place of the home page's reader (day.js PAGES).
+        The browser still counts both as one document, so going back changes only the address: load what it says. —— */
+  var PATH = location.pathname;
+  window.addEventListener("popstate", function () { if (location.pathname !== PATH) location.reload(); });
+
   /* —— The top line: the time where Yen is, as on the home page (sky.js CITY),
         and that day's weekday beside it ("Fri"), as on the home page. —— */
   function tick() {

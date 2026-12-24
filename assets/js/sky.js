@@ -17,8 +17,8 @@
     }
     return HOME;
   }
-  // where Yen is now; the page keeps it until it is loaded again. The share cards and the README's picture
-  // (scripts/og/card.html, scripts/sky/draw.js) set SKY_HOME: they are drawn for HOME, whenever they are drawn.
+  // where Yen is now; the page keeps it until it is loaded again. The README's picture (scripts/sky/draw.js) sets
+  // SKY_HOME: it is drawn for HOME, whenever it is drawn.
   var CITY = window.SKY_HOME ? HOME : cityAt(Date.now());
 
   function sunAt(ms) {
