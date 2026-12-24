@@ -49,6 +49,7 @@
 @keyframes iso-flag{from{transform:skewY(-4deg) scaleX(1)}to{transform:skewY(7deg) scaleX(.9)}}
 .iso-fan{animation:iso-spin 1.4s linear infinite;transform-origin:0 0}
 @keyframes iso-spin{to{transform:rotate(360deg)}}
+.iso-wheel{animation:iso-spin 120s linear infinite;transform-origin:0 0}
 .iso-tail{animation:iso-tail 1.9s ease-in-out infinite alternate;transform-origin:.18px -.04px}
 @keyframes iso-tail{to{transform:rotate(16deg)}}
 .iso-wing{animation:iso-wing .8s ease-in-out infinite alternate}
@@ -68,7 +69,7 @@
 .is-print{--dusk:0;--lit:0;--sun:1}
 .is-print .iso-shadow,.is-print .iso-lights{display:none}
 :is(.is-print,.is-linework) .iso-life>:not(.iso-stay){display:none}
-:is(.is-print,.is-linework) .iso-flag{animation:none}
+:is(.is-print,.is-linework) :is(.iso-flag,.iso-wheel){animation:none}
 
 /* lines only. --pen: their colour */
 .is-linework{--pen:color-mix(in oklab,#5A6475 calc(var(--dusk)*100%),#7E786E)}

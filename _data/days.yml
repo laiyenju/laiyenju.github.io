@@ -180,6 +180,33 @@
   did: saw the old wooden hall and the glass amulet office beside it
   with: [mom, dad, two younger brothers]
   map: 宝満宮竈門神社
+- date: "2025-04-30"
+  scene: shikashima
+  coords: [33.6630, 130.3143]
+  name: Shikashima Cycle
+  no_zh: true
+  place: Shikanoshima, Fukuoka
+  did: wanted to ride round the island, but stayed for coffee and cake
+  with: [mom, dad, two younger brothers]
+  map: シカシマサイクル
+- date: "2025-04-30"
+  scene: shikaumi
+  coords: [33.6679, 130.3132]
+  name: Shikaumi Shrine
+  zh: 志賀海神社
+  place: Shikanoshima, Fukuoka
+  did: climbed the stone steps to a hall among the trees
+  with: [mom, dad, two younger brothers]
+  map: 志賀海神社
+- date: "2025-04-30"
+  scene: uminonakamichi
+  coords: [33.6640, 130.3600]
+  name: Uminonakamichi Seaside Park
+  zh: 海之中道海濱公園
+  place: Higashi, Fukuoka
+  did: saw a whole hill of blue nemophila
+  with: [mom, dad, two younger brothers]
+  map: 国営海の中道海浜公園 花の丘
 
 # Setouchi Triennale, Japan, autumn 2025 (dates from the photos, in the order they were taken; the new museum in Naoshima,
 #   without a photo, is on the day and in the place Yen gave)

@@ -298,7 +298,7 @@ const Iso = (() => {
     hipRoof(x0, y0, x1, y1, z, h, along, mat, o = {}) {
       const X = along === 'x', v = o.over || 0, w = o.w == null ? 1 : o.w, P = (a, b, k) => X ? [a, b, k] : [b, a, k], u = o.ends == null ? v : o.ends, [a0, a1, b0, b1] = X ? [x0 - u, x1 + u, y0 - v, y1 + v] : [y0 - u, y1 + u, x0 - v, x1 + v];
       const R = (b1 - b0) / 2, m = (b0 + b1) / 2, S = (o.top || 1) * R, g = Math.min((o.hip == null ? .5 : o.hip) * R, S, (a1 - a0) / 2), sag = o.sag || 0, curl = o.curl || 0, th = o.eave == null ? .1 : o.eave, rim = o.rim || mat, bend = sag || curl;
-      const p = t => t * (1 - sag) + sag * t * t, H = h / (1 - p(v / S)), foot = z + .02 - H * p(v / S), D = Math.min(R, (a1 - a0) / 2) * .95;
+      const p = t => t * (1 - sag) + sag * t * t, H = h / (1 - p(v / S)), foot = z + .06 - H * p(v / S), D = Math.min(R, (a1 - a0) / 2) * .95;
       const rise = (d, s) => foot + H * p(s / S) + curl * Math.max(0, 1 - d / D) ** 2 * Math.max(0, 1 - s / D);
       const slope = (k, a, s) => P(a, m + k * (R - s), rise(Math.min(a - a0, a1 - a), s)), end = (e, b, s) => P(e > 0 ? a1 - s : a0 + s, b, rise(Math.min(b - b0, b1 - b), s));
       const cuts = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), rows = [...(g ? cuts(0, g, bend ? 3 : 1) : [0]), ...(S - g > 1e-6 ? cuts(g, S, bend ? 4 : 1).slice(1) : [])], N = curl ? 10 : 1, T = cuts(0, 1, N).map(t => (1 - Math.cos(t * Math.PI)) / 2), up = .02;
@@ -718,6 +718,13 @@ const Iso = (() => {
       this.glow([x, y, z + h + .06], o.r || 1.1, .8); return this;
     }
     // a scooter parked by a wall, side on to us
+    // a parked bicycle in the plane 'y' or 'x', its back wheel at h; mat: the frame
+    bicycle(side, c, h, z = 0, s = 1, mat = '#4f7f8c') {
+      const q = (a, b) => [h + a * s, z + b * s], bar = (a, b) => this.beam(this.at(side, c, ...q(...a)), this.at(side, c, ...q(...b)), .075 * s, mat, { w: 3, cast: false });
+      for (const a of [0, .82]) { const P = ring(q(a, .25)[0], q(a, .25)[1], .25 * s, 18); this.draw(side, c, P, 2, true); this.draw(side, c, ring(q(a, .25)[0], q(a, .25)[1], .215 * s, 18), 3, true); this.draw(side, c, ring(q(a, .25)[0], q(a, .25)[1], .05 * s, 8), 3, true); }
+      for (const [a, b] of [[[0, .25], [.24, .62]], [[.24, .62], [.36, .25]], [[.36, .25], [0, .25]], [[.24, .62], [.7, .64]], [[.36, .25], [.7, .64]], [[.82, .25], [.67, .78]]]) bar(a, b);
+      this.draw(side, c, [q(.12, .72), q(.32, .72)], 1); this.draw(side, c, [q(.58, .8), q(.78, .76)], 1); return this;
+    }
     scooter(x, y, z, s = 1, mat = '#6f7477') {
       const c = proj([x, y, z]), d = c.d + 1, m = matOf(mat), pts = P => P.map(p => [c.u + p[0] * s, c.v + (-p[1] - p[0] * .5) * s]);
       const part = (k, pt, ...P) => this.sheet(pts(P), d + k * .01, typeof pt === 'string' ? (m[pt] ? paint(m[pt], m['n' + pt]) : flat(pt)) : pt, 2);
@@ -783,6 +790,17 @@ const Iso = (() => {
     // someone walking there and back along points in space; s: their height in units, secs: the whole way there
     walker(pts, o = {}) { this.life.push({ kind: 'walker', pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), s: o.s || .62, secs: o.secs || 24, from: o.from || 0, coat: o.coat || '#b8735c', dog: o.dog }); return this; }
     animal(kind, pts, o = {}) { this.life.push({ kind, pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), s: o.s || .5, secs: o.secs || 26, from: o.from || 0 }); return this; }
+    // someone on a bicycle
+    cyclist(pts, o = {}) { this.life.push({ kind: 'cyclist', pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), s: o.s || .8, secs: o.secs || 14, from: o.from || 0, coat: o.coat || '#b8735c' }); return this; }
+    /* A Ferris wheel facing 'y' or 'x', its axle at h, z: the rim and the legs stand still, the spokes and the cabins turn
+       (still in the line drawing). feet: the height of its ground, n: cabins, mats: rim, legs, and the cabins in turn. */
+    ferris(side, c, h, z, r, o = {}) {
+      const [rim, leg, ...cabs] = o.mats || ['#cf6d86', '#6fb3b0', '#e2bd62', '#d9849a', '#7fb8c4'], n = o.n || 20, at = (k, t) => { const a = t / 48 * Math.PI * 2; return [h + r * k * Math.cos(a), z + r * k * Math.sin(a)]; }, b = side === 'y' ? 1 : -1;
+      for (const e of [-.42, .42]) this.beam(this.at(side, c - .3, h + e * r, o.feet || 0), this.at(side, c - .12, h, z), .09, leg, { w: 2 });
+      for (let t = 0; t < 48; t++) for (const [k0, k1, m] of [[.86, .91, rim], [.6, .63, 'white']]) this.face([at(k0, t), at(k0, t + 1), at(k1, t + 1), at(k1, t)].map(p => this.at(side, c, ...p)), m, { both: true, w: [2, 0, 2, 0] });
+      for (const e of [-.42, .42]) this.beam(this.at(side, c + .3, h + e * r, o.feet || 0), this.at(side, c + .12, h, z), .11, leg, { w: 2 });
+      this.life.push({ kind: 'ferris', at: proj(this.at(side, c, h, z)), b, r, n, cabs, leg }); return this;
+    }
     // a flag on a pole (it stays, still, in the line drawing)
     flag(x, y, z, h, o = {}) { this.beam([x, y, z], [x, y, z + h], o.t || .05, 'steel'); const p = proj([x, y, z + h]); this.life.push({ kind: 'flag', at: p, s: o.s || .7, bands: o.bands || ['#c9574a'], mark: o.mark, dir: o.dir || 1 }); return this; }
     birds(x, y, z, n = 3, o = {}) { const c = proj([x, y, z]); this.life.push({ kind: 'birds', at: c, n, span: o.span || 5, secs: o.secs || 26 }); return this; }
@@ -1068,6 +1086,7 @@ const Iso = (() => {
       P('M-.4-.5C-.6-.52-.62-.78-.46-.8C-.34-.8-.32-.66-.42-.64', '#d59a62', '#5b4d49') + P('M.26-.62L.3-.9L.4-.8L.52-.9L.56-.68C.64-.64.68-.58.66-.54C.6-.48.4-.44.3-.5Z', '#d59a62', '#5b4d49') + P('M.5-.62C.62-.64.68-.58.66-.54C.6-.48.5-.48.46-.52Z', '#f3e7d6', '#75706f', 'stroke="none"') + '<path class="ln" d="M.5-.7v.02M.66-.59v.02"/>',
     cat: () => `<g class="iso-legs"><path class="ln a" d="M-.24-.22L-.28 0M.2-.22L.16 0"/><path class="ln b" d="M-.18-.22L-.12 0M.26-.22L.3 0"/></g>${P('M-.34-.36C-.2-.46.14-.42.28-.44C.34-.4.34-.24.28-.2C.1-.16-.16-.16-.28-.2C-.38-.24-.38-.32-.34-.36Z', '#8b8885', '#474e58')}<path class="ln" d="M-.34-.32C-.5-.36-.5-.6-.42-.7"/>${P('M.2-.42L.22-.64L.31-.56L.42-.64L.46-.44C.44-.36.26-.34.2-.42Z', '#8b8885', '#474e58')}`,
     sitcat: () => P('M-.22 0C-.3-.3-.12-.5 0-.52C.14-.5.24-.24.2 0Z', '#8b8885', '#474e58') + P('M-.14-.5L-.14-.78L-.04-.7L.08-.7L.18-.78L.18-.5C.12-.4-.08-.4-.14-.5Z', '#8b8885', '#474e58') + '<path class="ln iso-tail" d="M.18-.04C.4-.02.44-.2.36-.3"/>',
+    cyclist: l => `<path class="ln" d="M-.52-.17a.17 .17 0 1 0 .34 0a.17 .17 0 1 0-.34 0ZM.18-.17a.17 .17 0 1 0 .34 0a.17 .17 0 1 0-.34 0ZM-.35-.17L-.18-.46L.2-.46L.35-.17M-.18-.46L0-.17L.2-.46M-.35-.17H0M.2-.46L.17-.58H.28M-.21-.52H-.12"/><g class="iso-legs"><path class="ln a" d="M-.14-.54L.05-.38L-.02-.1"/><path class="ln b" d="M-.14-.54L.02-.32L.05-.2"/></g>${P('M-.24-.52C-.2-.8-.12-.9 .02-.92L.2-.62L.14-.6L-.02-.74L-.04-.5Z', l.coat, toHex(blend(hex('#26303D'), hex(l.coat), .35)))}${P('M-.02-1a.09 .09 0 1 0 .18 0a.09 .09 0 1 0-.18 0Z', '#e9cdb4', '#6b6467')}`,
     bird: () => '<path class="ln" d="M-.2-.06Q-.09-.16 0 0Q.09-.16.2-.06"/>',
   };
   // a small car, bus or boat, drawn as a model of its own along x or y
@@ -1097,6 +1116,11 @@ const Iso = (() => {
         const s = l.s * S, n = l.bands.length, hgt = s * .62, x = X(l.at.u), y = Y(l.at.v), w = s * l.dir * C, k = s * .5 * (l.dir > 0 ? 1 : -1) * .35;
         const at2 = (t, v) => `${(w * t).toFixed(1)} ${(k * t + v).toFixed(1)}`, strip = (a, b) => `M${at2(0, a)}Q${at2(.3, a - s * .07)} ${at2(.55, a)}T${at2(1, a)}L${at2(1, b)}Q${at2(.8, b + s * .07)} ${at2(.55, b)}T${at2(0, b)}Z`;
         out += `<g class="iso-stay" transform="translate(${x} ${y})"><g class="iso-flag">${l.bands.map((c, i) => P(strip(hgt * i / n, hgt * (i + 1) / n), c, toHex(blend(hex('#26303D'), hex(c), .4)), 'stroke="none"')).join('')}${l.mark ? P(strip(0, hgt * .54).replace(/[\d.-]+ [\d.-]+/g, q => q), l.mark, '#2a3550', 'stroke="none" transform="scale(.45 1)"') : ''}<path class="ln" d="${strip(0, hgt)}"/></g></g>`;
+        continue;
+      }
+      if (l.kind === 'ferris') {
+        const R = l.r * S, f = v => v.toFixed(1), ang = k => k / l.n * Math.PI * 2, spokes = Array.from({ length: l.n }, (_, k) => `M${f(R * .1 * Math.cos(ang(k)))} ${f(R * .1 * Math.sin(ang(k)))}L${f(R * .86 * Math.cos(ang(k)))} ${f(R * .86 * Math.sin(ang(k)))}`).join(''), disc = (x, y, q) => `M${f(x - q)} ${f(y)}a${f(q)} ${f(q)} 0 1 0 ${f(q * 2)} 0a${f(q)} ${f(q)} 0 1 0 ${f(-q * 2)} 0Z`;
+        out += `<g class="iso-stay" transform="matrix(${C} ${l.b * .5} 0 1 ${X(l.at.u)} ${Y(l.at.v)})"><g class="iso-wheel"><path class="ln" opacity=".5" d="${spokes}"/>${Array.from({ length: l.n }, (_, k) => P(disc(R * .97 * Math.cos(ang(k)), R * .97 * Math.sin(ang(k)), R * .052), l.cabs[k % l.cabs.length], toHex(blend(hex('#26303D'), hex(l.cabs[k % l.cabs.length]), .62)))).join('')}</g>${P(disc(0, 0, R * .1), l.leg, toHex(blend(hex('#26303D'), hex(l.leg), .5)))}</g>`;
         continue;
       }
       const sc = (l.s * S).toFixed(2);

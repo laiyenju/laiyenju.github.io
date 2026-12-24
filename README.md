@@ -185,7 +185,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `country` | 否 | 預設 `Japan`。Timeline 用它算國家數 |
 | `coords` | 否 | `[緯度, 經度]`。外出打卡靠它認出地點（150 m 內，3.6） |
 
-- 目前的模型：`studio`（辦公室：富邦遼寧大樓）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）、`andomuseum`（安藤博物館）、`naoshimanew`（直島新美術館）、`benesse`（倍樂生之家 美術館）、`sugimoto`（杉本博司藝廊）、`leeufan`（李禹煥美術館）、`chichu`（地中美術館）、`teshima`（豐島美術館）、`kagawa`（香川縣廳舍東館）、`takinomiya`（瀧宮站）、`mimoca`（豬熊弦一郎現代美術館）、`kihinkan`（舊福岡縣公會堂貴賓館）、`ohana`（柳川 御花）、`kushida`（櫛田神社）、`starbucks`（星巴克太宰府天滿宮表參道店）、`karidono`（太宰府天滿宮臨時殿）、`kamado`（竈門神社）。`walkup`（設計圖上的五層公寓）是元件的範例，沒有用在任何一天（3.3）。新模型見 3.6。
+- 目前的模型：`studio`（辦公室：富邦遼寧大樓）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）、`andomuseum`（安藤博物館）、`naoshimanew`（直島新美術館）、`benesse`（倍樂生之家 美術館）、`sugimoto`（杉本博司藝廊）、`leeufan`（李禹煥美術館）、`chichu`（地中美術館）、`teshima`（豐島美術館）、`kagawa`（香川縣廳舍東館）、`takinomiya`（瀧宮站）、`mimoca`（豬熊弦一郎現代美術館）、`kihinkan`（舊福岡縣公會堂貴賓館）、`ohana`（柳川 御花）、`kushida`（櫛田神社）、`starbucks`（星巴克太宰府天滿宮表參道店）、`karidono`（太宰府天滿宮臨時殿）、`kamado`（竈門神社）、`shikashima`（Shikashima Cycle）、`shikaumi`（志賀海神社）、`uminonakamichi`（海之中道海濱公園）。`walkup`（設計圖上的五層公寓）是元件的範例，沒有用在任何一天（3.3）。新模型見 3.6。
 - 缺必填欄位或模型不存在時，那一筆不會出現，瀏覽器的 console 會列出缺了什麼。
 
 #### 2.3.3 小事：`little.yml`
@@ -365,7 +365,7 @@ flowchart LR
 | 顏色 | `iso-svg.js` 的 `MATS` | 見 3.3「材質」 |
 | 地上的影子 | `iso-svg.js` 的 `SHADOW_REACH`；`iso.css` 的 `.iso-cast` | 6：高樓的影子最多約 6 個單位長，才不會跑出畫面。濃度 0.2 |
 | 說明上方的空間 | `day.css` 的 `.caption` 的 `padding` | 8–24px，跟著畫面高度 |
-| 會動的細節 | 模型裡的 `walker`、`animal`、`vehicle`、`flag`、`birds`、`ripples`、`steam`、`cat`（`iso-svg.js`） | 只在首頁動。Timeline、縮圖、分享卡片只留下靜止的旗子。打開 Timeline 或文章時暫停 |
+| 會動的細節 | 模型裡的 `walker`、`cyclist`、`animal`、`vehicle`、`flag`、`ferris`、`birds`、`ripples`、`steam`、`cat`（`iso-svg.js`） | 只在首頁動。Timeline、縮圖、分享卡片只留下靜止的旗子和摩天輪。打開 Timeline 或文章時暫停 |
 
 **建築站的地**：每個模型自己畫（`m.slab`），所以大小、路面、草地都寫在模型裡。
 
@@ -648,10 +648,10 @@ flowchart LR
 | 屋頂 | `tileRoof`（有瓦線或金屬接縫的斜屋頂，兩端可以切角）、`hipRoof`（四面斜的屋頂；加上弧度和翹起的角就是寺廟的屋頂，也能切平成法式斜屋頂）、`parapet`、`rail`、`rooftopTank`、`pergola`、`table` |
 | 外牆設備 | `acUnit`、`fireEscape` |
 | 神社 | `torii`（鳥居）、`stoneLantern`（石燈籠）、`guardian`（狛犬） |
-| 植栽、街道 | `planter`、`hedge`、`bush`、`tree`、`lampPost`、`bench`、`scooter` |
+| 植栽、街道 | `planter`、`hedge`、`bush`、`tree`、`lampPost`、`bench`、`scooter`、`bicycle`（停著的單車） |
 | 燈 | `light`、`lamp`、`glow`、`pool`、`beacon` |
 | 地面 | `slab`、`lot`、`grid`、`ripples`；`onto`（屋頂上也有影子）；`well`（往下挖的中庭） |
-| 會動的 | `walker`、`animal`、`vehicle`、`flag`、`birds`、`steam`、`cat`、`sit`（坐著，不動） |
+| 會動的 | `walker`、`cyclist`（騎單車的人）、`animal`、`vehicle`、`flag`、`ferris`（摩天輪）、`birds`、`ripples`、`steam`、`cat`、`sit`（坐著，不動） |
 
 範例：`SCENES.walkup` 用到大部分的屋頂和外牆元件，做新模型時可以參考。
 
