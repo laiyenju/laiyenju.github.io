@@ -254,9 +254,9 @@ function setView(view) {
   tlb.classList.toggle('now', now);
   if (today || inTl) tlb.setAttribute('aria-current', 'page'); else tlb.removeAttribute('aria-current');
   // the title and the address that a phone's share sheet reads (it takes the canonical link, not the address bar)
-  const w = view === 'Work' && WORKS.find(x => x.slug === READ.slug), canon = document.querySelector('link[rel="canonical"]');
-  document.title = w ? w.title + ' · Yen Lai' : SITE.title;
-  if (canon) canon.href = new URL(w ? workUrl(w.slug) : HOME_URL, canon.href).href;
+  const p = read && pageOf(READ.kind, READ.slug), canon = document.querySelector('link[rel="canonical"]');
+  document.title = p ? p.title + ' · Yen Lai' : SITE.title;
+  if (canon) canon.href = new URL(p ? p.url : HOME_URL, canon.href).href;
   if (today) tlb.setAttribute('aria-label', now ? 'Now. Back to the time now' : 'Today. Open the timeline'); else tlb.removeAttribute('aria-label');
 }
 function exitPast() {
@@ -475,13 +475,19 @@ function openTerm() { document.querySelector('.term').classList.add('on'); dock.
 
 /* overlays: one work, the timeline (#timeline), one day (#day-YYYY-MM-DD).
    The address is always the one to share. What comes after a # never reaches a server, so a link with one has the home
-   page's share card. A work has a card of its own, and so an address of its own: /works/<slug>/ (works/<slug>.html,
-   README 3.2). In here it is still called #work-<slug>, and an old link with that opens it and gets the new address. */
+   page's share card. A work and a note have a card of their own, and so an address of their own: /works/<slug>/ (this page
+   with the work open, works/<slug>.html) and /published/<file>.html (the note's own page), README 3.2. In here they are
+   still called #work-<slug> and #note-<slug>, and an old link with that opens them and gets the new address. */
+const PAGES = [...WORKS.map(w => ({ hash: '#work-' + w.slug, url: workUrl(w.slug), title: w.title })),
+  ...NOTES.map(n => ({ hash: '#note-' + n.slug, url: n.url, title: n.title }))];
+const pageOf = (kind, slug) => PAGES.find(p => p.hash === (kind === 'works' ? '#work-' : '#note-') + slug);
 const reader = $('reader'), tl = $('tl');
 const openOverlay = () => (!reader.hidden && reader) || (!tl.hidden && tl) || null;
 // what the address shows, as a #… ('' for the home page), and the address of a #…
-function shown() { const w = WORKS.find(x => location.pathname === workUrl(x.slug)); return w ? '#work-' + w.slug : location.hash; }
-function urlOf(hash) { const w = WORKS.find(x => hash === '#work-' + x.slug); return w ? workUrl(w.slug) : HOME_URL + hash; }
+function shown() { const p = PAGES.find(p => p.url === location.pathname); return p ? p.hash : location.hash; }
+function urlOf(hash) { const p = PAGES.find(p => p.hash === hash); return p ? p.url : HOME_URL + hash; }
+// opened by an old link: the address becomes the one to share
+function ownUrl({ url }) { if (location.pathname !== url) { try { history.replaceState(null, '', url); } catch (e) {} } }
 function go2(hash) { if (shown() !== hash) { try { history.pushState(null, '', urlOf(hash)); } catch (e) { location.hash = hash; return; } } route(); }
 function showOverlay(el) {
   for (const o of [reader, tl]) o.hidden = o !== el;
@@ -524,7 +530,7 @@ const panelOf = p => !p ? '' : `<figure class="panel"><div class="pn" lang="en">
 function openWork(slug) {
   const w = WORKS.find(x => x.slug === slug);
   if (!w) return;
-  if (location.pathname !== workUrl(slug)) { try { history.replaceState(null, '', workUrl(slug)); } catch (e) {} } // came by an old link
+  ownUrl(pageOf('works', slug));
   endNote();
   const parts = PARTS.map(([title, key], k) => `<section class="part"><h2>${two(k + 1)} / ${title}</h2><p>${esc(w[key])}</p>${k === PARTS.length - 1 && w.url ? `<p class="out"><a href="${w.url}" target="_blank" rel="noopener">${esc(w.urlLabel || 'open the portfolio')} ↗</a></p>` : ''}</section>${marginFor(w, k)}`).join('');
   $('readerBody').classList.toggle('has-margin', w.notes.length > 0);
@@ -541,9 +547,11 @@ function openWork(slug) {
 function openNote(slug) {
   const n = NOTES.find(x => x.slug === slug);
   if (!n) return;
+  ownUrl(n);
   Object.assign(READ, { kind: 'notes', slug, fromList: !!logEl.querySelector(`.ls [data-run="open notes/${slug}"]`) });
   const f = document.createElement('iframe');
-  f.className = 'note-frame'; f.title = n.title; f.src = n.url;
+  f.className = 'note-frame'; f.title = n.title;
+  f.src = n.url + '?framed'; // a browser leaves a frame empty when its address is the page's own, as it now is
   // keys go to the note at once (space and arrows scroll it)
   f.addEventListener('load', () => { try { f.contentWindow.focus({ preventScroll: true }); } catch (e) {} });
   reader.classList.add('is-note');
