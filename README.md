@@ -203,7 +203,6 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 社群連結 | `day.js` 的 `COMMANDS.whoami` | github、linkedin、x | `seo.html` 的 `sameAs`、`_config.yml` 的 `author.twitter` |
 | 所在城市 | `sky.js` 的 `HOME`、`TRIPS` | `HOME`：台北（緯度、經度、時區 +8）。`TRIPS`：新加坡，2026-11-15 到 11-22 | 出國時只在 `TRIPS` 加一列：`from`、`to`（第一天和最後一天，當地日期）、`name`、`short`、`lat`、`lon`、`tz`。那幾天的時間、天空、影子、標題上方的城市和座標用那個城市，隔天自動回 `HOME`。分享卡片和天色圖一律用 `HOME` |
 | 假日 | `scenes.js` 的 `HOLIDAYS` | 元旦、228、兒童節、勞動節、教師節、國慶、光復節、行憲紀念日 | 分享卡片也用它 |
-| 平日在家的打卡時間 | `scripts/checkin/update.js` 的 `MORNING` | 09:00–12:00 | 「打卡：在家嗎」的 10:30 要在這個範圍裡 |
 | 作息表 | `day.js` 的 `WEEKDAY`、`RESTDAY` | 見「Where's Yen」 | |
 | 指令盒的按鈕和指令 | `day.js` 的 `CHIPS`、`COMMANDS`、`ALIASES` | About Yen、Notes、Work、Where's Yen、Clear | 樣式：`day.css` 的 `.dock`、`.cmdbar`、`.term` |
 
@@ -214,12 +213,13 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 順序 | 條件 | 建築 |
 |---|---|---|
 | 0 | `days.yml` 有今天的日期（好幾筆時用最後一筆） | 那棟建築。Timeline 的今天也是它，名稱照 `days.yml`；今天較早的幾筆排在它前面 |
-| 1 | 打卡說今天和平常不一樣（3.5） | 週末、假日在辦公室打過卡 → 辦公室。平日早上（`MORNING`）打過「家」、之後沒去辦公室 → 家 |
+| 1 | 打卡說今天和平常不一樣（3.5） | 週末、假日在辦公室打過卡 → 辦公室。平日打過「家」（任何時間）、之後沒去辦公室 → 家 |
 | 2 | 週末、`HOLIDAYS` | 家 |
 | 3 | 其他平日 | 辦公室 |
 
 - 出國（`sky.js` 的 `TRIPS`）而且 `days.yml` 沒有今天：建築照上表（家或辦公室），標題改成 `Yen is in Singapore today.`。要換成當地的建築：外出打卡選「當成今天的建築」（3.5、3.6）。
-- 農曆假日、請假、補班不用改程式：平日 10:30 的自動化看到手機在家，就打一次「家」。所以休假日在 10:30 前先顯示辦公室。
+- 農曆假日、請假、補班不用改程式。週末補班：抵達公司就變成辦公室。平日沒上班、人在家：平日 10:30 的自動化會打一次「家」，在那之前先顯示辦公室。平日沒上班、人不在家：自己按一次「打卡：家」，任何時間都可以，到那天結束。
+- 平日的「家」就是「今天不進辦公室」。所以不要做「抵達家」的自動化：下班到家時，它會把今天改成在家。
 - 分享卡片不看打卡，只照週末和 `HOLIDAYS`。
 
 #### Where's Yen
@@ -603,7 +603,7 @@ jekyll serve
 
 ```mermaid
 flowchart LR
-  A["iPhone 自動化<br/>抵達辦公室、平日 10:30 在家嗎<br/>（只有外出是手動）"] -- "POST（place、label）" --> W["checkin.yml"]
+  A["iPhone 自動化<br/>抵達辦公室、平日 10:30 在家嗎<br/>（手動：外出、不在家的休假日）"] -- "POST（place、label）" --> W["checkin.yml"]
   W --> U{"scripts/checkin/update.js<br/>今天和平常不一樣？"}
   U -- "不一樣" --> B["整個覆寫 checkin 分支"]
   U -- "一樣" --> N["什麼都不寫"]
@@ -629,6 +629,7 @@ repo 是公開的：檔案、Actions 的紀錄、每次 push 的時間，別人�
 |---|---|
 | token 到期（一年） | 做新的 token，換掉三個打卡捷徑的 `Authorization`。沒換時打卡停住，首頁照週末、`HOLIDAYS` 和作息表顯示 |
 | 不用手機打卡 | GitHub → Actions → **Check in** → Run workflow，選 `place`、填 `label` |
+| 休假，但首頁還說在辦公室 | 按一次「打卡：家」。每個休假的平日各按一次 |
 | 捷徑跳出錯誤訊息 | 對照 [docs/checkin-setup.md](docs/checkin-setup.md) 步驟 3 的表 |
 
 改了 `update.js` 後執行 `node scripts/checkin/test.js`。
