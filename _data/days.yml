@@ -207,6 +207,60 @@
   did: saw a whole hill of blue nemophila
   with: [mom, dad, two younger brothers]
   map: 国営海の中道海浜公園 花の丘
+- date: "2025-05-01"
+  scene: mojiko
+  coords: [33.9451, 130.9615]
+  name: Mojiko Station
+  zh: 門司港車站
+  place: Moji, Kitakyushu
+  did: looked up at the clock between the green copper roofs
+  with: [mom, dad, two younger brothers]
+  map: 門司港駅
+- date: "2025-05-01"
+  scene: karato
+  coords: [33.9566, 130.9458]
+  name: Karato Market
+  zh: 唐戶市場
+  place: Karato, Shimonoseki
+  did: walked along the boardwalk to the fish market
+  with: [mom, dad, two younger brothers]
+  map: 唐戸市場
+- date: "2025-05-01"
+  scene: kameyama
+  coords: [33.9574, 130.9450]
+  name: Kameyama Hachimangu
+  zh: 龜山八幡宮
+  place: Karato, Shimonoseki
+  did: climbed the stairs from the great granite torii
+  with: [mom, dad, two younger brothers]
+  map: 亀山八幡宮 下関市
+- date: "2025-05-01"
+  scene: nisshin
+  coords: [33.9589, 130.9475]
+  name: Sino-Japanese Peace Memorial House
+  zh: 日清講和紀念館
+  place: Shimonoseki
+  did: stopped where the treaty of 1895 is remembered
+  with: [mom, dad, two younger brothers]
+  map: 日清講和記念館
+- date: "2025-05-01"
+  scene: akama
+  coords: [33.9597, 130.9485]
+  name: Akama Shrine
+  zh: 赤間神宮
+  place: Shimonoseki
+  did: looked up at a gate shaped like the Dragon Palace
+  with: [mom, dad, two younger brothers]
+  map: 赤間神宮
+- date: "2025-05-01"
+  scene: oskmoji
+  coords: [33.9461, 130.9622]
+  name: Former Osaka Shosen Building
+  zh: 舊大阪商船
+  place: Moji, Kitakyushu
+  did: passed its orange walls and corner tower twice
+  with: [mom, dad, two younger brothers]
+  map: 旧大阪商船 門司港
 
 # Setouchi Triennale, Japan, autumn 2025 (dates from the photos, in the order they were taken; the new museum in Naoshima,
 #   without a photo, is on the day and in the place Yen gave)

@@ -298,7 +298,7 @@ const Iso = (() => {
     hipRoof(x0, y0, x1, y1, z, h, along, mat, o = {}) {
       const X = along === 'x', v = o.over || 0, w = o.w == null ? 1 : o.w, P = (a, b, k) => X ? [a, b, k] : [b, a, k], u = o.ends == null ? v : o.ends, [a0, a1, b0, b1] = X ? [x0 - u, x1 + u, y0 - v, y1 + v] : [y0 - u, y1 + u, x0 - v, x1 + v];
       const R = (b1 - b0) / 2, m = (b0 + b1) / 2, S = (o.top || 1) * R, g = Math.min((o.hip == null ? .5 : o.hip) * R, S, (a1 - a0) / 2), sag = o.sag || 0, curl = o.curl || 0, th = o.eave == null ? .1 : o.eave, rim = o.rim || mat, bend = sag || curl;
-      const p = t => t * (1 - sag) + sag * t * t, H = h / (1 - p(v / S)), foot = z + .06 - H * p(v / S), D = Math.min(R, (a1 - a0) / 2) * .95;
+      const p = t => t * (1 - sag) + sag * t * t, H = h / (1 - p(v / S)), foot = z + .06 + curl * .35 - H * p(v / S), D = Math.min(R, (a1 - a0) / 2) * .95;
       const rise = (d, s) => foot + H * p(s / S) + curl * Math.max(0, 1 - d / D) ** 2 * Math.max(0, 1 - s / D);
       const slope = (k, a, s) => P(a, m + k * (R - s), rise(Math.min(a - a0, a1 - a), s)), end = (e, b, s) => P(e > 0 ? a1 - s : a0 + s, b, rise(Math.min(b - b0, b1 - b), s));
       const cuts = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), rows = [...(g ? cuts(0, g, bend ? 3 : 1) : [0]), ...(S - g > 1e-6 ? cuts(g, S, bend ? 4 : 1).slice(1) : [])], N = curl ? 10 : 1, T = cuts(0, 1, N).map(t => (1 - Math.cos(t * Math.PI)) / 2), up = .02;
@@ -320,6 +320,7 @@ const Iso = (() => {
       if (S - g > 1e-6 && !o.top) {
         const c = a1 - g, G = rows.filter(s => s > g - 1e-6), set = o.set || .1, q = (k, s, t) => { const r = slope(k, c, s); return P(c - t, m + k * (R - s), r[2]); };
         for (let j = 0; j + 1 < G.length; j++) cell([q(-1, G[j], set), q(1, G[j], set), q(1, G[j + 1], set), q(-1, G[j + 1], set)], o.wall || 'concrete', P(1, 0, 0));
+        if (g) this.face([q(-1, g, set), q(1, g, set), q(1, g, 0), q(-1, g, 0)], mat, { out: [0, 0, 1] });
         for (const k of [-1, 1]) strip(G.map(s => slope(k, c, s)), .13, this.tone(rim, X ? 'r' : 'l'), P(1, 0, 0));
       }
       if (th) { strip(T.map(t => slope(1, a0 + (a1 - a0) * t, 0)), th, this.tone(rim, X ? 'l' : 'r'), P(0, 1, 0)); if (g) strip(T.map(t => end(1, b0 + (b1 - b0) * t, 0)), th, this.tone(rim, X ? 'r' : 'l'), P(1, 0, 0)); }
