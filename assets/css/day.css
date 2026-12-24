@@ -85,22 +85,19 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .seg button:not([aria-current]):hover { color: var(--ink); }
   .seg.pill button:not(.now):is(:hover, :focus-visible)::after { max-width: 6.5em; margin-left: 8px; opacity: 1; }
 }
-/* the time in the middle of the line, the weekday on its right; in the timeline, the day's date and how long ago */
-.when { grid-column: 2; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 9px; align-items: center; min-height: 44px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+/* the time in the middle of the line, the weekday on its right. Not in the timeline: there the date is on the ruler */
+.when { grid-column: 2; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 9px; align-items: center; min-height: 44px; font-family: var(--mono); font-variant-numeric: tabular-nums; transition: opacity .3s ease, visibility .3s; }
 .when b { grid-column: 2; font-size: 16px; line-height: 1.35; font-weight: 400; white-space: nowrap; }
 .when > span { grid-column: 3; font-size: 16px; line-height: 1.35; text-transform: uppercase; white-space: nowrap; }
 #date, #clock { transition: color .3s ease; }
-/* the time and the date (#date), and the two lines beside them (#clock), lie on top of each other and cross-fade
-   (day.js dialTo); the one going out also goes soft, so for the moment the two overlap they never read as a jumble */
-#date, #clock { display: grid; }
-#date { justify-items: center; }
+body:has(#tl:not([hidden], .clear)) .when { opacity: 0; visibility: hidden; }
+/* the words beside the time, the old ones and the new, lie on top of each other and cross-fade (day.js headerNow); the
+   ones going out also go soft, so for the moment the two overlap they never read as a jumble */
+#clock { display: grid; }
 .when .face { grid-area: 1 / 1; opacity: 0; filter: blur(3px); transition: opacity .35s ease, filter .35s ease; }
 .when .face.on { opacity: 1; filter: none; }
-.when.is-past-day b, .when.is-past-day > span { color: var(--accent-ink); }
-/* in the timeline the date and its words are one line: 2026.12.24 · TODAY */
-@media (min-width: 700.02px) { body.tl-in .when > span .face.on::before { content: '· '; } }
 /* the colour change fades on the date and the line only; the digit strips inside keep their own roll
-   (.dial .strip, .roll .rs) and take the colour from them */
+   (.roll .rs) and take the colour from them */
 .when b span { color: inherit; font-size: inherit; }
 /* the live time in the date card: HH:MM:SS, each digit rolls (sky.js rollClock) */
 .roll { display: inline-flex; font-variant-numeric: tabular-nums; vertical-align: bottom; }
@@ -108,11 +105,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .roll .rs { display: grid; transition: transform .42s cubic-bezier(.25, .9, .3, 1); }
 .roll .rs span, .roll > span { height: 1.35em; line-height: 1.35em; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* in the timeline the date turns like a dial (day.js dialTo) */
-.dial { display: inline-flex; font-variant-numeric: tabular-nums; }
-.dial .dg { display: inline-block; height: 1.35em; overflow: hidden; vertical-align: bottom; }
-.dial .strip { display: grid; transition: transform .7s cubic-bezier(.25, .9, .3, 1); }
-.dial .strip span { height: 1.35em; line-height: 1.35em; }
 @media (max-width: 700px) {
   .top { gap: 6px; }
   .brand { font-size: 13.5px; letter-spacing: .06em; }
@@ -380,8 +372,9 @@ body.tl-in .more { height: 40px; }
 .more.off { opacity: 0; }
 
 /* ---------- the timeline: specimens on squared paper, over a ruler ----------
-   Every building kept, oldest on the left: the chosen one in the middle, in colour, with its stamp; the others either
-   side as line drawings with their numbers (iso.css .is-linework). Under them the ruler's tape slides under a fixed needle. */
+   Every building kept, oldest on the left: the chosen one in the middle, in colour, over its name and its place; the others
+   either side as line drawings (iso.css .is-linework). Under them the date, on a fixed needle, and the ruler that slides
+   under it. Nothing here moves by itself: day.js paintTl places all of it. */
 .tlm { position: relative; min-height: 100%; display: flex; flex-direction: column; padding-top: var(--top-h); overflow: hidden; }
 /* the squared paper, clear in the middle where the words are; its lines a little stronger after dark */
 .tlm::before { content: ''; position: absolute; inset: var(--top-h) 0 0; pointer-events: none; --line: color-mix(in srgb, var(--ink) calc(7% + var(--night) * 1%), transparent);
@@ -389,68 +382,69 @@ body.tl-in .more { height: 40px; }
   -webkit-mask: radial-gradient(ellipse 34% 52% at 50% 52%, rgba(0, 0, 0, .12) 50%, #000); mask: radial-gradient(ellipse 34% 52% at 50% 52%, rgba(0, 0, 0, .12) 50%, #000); }
 .tl-stage { position: relative; flex: 1 1 200px; min-height: 150px; max-height: 640px; margin-top: auto; padding-top: 14px; display: grid; place-items: end center;
   touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
-/* the line they all stand before */
-.tl-stage::before { content: ''; position: absolute; left: 0; right: 0; bottom: 24%; border-top: 1px solid var(--edge); }
 /* one row of days, all line drawings; the chosen one has its colours laid over the lines (.ink), from the ground up */
-.tl-row { position: relative; width: 0; height: 0; transform: translateX(var(--pull, 0px)); }
-.tl-row.snap { transition: transform .35s var(--ease); }
-.tl-nb { position: absolute; bottom: 0; left: 0; transform: translateX(calc(var(--x, 0px) - 50%)); transition: transform .5s var(--ease), opacity .35s ease; animation: nb-in .4s ease; }
+.tl-row { position: relative; width: 0; height: 0; }
+.tl-nb { position: absolute; bottom: 0; left: 0; transition: opacity .35s ease; animation: nb-in .4s ease; will-change: transform; }
 .tl-b { position: relative; }
 .tl-b .iso-strokes { transition: stroke .3s ease; }
-.ink { position: absolute; inset: 0; opacity: calc(1 - var(--p, 0)); transition: opacity .2s ease; }
-.ink.out { opacity: 0; }
+.ink { position: absolute; inset: 0; }
 @property --up { syntax: '<number>'; inherits: false; initial-value: 100; }
 .ink.rise { --edge-at: calc(var(--up) * 1%); -webkit-mask: linear-gradient(to top, #000 var(--edge-at), transparent calc(var(--edge-at) + 16%)); mask: linear-gradient(to top, #000 var(--edge-at), transparent calc(var(--edge-at) + 16%)); animation: ink-up var(--ms, .8s) cubic-bezier(.35, .1, .3, 1) both; }
 @keyframes ink-up { from { --up: -16; } to { --up: 100; } }
-.tl-nb::after { content: attr(data-no); position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(calc(var(--in, 0px) - 50%)); font: 12.5px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
-.tl-nb:is(.mute, .on)::after { visibility: hidden; }
 @keyframes nb-in { from { opacity: 0; } }
-@media (hover: hover) { .tl-nb:not(.on):hover .is-linework { --pen: var(--ink); } .tl-nb:hover::after { color: var(--ink); } }
+@media (hover: hover) { .tl-nb:not(.on):hover .is-linework { --pen: var(--ink); } }
 .tl-nb.on { z-index: 1; }
 .tl-nb.far { visibility: hidden; }
 .tl-stage:focus-visible { outline-offset: -6px; }
-.tl-cap { position: relative; width: min(840px, 100% - 2 * var(--side)); margin: 18px auto 0; min-height: 174px; padding-bottom: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity .3s ease; }
-.tl-cap.hide { opacity: 0; }
-.tl-cap .n { margin: 0; font: 400 clamp(32px, 3.2vw, 46px)/1.06 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
-.tl-cap .s { margin: 6px 0 0; font-size: 15.5px; line-height: 1.5; color: var(--ink-soft); text-wrap: balance; }
-/* the stamp: number, place and daylight in a frame with a collector's corners */
-.stamp { --c: linear-gradient(var(--ink-soft), var(--ink-soft)); margin: 14px 0 0; display: flex; align-items: center; border: 1px solid var(--rule); font: 13.5px/1 var(--mono); font-variant-numeric: tabular-nums; text-transform: uppercase; white-space: nowrap; position: relative; }
-.stamp::before { content: ''; position: absolute; inset: -1px; pointer-events: none;
-  background: var(--c) 0 0 / 9px 1px, var(--c) 0 0 / 1px 9px, var(--c) 100% 0 / 9px 1px, var(--c) 100% 0 / 1px 9px, var(--c) 0 100% / 9px 1px, var(--c) 0 100% / 1px 9px, var(--c) 100% 100% / 9px 1px, var(--c) 100% 100% / 1px 9px; background-repeat: no-repeat; }
-.stamp > span { padding: 12px 16px; }
-.stamp > span + span { position: relative; }
-.stamp > span + span::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; border-left: 1px solid var(--rule); }
-#tlSun { display: flex; align-items: center; gap: 9px; }
-#tlSun svg { width: 20px; height: 12px; color: var(--accent); }
+/* the name and the place; they go as the building leaves the needle (--words). The height holds the longest of them */
+.tl-cap { position: relative; width: min(840px, 100% - 2 * var(--side)); margin: 20px auto 0; min-height: 132px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.tl-cap .n, .tl-cap .s { margin: 0; opacity: var(--words, 1); }
+.tl-cap .n { font: 400 clamp(32px, 3.2vw, 46px)/1.06 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
+.tl-cap .s { margin-top: 10px; font: 14.5px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; }
 
-.ruler { position: relative; margin-top: auto; padding: 10px 0 calc(var(--gap) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--rule); background: var(--bg); }
-.stats { display: flex; justify-content: space-between; gap: 16px; padding: 0 var(--side); font: 13px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; }
-/* the tape: a long mark for every building kept, and between them nine short ones, the fifth longer. They run on past
-   both ends, fainter: days before the first, and days still to come */
-.ruler-track { --step: 80px; --tick: color-mix(in srgb, var(--ink) 34%, transparent); position: relative; height: 68px; margin-top: 2px; overflow: hidden; touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
-.tape { position: absolute; left: 50%; top: 14px; height: 100%; width: 0; transform: translateX(var(--tape, 0px)); transition: transform .5s var(--ease); }
-.tape::before { content: ''; position: absolute; top: 0; left: calc(var(--step) * -40); width: calc(var(--step) * 80 + 1px + var(--step) * 20); height: 13px; border-top: 1px solid var(--edge);
-  background: repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px calc(var(--step) / 2)) 0 0 / 100% 13px no-repeat, repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px calc(var(--step) / 10)) 0 0 / 100% 7px no-repeat; }
-.mark { position: absolute; left: calc(var(--k) * var(--step)); top: -6px; width: 1px; height: 24px; background: var(--ink); }
-.mark span, .mark b { position: absolute; left: 0; transform: translateX(-50%); font: 12.5px/1.3 var(--mono); font-variant-numeric: tabular-nums; text-transform: uppercase; white-space: nowrap; }
-.mark span { top: 28px; color: var(--ink-soft); }
-.mark b { top: 44px; font-weight: 500; font-size: 11.5px; }
-/* the needle: always in the middle, under the building */
-.needle { position: absolute; left: 50%; top: 0; width: 2px; height: 34px; margin-left: -1px; background: var(--accent); pointer-events: none; }
-.needle::before { content: ''; position: absolute; left: -4px; top: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+/* the ruler: no frame. The squared paper fades out over it, and its two tracks fade into the paper at both ends */
+.ruler { position: relative; margin-top: auto; padding-bottom: calc(var(--gap) + env(safe-area-inset-bottom, 0px)); background: linear-gradient(color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 56px); }
+.ruler-track { position: relative; height: 104px; touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
 .ruler-track:focus-visible { outline-offset: -3px; }
-/* under a finger everything keeps up with it */
-.tlm.drag .tape { transition: none; } .tlm.drag .tl-nb { transition-duration: .16s; }
-.ruler, .tlm::before, .tl-stage::before { transition: opacity .35s ease; }
-#tl.clear :is(.tl-cap, .ruler, .tl-nb:not(.on)), #tl.clear .tlm::before, #tl.clear .tl-stage::before { opacity: 0; }
+/* the day under the needle, the only date on the page */
+.tl-date { position: absolute; left: 0; right: 0; top: 8px; text-align: center; font: 16px/1.35 var(--mono); text-transform: uppercase; pointer-events: none; }
+.tl-date .y { transition: color .4s ease; }
+.tl-date .y.new { color: var(--accent); transition: none; }
+/* each figure on a strip that turns to its number, the month on one of its own */
+.dial { display: inline-flex; font-variant-numeric: tabular-nums; }
+.dial .y { display: inline-flex; }
+.dial .dg { display: inline-block; height: 1.35em; overflow: hidden; vertical-align: bottom; }
+.dial .strip { display: grid; transition: transform .32s cubic-bezier(.25, .9, .3, 1); }
+.dial .strip span { height: 1.35em; line-height: 1.35em; }
+.rail { position: absolute; inset: 38px 0 0; overflow: hidden; --ends: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); -webkit-mask: var(--ends); mask: var(--ends); }
+.tape { position: absolute; left: var(--mid, 50%); top: 0; width: 0; height: 100%; will-change: transform; }
+.tape > * { position: absolute; }
+/* the upper track: a hairline every tenth of the way, a longer one for every building kept, all standing on one line */
+.ticks { top: 9px; height: 9px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 34%, transparent) 0 1px, transparent 1px calc(var(--step) / 10)); }
+.mark { top: 3px; height: 15px; width: 1px; background: color-mix(in srgb, var(--ink) 62%, transparent); }
+/* the lower track: a line for every year, and its number under it. The year under the needle in ink, the others faint
+   (their numbers less so: they are there to be read) */
+.yr { top: 22px; height: 2px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.yr b { position: absolute; left: 0; top: 9px; font: 13px/1.4 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.yr.on { background: var(--ink); } .yr.on b { color: var(--ink); }
+/* the needle: always in the middle, through both tracks */
+.needle { position: absolute; left: var(--mid, 50%); top: 36px; width: 2px; height: 31px; margin-left: -.5px; background: var(--accent); pointer-events: none; }
+.stats { margin: 0; padding: 0 var(--side); text-align: center; font: 12.5px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--ink-soft); }
+.tl-cap, .ruler, .tlm::before { transition: opacity .35s ease; }
+#tl.clear :is(.tl-cap, .ruler, .tl-nb:not(.on)), #tl.clear .tlm::before { opacity: 0; }
+.tlm.drag .tl-stage, .tlm.drag .ruler-track { cursor: grabbing; }
 @media (max-width: 700px) {
-  .ruler-track { --step: 60px; }
-  .tl-cap { margin-top: 12px; min-height: 142px; }
-  .tl-cap .s { font-size: 14.5px; }
-  .stamp { margin-top: 10px; font-size: 11.5px; } .stamp > span { padding: 10px 9px; } #tlSun { gap: 6px; } #tlSun svg { width: 16px; }
+  .tl-cap { margin-top: 14px; min-height: 148px; }
+  .tl-cap .s { margin-top: 8px; font-size: 13.5px; }
   .stats { font-size: 11.5px; letter-spacing: 0; }
 }
-@media (max-width: 360px) { .stamp { font-size: 10.5px; } .stamp > span { padding: 9px 6px; } #tlMonth { display: none; } } /* the date is in the top line */
+/* a phone on its side: everything lower, so the ruler (and with it the date) is on the screen */
+@media (max-height: 480px) {
+  .tl-stage { flex-basis: 80px; min-height: 80px; padding-top: 6px; }
+  .tl-cap { margin-top: 6px; min-height: 84px; }
+  .tl-cap .n { font-size: 26px; } .tl-cap .zh { margin-top: 0; } .tl-cap .s { margin-top: 2px; font-size: 13px; }
+  .ruler { padding-bottom: 6px; } .ruler-track { height: 96px; } .stats { font-size: 11px; }
+}
 
 /* less motion asked for: everything goes straight to its result, here and whatever day.js sets on an element itself */
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

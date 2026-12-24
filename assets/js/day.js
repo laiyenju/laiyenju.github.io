@@ -49,7 +49,7 @@ function checkMemory(m) {
   if (missing.length) console.warn(`Memory "${m.name || m.date}" is missing: ${missing.join(', ')}`);
   return !missing.length;
 }
-/* Each fact is said once, in one place: when (the accent line above the title, or the top line in the timeline),
+/* Each fact is said once, in one place: when (the accent line above the title, or over the needle in the timeline),
    what (the title), where (the line under it, a Google Maps link) and what happened (the sentence). */
 function placeFor(m) {
   return `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.map || m.name + ', ' + m.place)}" target="_blank" rel="noopener">${escHtml(m.place)} ↗</a>`;
@@ -583,48 +583,17 @@ function timelineEntries() {
   // every place in days.yml up to today, newest first; today's building (the last of today's places) is the today entry,
   // and today's earlier places stand before it like any other day's
   const kept = MEMORIES.filter(m => m.date <= todayISO() && checkMemory(m) && m !== here).sort(byDate).reverse();
-  const entry = m => ({ date: m.date, id: m.id, m, scene: m.scene, opts: {}, ...namesOf(m), html: sentenceFor(m) });
-  return [Object.assign(here ? entry(here) : { date: todayISO(), id: todayISO(), scene: today.scene, name: today.name, html: today.meta }, { today: true, opts: today.opts })]
+  const entry = m => ({ date: m.date, id: m.id, m, scene: m.scene, opts: {}, ...namesOf(m) });
+  return [Object.assign(here ? entry(here) : { date: todayISO(), id: todayISO(), scene: today.scene, name: today.name }, { today: true, opts: today.opts })]
     .concat(kept.map(entry));
 }
-/* ---------- timeline mode ----------
-   Days go left (oldest) to right (today), like the homepage: one row of line drawings, the chosen one in the middle with
-   its colours laid over the lines. Changing day: the row slides, the colours drain from one building and rise in the
-   next from the ground up, and the date at the top turns like a dial. Tapping the building opens that day's record. */
-const TL = { list: [], idx: 0, quiet: 0 };
-function tlEntries() { return timelineEntries().slice().reverse(); }
-// The time in the top line. live (now: the home page, a work, a note): the time, rolling each second (sky.js rollClock),
-// and today's weekday beside it ("Fri"). Otherwise (the timeline): the date, its digits turning like a dial, and
-// "Seven years ago" beside it ("This year" earlier this year, "Today" on today); past: a day gone by, in the accent (.past-tag).
-// Both are in the same place at the same size, so nothing goes away in between: the time and the date sit on top of
-// each other and cross-fade (.face, day.css), and so do the words beside them (two slots, the new words in the other).
-function dialTo(iso, sub, live = false, past = false) {
-  const el = $('date'), text = iso.replace(/-/g, '.');
-  $('whenCard').classList.toggle('is-past-day', past);
+// The time in the top line, rolling each second (sky.js rollClock), and today's weekday beside it ("Fri"). The words
+// beside it cross-fade when they change: two slots, the new words in the other (.face, day.css). In the timeline the
+// top line says no time: the date there is the one over the ruler's needle (turnDate).
+function headerNow() {
   syncCardRole();
-  if (!$('clockRoll')) {
-    el.innerHTML = '<span class="face on"><span class="roll" id="clockRoll"></span></span><span class="face" id="dayFace" aria-hidden="true"></span>';
-    siteSky.rollClock($('clockRoll'));
-  }
-  const face = $('dayFace');
-  if (!live) {
-    if (!face.firstChild || face.firstChild.children.length !== text.length) {
-      face.innerHTML = `<span class="dial">${[...text].map(ch => /\d/.test(ch)
-        ? `<span class="dg"><span class="strip">${'0123456789'.split('').map(n => `<span>${n}</span>`).join('')}</span></span>` : `<span>${ch}</span>`).join('')}</span>`;
-    }
-    // coming in from the time, the date is already set as it fades in; from one day to the next, its digits turn
-    const turn = face.classList.contains('on');
-    [...face.firstChild.children].forEach((c, k) => {
-      const strip = c.querySelector('.strip');
-      if (!strip) return;
-      strip.style.transition = turn ? '' : 'none';
-      strip.style.transitionDelay = (k * 35) + 'ms';
-      strip.style.transform = `translateY(${-(+text[k]) * 1.35}em)`;
-    });
-  }
-  el.children[0].classList.toggle('on', live); el.children[0].setAttribute('aria-hidden', String(!live));
-  face.classList.toggle('on', !live); face.setAttribute('aria-hidden', String(live));
-  const c = $('clock');
+  if (!$('clockRoll')) { $('date').innerHTML = '<span class="roll" id="clockRoll"></span>'; siteSky.rollClock($('clockRoll')); }
+  const c = $('clock'), sub = cardSub();
   if (c._key === sub) return;
   if (!c._key) { c.innerHTML = '<span class="face on"></span><span class="face" aria-hidden="true"></span>'; c.firstChild.textContent = sub; }
   else {
@@ -636,148 +605,345 @@ function dialTo(iso, sub, live = false, past = false) {
   c._key = sub;
 }
 const small = () => innerWidth < 700;
-// the timeline's buildings, all at one scale: as large as the row allows
-function tlScale(D) { const st = $('tlStage'); return Math.max(.3, Math.min(st.clientWidth * (small() ? .74 : .8) / D.w, st.clientHeight * .95 / Math.max(D.h, 335), 1.6)); }
-/* The ruler under the timeline: a tape under a fixed needle, like a tuning dial. One long mark for every building kept,
-   evenly spaced, oldest on the left, with its date under it (the year where it changes); nine short ones between (the
-   tape's own background, day.css). Changing day slides the tape; drag it to scrub, or tap a mark. */
-const stepOf = () => small() ? 60 : 80;
+
+/* ---------- timeline mode ----------
+   Days go left (oldest) to right (today): a row of line drawings, the chosen one in the middle with its colours laid over
+   the lines, and under it a ruler like a caliper's, two tracks under a fixed needle. The upper one has a mark for every
+   building kept, evenly spaced; the lower one a line for every year, with a gap where the year changes (years with
+   nothing kept are not there).
+   One number moves all of it: TL.pos, the place under the needle, in days along the list (3.5 is half way from the
+   fourth to the fifth). A finger, a glide or a key only changes TL.pos; paintTl draws whatever it says. */
+const TL = { list: [], idx: -1, to: 0, pos: 0, v: 0, raf: 0, paint: 0, pause: 0, grab: null, quiet: 0,
+  years: [], gaps: [], nbs: [], w: [], X: [], ink: null, inked: -1, step: 80, vw: 0 };
+function tlEntries() { return timelineEntries().slice().reverse(); }
+const YEAR_GAP = 10;                    // px between two years' lines
+const FLING = { ms: 200, days: 5 };     // let go while moving: it glides on for this much of its speed, this many days at most
+const SPRING = { w: .02, z: .76 };      // the last half day: a quick spring onto the mark, past it by 2.5% at most
+const DETENT = { px: 14, ms: 50 };      // the gap between two years holds: a finger this far either side of it, a glide this long
+const NEAR = 8;                         // how many days either side are drawn, ready to slide in
+
+/* the ruler */
 function renderRuler() {
-  const list = TL.list;
-  $('tape').innerHTML = list.map((x, k) => {
-    const [y, m, d] = x.date.split('-'), was = k ? list[k - 1].date : '';
-    return `<span class="mark" style="--k:${k}">${x.date === was ? '' : `<span>${x.today ? 'Today' : `${m}.${d}`}</span>`}${y === was.slice(0, 4) ? '' : `<b>${y}</b>`}</span>`;
-  }).join('');
+  const list = TL.list, end = list.length - 1, t = $('rulerTrack'), step = TL.step = small() ? 60 : 80, past = 30; // days of ruler past both ends
+  TL.vw = t.clientWidth;
+  t.style.setProperty('--step', step + 'px'); t.style.setProperty('--mid', Math.round(TL.vw / 2) + 'px');
+  TL.years = [];
+  list.forEach((x, k) => {
+    const y = x.date.slice(0, 4), was = TL.years[TL.years.length - 1];
+    if (was && was.y === y) was.to = k; else TL.years.push({ y, from: k, to: k });
+  });
+  TL.gaps = TL.years.slice(1).map(t => t.from - .5);
+  $('tape').innerHTML = `<i class="ticks" style="left:${-past * step}px;width:${(end + 2 * past) * step + 1}px"></i>`
+    + list.map((x, k) => `<i class="mark" style="left:${k * step}px"></i>`).join('')
+    + TL.years.map((t, i) => {
+      t.l = i ? (t.from - .5) * step + YEAR_GAP / 2 : -past * step;
+      t.r = i < TL.years.length - 1 ? (t.to + .5) * step - YEAR_GAP / 2 : (end + past) * step;
+      return `<span class="yr" style="left:${t.l}px;width:${t.r - t.l}px"><b>${t.y}</b></span>`;
+    }).join('');
+  $('tape').querySelectorAll('.yr').forEach((el, i) => { TL.years[i].el = el; TL.years[i].b = el.firstChild; el.classList.toggle('on', !!TL.list[TL.idx] && TL.list[TL.idx].date.startsWith(TL.years[i].y)); });
 }
-function slideTape(px = TL.idx * stepOf()) { $('rulerTrack').style.setProperty('--tape', -px + 'px'); }
-function markRuler() {
-  const x = TL.list[TL.idx], t = $('rulerTrack'), d = parseDay(x.date);
-  t.setAttribute('aria-valuenow', TL.idx + 1);
-  t.setAttribute('aria-valuetext', x.today ? 'Today' : `${x.name}, ${x.date}`);
-  $('tlMonth').textContent = `${MON[d.m - 1]} ${d.y}`;
-  if (!TL.drag) slideTape();
-  if (!TL.next) TL.next = setTimeout(drawNext, 120);
-  placeRow();
+// the date over the needle, "2026 · DEC 24": the year, the month and the day each turn to their place. A new year shows
+// in the accent for a moment
+function turnDate(d, calm, newYear) {
+  const el = $('tlDate');
+  if (!el.firstChild) {
+    const strip = list => `<span class="dg"><span class="strip">${list.map(v => `<span>${v}</span>`).join('')}</span></span>`, n = strip([...'0123456789']);
+    el.innerHTML = `<span class="dial"><span class="y">${n.repeat(4)}</span><span>&nbsp;·&nbsp;</span>${strip(MON)}<span>&nbsp;</span>${n}${n}</span>`;
+  }
+  const at = [...String(d.y)].map(Number).concat(d.m - 1, [...pad(d.d)].map(Number));
+  el.querySelectorAll('.strip').forEach((s, k) => { s.style.transition = calm ? 'none' : ''; s.style.transform = `translateY(${-at[k] * 1.35}em)`; });
+  if (!newYear || calm) return;
+  const y = el.querySelector('.y');
+  y.classList.add('new'); clearTimeout(TL.flash); TL.flash = setTimeout(() => y.classList.remove('new'), 350);
 }
-/* The other days stand either side of the chosen one as line drawings with their numbers. Tap one to go to it. A drawing
-   takes a moment to make (longer on a phone), so only the three days either side are made, one at a time, the nearest
-   first; they wait while a day is changing, and the next ones are made as you come near them (markRuler). */
-const specimen = k => 'No. ' + String(k + 1).padStart(3, '0');
+
+/* the row: every building at one scale, as large as it allows, side by side. A drawing takes a moment to make (longer on a
+   phone), so they are made one at a time while nothing moves, the nearest first (drawNext), and none while it slides */
+function tlScale(D) { const st = $('tlStage'); return Math.max(.2, Math.min(st.clientWidth * (small() ? .74 : .8) / D.w, st.clientHeight * .95 / Math.max(D.h, 335), 1.6)); }
 const drawingFor = x => drawingOf(x.scene, { notes: NOTES, ...x.opts });
-const dayAt = k => [...$('tlRow').children].find(nb => +nb.dataset.k === k) || null;
-// a day in the row: its line drawing (.tl-b), and its colours over it while it is the chosen one (inkIn)
+const dayAt = k => TL.nbs[k] || null;
+// a day in the row: its line drawing (.tl-b), and its colours over it while it is the chosen one (inkDay)
 function makeDay(k) {
-  const x = TL.list[k], D = drawingFor(x), f = tlScale(D), nb = document.createElement('div'), b = document.createElement('div'), el = Iso.make(D);
-  nb.className = 'tl-nb far'; nb.dataset.k = k; nb.dataset.no = `${specimen(k)} · ${x.today ? 'Today' : 'Past'}`;
-  b.className = 'tl-b'; b.style.width = Math.round(D.w * f) + 'px'; b.style.height = Math.round(D.h * f) + 'px';
+  const D = drawingFor(TL.list[k]), f = tlScale(D), nb = document.createElement('div'), b = document.createElement('div'), el = Iso.make(D);
+  nb.className = 'tl-nb far' + (k === TL.idx ? ' on' : ''); nb.dataset.k = k; nb._off = true;
+  TL.w[k] = Math.round(D.w * f); TL.nbs[k] = nb;
+  b.className = 'tl-b'; b.style.width = TL.w[k] + 'px'; b.style.height = Math.round(D.h * f) + 'px';
   el.classList.add('is-linework'); b.append(el); nb.append(b); $('tlRow').append(nb);
+  placeDays();
   return nb;
 }
-// the colours of the chosen day: over its lines, from the ground up (day.css .ink)
-function inkIn(nb, ms) {
-  const ink = document.createElement('div'), el = Iso.make(drawingFor(TL.list[+nb.dataset.k]));
+// the middle of every building along the row (one not drawn yet takes a usual width)
+function placeDays() {
+  const gap = small() ? 26 : 64, least = small() ? 0 : 330, half = k => (TL.w[k] || (small() ? TL.vw * .74 : 340)) / 2;
+  TL.X = [0];
+  for (let k = 1; k < TL.list.length; k++) TL.X[k] = TL.X[k - 1] + Math.max(half(k - 1) + gap + half(k), least);
+}
+// from a place in days to px along the row, and back
+function rowAt(p) { const X = TL.X, k = cl(Math.floor(p), 0, Math.max(0, X.length - 2)); return X[k] + ((X[k + 1] || X[k] + 400) - X[k]) * (p - k); }
+function dayOf(px) { const X = TL.X; let k = 0; while (k < X.length - 2 && X[k + 1] <= px) k++; return k + (px - X[k]) / ((X[k + 1] || X[k] + 400) - X[k]); }
+// the colours of the chosen day: over its lines, from the ground up in ms (day.css .ink)
+function inkDay(ms) {
+  if (TL.ink && TL.inked === TL.idx) return;
+  const nb = dayAt(TL.idx) || makeDay(TL.idx), ink = document.createElement('div'), el = Iso.make(drawingFor(TL.list[TL.idx]));
+  if (TL.ink) TL.ink.remove();
   ink.className = 'ink'; el.classList.add('is-print'); ink.append(el);
   if (ms) { ink.style.setProperty('--ms', ms + 'ms'); ink.classList.add('rise'); ink.addEventListener('animationend', ev => { if (ev.target === ink) ink.classList.remove('rise'); }); }
-  nb.firstChild.append(ink);
+  nb.firstChild.append(ink); TL.ink = ink; TL.inked = TL.idx;
 }
-// every other day's colours drain away
-function drain(but, now) {
-  for (const ink of $('tlRow').querySelectorAll('.ink')) {
-    if (ink.closest('.tl-nb') === but) continue;
-    if (now) { ink.remove(); continue; }
-    ink.style.opacity = getComputedStyle(ink).opacity; ink.getBoundingClientRect(); // from where the finger left it
-    ink.style.opacity = ''; ink.classList.add('out'); setTimeout(() => ink.remove(), 220);
-  }
-}
+const roomTl = () => `${innerWidth} ${$('tlStage').clientWidth} ${$('tlStage').clientHeight}`;
 function renderRow() {
-  $('tlRow').innerHTML = ''; clearTimeout(TL.next); TL.next = setTimeout(drawNext, 0);
-  inkIn(makeDay(TL.idx)); placeRow();
+  TL.room = roomTl(); $('tlRow').innerHTML = ''; TL.nbs = []; TL.w = []; TL.ink = null; TL.inked = -1;
+  makeDay(TL.idx); inkDay(0); paintTl(); drawSoon();
 }
+function drawSoon(ms = 120) { if (!TL.next) TL.next = setTimeout(drawNext, ms); }
 function drawNext() {
   TL.next = 0;
   if (tl.hidden) return;
-  if (performance.now() < TL.quiet) { TL.next = setTimeout(drawNext, 120); return; } // a day is changing: let it move
-  const i = [-1, 1, -2, 2, -3, 3].map(d => TL.idx + d).find(k => TL.list[k] && !dayAt(k));
-  if (i == null) return;
-  makeDay(i); placeRow();
-  TL.next = setTimeout(drawNext, 16);
+  if (TL.raf || TL.grab || performance.now() < TL.quiet) { drawSoon(160); return; }
+  for (const k in TL.nbs) if (Math.abs(k - TL.idx) > NEAR + 6) { TL.nbs[k].remove(); delete TL.nbs[k]; }
+  let k = -1;
+  for (let d = 1; d <= NEAR && k < 0; d++) k = [TL.idx - d, TL.idx + d].find(i => TL.list[i] && !dayAt(i)) ?? -1;
+  if (k < 0) return;
+  // drawn first and put on the page a moment later, so a finger never waits for both
+  const x = TL.list[k];
+  if (x._drawn) { makeDay(k); paintTl(); } else { drawingFor(x); x._drawn = true; }
+  drawSoon(16);
 }
-// their places, from the chosen one outwards: each stands clear of the one before it, and the first ones clear of the
-// name and the stamp under the chosen one. Only those the screen can show are painted
-function placeRow() {
-  const at = Math.max(0, TL.idx), W = $('tlStage').clientWidth, gap = small() ? 26 : 64, nbs = [];
-  for (const nb of $('tlRow').children) { nbs[+nb.dataset.k] = nb; nb.className = 'tl-nb far'; }
-  if (!nbs[at]) return;
-  const own = nbs[at].firstChild.offsetWidth / 2;
-  nbs[at].className = 'tl-nb on'; nbs[at].style.setProperty('--x', '0px');
-  for (const dir of [-1, 1]) {
-    let x = own;
-    for (let k = at + dir; nbs[k]; k += dir) {
-      const half = nbs[k].firstChild.offsetWidth / 2;
-      x = Math.max(x + gap + half, k === at + dir && !small() ? 330 : 0);
-      nbs[k].className = 'tl-nb' + (x - half > W / 2 + 40 ? ' far' : '');
-      nbs[k].style.setProperty('--x', (dir * x).toFixed(1) + 'px');
-      // its number (about 120px wide) moves in when the edge of the screen cuts the building; no room under what shows, no number
-      const cut = Math.max(0, x + 60 + 24 - W / 2);
-      nbs[k].style.setProperty('--in', (-dir * cut).toFixed(1) + 'px');
-      nbs[k].classList.toggle('mute', cut > Math.max(0, half - 60));
-      x += half;
-    }
+
+/* the picture at TL.pos */
+function paintTl() {
+  const end = TL.list.length - 1, p = TL.pos, at = cl(p, 0, end), there = Number.isInteger(p), dpr = devicePixelRatio || 1;
+  // the ruler, on whole pixels: its hairlines stay sharp. Each year's number stands under the middle of the part of its
+  // line that shows, and goes when that is too short for it
+  const px = Math.round(p * TL.step * dpr) / dpr, l = px - TL.vw * .46, r = px + TL.vw * .46;
+  $('tape').style.transform = `translate3d(${-px}px, 0, 0)`;
+  for (const t of TL.years) {
+    const a = Math.max(t.l, l), b = Math.min(t.r, r);
+    t.b.style.transform = `translateX(${(cl((a + b) / 2, t.l + 18, t.r - 18) - t.l).toFixed(1)}px) translateX(-50%)`;
+    t.b.style.opacity = cl((b - a) / 36, 0, 1).toFixed(2);
   }
+  // the row; only those the screen can show are painted
+  const mid = rowAt(p);
+  TL.nbs.forEach((nb, k) => {
+    const x = TL.X[k] - mid, off = Math.abs(x) - TL.w[k] / 2 > TL.vw / 2 + 40;
+    if (off !== nb._off) { nb._off = off; nb.classList.toggle('far', off); }
+    if (!off) nb.style.transform = `translate3d(${there ? Math.round(x - TL.w[k] / 2) : (x - TL.w[k] / 2).toFixed(2)}px, 0, 0)`;
+  });
+  // the day under the needle; a little past the middle between two, so a trembling finger does not flicker
+  if (Math.abs(p - TL.idx) > .53 && cl(Math.round(p), 0, end) !== TL.idx) turnTo(cl(Math.round(p), 0, end), TL.calm);
+  // its colours and its words go as it leaves the needle
+  if (TL.ink) TL.ink.style.opacity = (1 - cl(Math.abs(at - TL.inked) / .42, 0, 1)).toFixed(3);
+  $('tlCap').style.setProperty('--words', (1 - cl((Math.abs(at - TL.idx) - .2) / .26, 0, 1)).toFixed(3));
 }
+// city and country: "New York, USA"; a city that is its own country once, and Washington with its D.C.
 const countryOf = x => x.m ? x.m.country || 'Japan' : 'Taiwan';
-/* the stamp under the name: the building's number, its city and country, and how long the sun was up there that day
-   (sky.js daylight, from the date and the place's latitude; left out for a place with no coords) */
-function stampFor(x) {
-  const home = siteSky.HOME, at = x.m ? x.m.coords : [home.lat, home.lon], d = parseDay(x.date);
-  $('tlNo').textContent = specimen(TL.list.indexOf(x));
-  $('tlCity').textContent = (x.m ? x.m.place.split(', ').pop() : home.name) + ', '; $('tlPlace').textContent = countryOf(x);
-  $('tlSun').hidden = !at;
-  if (at) { const min = siteSky.daylight(d.y, d.m, d.d, at[0]); $('tlLight').textContent = `Daylight ${pad(Math.floor(min / 60))}h ${pad(min % 60)}m`; }
+const cityOf = x => x.m ? x.m.place.match(/[^,]+(, D\.C\.)?$/)[0].trim() : siteSky.HOME.name;
+// another day under the needle: its words, its date, its year (calm: with no click, all at once)
+function turnTo(k, calm) {
+  const was = TL.list[TL.idx], x = TL.list[k], d = parseDay(x.date), newYear = !!was && was.date.slice(0, 4) !== x.date.slice(0, 4), t = $('rulerTrack');
+  if (dayAt(TL.idx)) dayAt(TL.idx).classList.remove('on');
+  if (dayAt(k)) dayAt(k).classList.add('on');
+  TL.idx = k;
+  $('tlName').innerHTML = x.m ? x.title : x.scene === 'home' ? 'Home' : 'The office';
+  const city = cityOf(x), country = countryOf(x);
+  $('tlCity').textContent = city === country ? '' : city + ', '; $('tlPlace').textContent = country;
+  turnDate(d, calm, newYear);
+  for (const y of TL.years) y.el.classList.toggle('on', +y.y === d.y);
+  t.setAttribute('aria-valuenow', k + 1);
+  t.setAttribute('aria-valuetext', `${x.today ? 'Today, ' : ''}${LONG_MON[d.m - 1]} ${d.d}, ${d.y}${x.m ? ': ' + x.name : ''}`);
+  if (!calm) click(newYear);
 }
-// no lock: a new change interrupts the running one, so quick swipes feel continuous
+
+/* what moves it */
+// at once (first: as the timeline opens; instant; or less motion asked for), or gliding there
 function showTlDay(k, first, instant = false) {
-  const next = cl(k, 0, TL.list.length - 1);
-  if (next === TL.idx && !first) { letGo(); return; }
-  const token = ++TL.token, x = TL.list[next], years = fromDayMs(state.day).y - parseDay(x.date).y;
-  // quick chained swipes shorten the change instead of queueing it
-  const quick = performance.now() - (TL.last || 0) < 500, calm = first || instant || still(); TL.last = performance.now();
-  TL.idx = next; TL.quiet = first ? 0 : performance.now() + 900;
-  try { history.replaceState(null, '', '#day-' + x.id); } catch (e) {}
-  const nb = dayAt(next) || makeDay(next);
-  drain(null, calm); letGo(); markRuler();
-  inkIn(nb, calm ? 0 : quick ? 480 : 800);
-  dialTo(x.date, x.date === todayISO() ? 'Today' : ago(years), false, x.date !== todayISO());
-  const words = () => {
-    if (token !== TL.token) return;
-    $('tlName').innerHTML = x.m ? x.title : x.scene === 'home' ? 'Home' : 'The office';
-    $('tlNote').innerHTML = x.html || ''; stampFor(x);
-    $('tlCap').classList.remove('hide');
-  };
-  if (calm) { words(); return; }
-  $('tlCap').classList.add('hide'); setTimeout(words, quick ? 120 : 200);
+  const to = cl(k, 0, TL.list.length - 1);
+  if (!first && !instant && !still()) { glideTl(to); return; }
+  stopTl(); TL.pos = to; TL.calm = true; paintTl(); TL.calm = false;
+  inkDay(0); paintTl(); restTl();
 }
-// under a finger the row goes along a little and the colours drain (px, p: 0 to 1); let go, both come back
-function pullRow(px, p) { const row = $('tlRow'); row.classList.remove('snap'); row.style.setProperty('--pull', px + 'px'); row.style.setProperty('--p', p); }
-function letGo() { const row = $('tlRow'); row.classList.add('snap'); row.style.setProperty('--pull', '0px'); row.style.setProperty('--p', 0); }
+// one day on: from where it is going, so quick keys add up
+function stepTl(d) { showTlDay((TL.raf ? TL.to : TL.idx) + d); }
+function stopTl() { const on = !!TL.raf; cancelAnimationFrame(TL.raf); TL.raf = 0; TL.v = 0; TL.pause = 0; return on; }
+// v: how fast it is going, in days per ms. A long way slows down like a wheel; the last half day is a spring
+function glideTl(to, v = TL.v) {
+  if (tl.hidden) return;
+  if (still()) { showTlDay(to, false, true); return; }
+  TL.to = to; TL.v = cl(v, -.008, .008); TL.roll = Math.abs(to - TL.pos) > 1.01; TL.t = performance.now();
+  if (!TL.raf) TL.raf = requestAnimationFrame(frameTl);
+}
+function frameTl(now) {
+  if (tl.hidden) { stopTl(); return; }
+  let dt = cl(now - TL.t, 0, 34); TL.t = now;
+  if (TL.pause) { const held = Math.min(dt, TL.pause); TL.pause -= held; dt -= held; }
+  while (dt > 0) {
+    const h = Math.min(4, dt), d = TL.to - TL.pos, was = TL.pos;
+    dt -= h;
+    if (TL.roll && Math.abs(d) < .5) TL.roll = false;
+    if (TL.roll) TL.v = d / FLING.ms; else TL.v += (SPRING.w * SPRING.w * d - 2 * SPRING.z * SPRING.w * TL.v) * h;
+    TL.pos += TL.v * h;
+    // over the gap between two years: it catches for a moment, then drops into the new year
+    const gap = TL.gaps.find(g => (was - g) * (TL.pos - g) < 0);
+    if (gap) { TL.pos = gap + Math.sign(TL.v) * .04; TL.pause = DETENT.ms; break; }
+  }
+  const left = Math.abs(TL.to - TL.pos);
+  if (left < .002 && Math.abs(TL.v) < 5e-5) { stopTl(); TL.pos = TL.to; paintTl(); restTl(); return; }
+  paintTl();
+  if (left < .03 && !TL.pause) colourTl(); // as good as there
+  TL.raf = requestAnimationFrame(frameTl);
+}
+// the colours rise in the building it stopped at, faster when one just did
+function colourTl() {
+  if (TL.ink && TL.inked === TL.idx) return;
+  const now = performance.now(); inkDay(now - (TL.last || 0) < 900 ? 480 : 800); TL.last = now;
+}
+function restTl() {
+  colourTl(); drawSoon();
+  try { history.replaceState(null, '', '#day-' + TL.list[TL.idx].id); } catch (e) {}
+}
+
+/* by hand: the row or the ruler, whichever is under the finger, goes exactly with it, and the other keeps to it */
+// the place px further along, on the row or on the ruler
+const along = (p, px, row) => cl(row ? dayOf(rowAt(p) + px) : p + px / TL.step, -3, TL.list.length + 2);
+// what the hand feels there: past both ends it gives less and less; at the gap between two years it sticks, then lets go
+function feel(p, row) {
+  const end = TL.list.length - 1;
+  if (still()) return cl(p, 0, end);
+  if (p < 0 || p > end) { const e = p < 0 ? 0 : end; return e + Math.sign(p - e) * .45 * (1 - 1 / (Math.abs(p - e) * 1.2 + 1)); }
+  for (const g of TL.gaps) {
+    const z = DETENT.px / (row ? TL.X[g + .5] - TL.X[g - .5] : TL.step), u = (p - g) / z;
+    if (Math.abs(u) < 1) return g + z * (u - .92 * Math.sin(Math.PI * u) / Math.PI);
+  }
+  return p;
+}
+function moveTl(p) {
+  TL.pos = p;
+  if (!TL.paint) TL.paint = requestAnimationFrame(() => { TL.paint = 0; if (!tl.hidden) paintTl(); });
+  // held still on a day: its colours come without letting go
+  clearTimeout(TL.stay); TL.stay = setTimeout(() => { if (TL.grab && !tl.hidden && Math.abs(TL.pos - TL.idx) < .3) { colourTl(); paintTl(); } }, 180);
+}
+// let go: on to the day it is heading for
+const headFor = v => cl(Math.round(cl(TL.pos, 0, TL.list.length - 1) + cl(v * FLING.ms, -FLING.days, FLING.days)), 0, TL.list.length - 1);
+function handTl(el, row, tap) {
+  el.addEventListener('pointerdown', ev => {
+    if (ev.button > 0 || TL.grab) return;
+    if (!row) el.setPointerCapture(ev.pointerId);
+    TL.grab = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, from: TL.idx, v: 0, moved: false, caught: stopTl(), p: TL.pos };
+  });
+  el.addEventListener('pointermove', ev => {
+    const g = TL.grab;
+    if (!g || ev.pointerId !== g.id) return;
+    if (!g.moved) {
+      const dx = Math.abs(ev.clientX - g.x0), dy = Math.abs(ev.clientY - g.y0);
+      if (dx < 4 || (row && dx <= dy)) return;
+      g.moved = true; g.x = ev.clientX; g.t = ev.timeStamp; el.setPointerCapture(ev.pointerId); $('tlBody').classList.add('drag');
+      return;
+    }
+    const p = along(g.p, g.x - ev.clientX, row), dt = Math.max(1, ev.timeStamp - g.t);
+    g.v = g.v * .6 + (p - g.p) / dt * .4;
+    g.p = p; g.x = ev.clientX; g.t = ev.timeStamp;
+    moveTl(feel(p, row));
+  });
+  const up = ev => {
+    const g = TL.grab;
+    if (!g || ev.pointerId !== g.id) return;
+    TL.grab = null; $('tlBody').classList.remove('drag');
+    if (!g.moved) {
+      if (g.caught) glideTl(TL.idx, 0); // a touch stopped it on its way: that was the touch
+      else if (ev.type === 'pointerup' && Math.hypot(ev.clientX - g.x0, ev.clientY - g.y0) < 10) tap(ev);
+      return;
+    }
+    const v = ev.type === 'pointerup' && ev.timeStamp - g.t < 60 ? g.v : 0;
+    let to = headFor(v);
+    // the buildings stand far apart: a short pull is enough for the next one
+    const pull = rowAt(g.p) - rowAt(g.from);
+    if (row && to === g.from && Math.abs(pull) > 40 && v * pull >= 0) to = cl(to + Math.sign(pull), 0, TL.list.length - 1);
+    glideTl(to, v);
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+}
+// let go somewhere else (a mouse pressed on a building, then taken off it): nothing stays in hand
+for (const e of ['pointerup', 'pointercancel']) addEventListener(e, ev => {
+  if (!TL.grab || ev.pointerId !== TL.grab.id) return;
+  TL.grab = null; $('tlBody').classList.remove('drag'); glideTl(headFor(0), 0);
+});
+// a trackpad's sideways swipe. It has a glide of its own, so there is none added: when it is spent, the nearest day catches it
+const SWIPE = { t: 0, size: 0, peak: 0, p: 0, spent: false, timer: 0 };
+tl.addEventListener('wheel', ev => {
+  if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
+  ev.preventDefault(); ev.stopPropagation(); // not the browser's Back, not the home page's years
+  if (TL.grab) return;
+  const s = SWIPE, dx = ev.deltaX * (ev.deltaMode ? 16 : 1), size = Math.abs(dx), row = !ev.target.closest('.ruler'), fresh = ev.timeStamp - s.t > 120;
+  const tail = !fresh && s.spent && size <= s.size + 2;
+  s.t = ev.timeStamp; s.size = size;
+  if (tail) return; // what is left of a swipe that has been caught
+  if (fresh || s.spent) { s.spent = false; s.peak = 0; }
+  s.peak = Math.max(s.peak, size);
+  if (stopTl() || !s.peak || fresh) s.p = TL.pos;
+  s.p = along(s.p, dx, row);
+  moveTl(feel(s.p, row));
+  clearTimeout(s.timer);
+  if (s.peak > 12 && size < 3) { s.spent = true; glideTl(headFor(0), 0); }
+  else s.timer = setTimeout(() => { if (!TL.grab) glideTl(headFor(0), 0); }, 110);
+}, { passive: false });
+
+/* the click of a watch crown as a day passes the needle, deeper at a new year: a short buzz where the phone has one
+   (not on an iPhone), and a sound made here, 8 ms long. Only for what the reader's own hand moves, and not at all when
+   less motion is asked for */
+const CLICK = { ctx: null, day: null, year: null, at: 0 };
+function wakeClick() { // browsers allow sound only from a tap or a key on
+  if (still()) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    if (!CLICK.ctx) {
+      // quiet beside the reader's own music, and silent with the phone's switch
+      if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+      const c = CLICK.ctx = new AC({ latencyHint: 'interactive' }), n = Math.round(c.sampleRate * .008);
+      const make = (hz, noise, vol) => {
+        const b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = vol * Math.min(1, i / 6) * Math.exp(-4 * i / n) * (1 - i / n) * (Math.sin(2 * Math.PI * hz * i / c.sampleRate) * (1 - noise) + (Math.random() * 2 - 1) * noise);
+        return b;
+      };
+      CLICK.day = make(3200, .35, .08); CLICK.year = make(380, .1, .3);
+    }
+    if (CLICK.ctx.state !== 'running') CLICK.ctx.resume().catch(() => {});
+  } catch (e) {}
+}
+function restClick() { if (CLICK.ctx && CLICK.ctx.state === 'running') CLICK.ctx.suspend().catch(() => {}); }
+function click(newYear) {
+  const now = performance.now();
+  if (still() || (!newYear && now - CLICK.at < 30)) return;
+  CLICK.at = now;
+  if (navigator.vibrate) try { navigator.vibrate(newYear ? 16 : 6); } catch (e) {}
+  if (!CLICK.ctx || CLICK.ctx.state !== 'running') return;
+  const s = CLICK.ctx.createBufferSource();
+  s.buffer = newYear ? CLICK.year : CLICK.day; s.playbackRate.value = .97 + Math.random() * .06;
+  s.connect(CLICK.ctx.destination); s.start();
+}
+// (a finger's press does not count until it lifts, a mouse's does)
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(e, ev => { if (!tl.hidden && !(e === 'pointerdown' && ev.pointerType === 'touch')) wakeClick(); }, true);
+
 function openTl(date) {
   document.body.classList.add('tl-in'); // today's words step aside first, so the two captions never overlap
   $('cmd').blur(); // the dock goes too, and must not keep the keys
-  TL.list = tlEntries(); TL.idx = -1; TL.token = (TL.token || 0) + 1;
+  stopTl(); TL.grab = null; TL.list = tlEntries(); TL.idx = -1;
   const k = Math.max(0, TL.list.findIndex(x => x.id === date));
   $('tlBody').innerHTML = `<div class="tl-stage" id="tlStage" role="button" tabindex="0" aria-label="This day's building. Tap to read the day. Swipe left or right for other days."><div class="tl-row" id="tlRow" aria-hidden="true"></div></div>
-    <div class="tl-cap hide" id="tlCap"><h2 class="n" id="tlName"></h2><p class="s" id="tlNote"></p>
-      <p class="stamp"><span id="tlNo"></span><span><span id="tlCity"></span><span id="tlPlace"></span></span><span id="tlSun"><svg viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1 10.5h18M4.5 10.5a5.5 5.5 0 0 1 11 0"/></svg><span id="tlLight"></span></span></p></div>
-    <div class="ruler"><div class="stats"><span id="tlStats"></span><span id="tlMonth"></span></div>
-      <div class="ruler-track" id="rulerTrack" role="slider" tabindex="0" aria-label="Days kept, oldest on the left" aria-valuemin="1" aria-valuemax="${TL.list.length}"><div class="tape" id="tape"></div><span class="needle" id="needle"></span></div></div>`;
-  const fly = TL.from && TL.from.id === TL.list[k].id && !matchMedia('(prefers-reduced-motion: reduce)').matches ? TL.from : null;
+    <div class="tl-cap" id="tlCap"><h2 class="n" id="tlName"></h2><p class="s"><span id="tlCity"></span><span id="tlPlace"></span></p></div>
+    <div class="ruler">
+      <div class="ruler-track" id="rulerTrack" role="slider" tabindex="0" aria-label="Days kept, oldest on the left" aria-valuemin="1" aria-valuemax="${TL.list.length}">
+        <div class="tl-date" id="tlDate" aria-hidden="true"></div><div class="rail" aria-hidden="true"><div class="tape" id="tape"></div></div><span class="needle"></span></div>
+      <p class="stats" id="tlStats"></p></div>`;
+  const fly = TL.from && TL.from.id === TL.list[k].id && !still() ? TL.from : null;
   TL.from = null;
   if (fly) tl.classList.add('clear');
-  showOverlay(tl);
-  renderRuler();
+  showOverlay(tl); syncCardRole();
   const kept = TL.list.filter(x => x.m);
   const nPlaces = new Set(kept.map(x => x.m.name)).size, nCountries = new Set(kept.map(countryOf).concat(['Taiwan'])).size;
   $('tlStats').textContent = `${new Set(TL.list.map(x => x.date)).size} days kept · ${nPlaces} places · ${nCountries} countries`;
+  renderRuler();
+  TL.room = roomTl(); TL.nbs = []; TL.w = []; TL.ink = null; TL.inked = -1; placeDays();
   showTlDay(k, true);
   if (fly) {
     // the building moves here from the home page, as it stands there (its light, its shadow), fading into the timeline's
@@ -791,62 +957,14 @@ function openTl(date) {
     g.style.transition += ', opacity .45s ease .1s'; g.style.opacity = '0';
     setTimeout(() => g.remove(), MOVE + 200);
   }
-  // swipe: the row follows the finger and the colours drain as it goes; let go to change day. tap: back to the homepage on that day
-  const st = $('tlStage');
-  let sw = null, raf = 0;
-  st.addEventListener('pointerdown', ev => { sw = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, moved: false, p: 0 }; });
-  st.addEventListener('pointermove', ev => {
-    if (!sw || ev.pointerId !== sw.id) return;
-    const dx = ev.clientX - sw.x, dy = ev.clientY - sw.y;
-    if (!sw.moved && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { sw.moved = true; st.setPointerCapture(ev.pointerId); TL.token++; }
-    if (!sw.moved) return;
-    const edge = (dx < 0 && TL.idx === TL.list.length - 1) || (dx > 0 && TL.idx === 0);
-    sw.p = edge ? 0 : Math.min(.85, Math.abs(dx) / (st.clientWidth * .7));
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (sw) pullRow(dx * (edge ? .12 : .3), sw.p); });
-  });
-  const end = ev => {
-    if (!sw || ev.pointerId !== sw.id) return;
-    const dx = ev.clientX - sw.x, dy = ev.clientY - sw.y, p = sw.p;
-    if (sw.moved && Math.abs(dx) > 40 && p > 0) showTlDay(TL.idx + (dx < 0 ? 1 : -1));
-    else if (sw.moved) letGo();
-    else if (Math.hypot(dx, dy) < 10 && ev.type === 'pointerup') {
-      const nb = ev.target.closest && ev.target.closest('.tl-nb:not(.on)');
-      if (nb) showTlDay(+nb.dataset.k); else tapTl();
-    }
-    sw = null;
-  };
-  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  // the buildings: slide them, tap one either side to go to it, tap the chosen one to read its day (back on the homepage)
+  const st = $('tlStage'), track = $('rulerTrack');
+  handTl(st, true, ev => { const nb = ev.target.closest && ev.target.closest('.tl-nb:not(.on)'); if (nb) showTlDay(+nb.dataset.k); else tapTl(); });
   st.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapTl(); } });
-  const track = $('rulerTrack');
-  // the tape goes with the finger, and the building changes at once as its mark passes the needle; let go and the tape
-  // settles on the nearest mark. A tap goes to the mark tapped
-  const last = TL.list.length - 1;
-  TL.drag = null;
-  track.addEventListener('pointerdown', ev => {
-    ev.preventDefault(); track.focus({ preventScroll: true });
-    track.setPointerCapture(ev.pointerId);
-    TL.drag = { id: ev.pointerId, x: ev.clientX, from: TL.idx * stepOf(), moved: false };
-  });
-  track.addEventListener('pointermove', ev => {
-    const g = TL.drag;
-    if (!g || ev.pointerId !== g.id) return;
-    if (!g.moved && Math.abs(ev.clientX - g.x) > 6) { g.moved = true; $('tlBody').classList.add('drag'); }
-    if (!g.moved) return;
-    const px = cl(g.from - (ev.clientX - g.x), -stepOf() * .4, (last + .4) * stepOf()), k = cl(Math.round(px / stepOf()), 0, last);
-    slideTape(px);
-    if (k !== TL.idx) showTlDay(k, false, true);
-  });
-  const stop = ev => {
-    const g = TL.drag;
-    if (!g || ev.pointerId !== g.id) return;
-    TL.drag = null; $('tlBody').classList.remove('drag');
-    const r = track.getBoundingClientRect(), k = cl(TL.idx + Math.round((ev.clientX - r.left - r.width / 2) / stepOf()), 0, last);
-    if (!g.moved && ev.type === 'pointerup' && k !== TL.idx) showTlDay(k); else slideTape();
-  };
-  track.addEventListener('pointerup', stop); track.addEventListener('pointercancel', stop);
+  // the ruler: slide it, or tap a mark (← → are the page's, below)
+  handTl(track, false, ev => { const r = track.getBoundingClientRect(), n = Math.round((ev.clientX - r.left - r.width / 2) / TL.step); if (n) showTlDay(TL.idx + n); });
   track.addEventListener('keydown', ev => {
-    const d = { ArrowLeft: -1, ArrowRight: 1, Home: -TL.list.length, End: TL.list.length }[ev.key];
-    if (d) { ev.preventDefault(); showTlDay(TL.idx + d); }
+    if (ev.key === 'Home' || ev.key === 'End') { ev.preventDefault(); showTlDay(ev.key === 'Home' ? 0 : TL.list.length - 1); }
   });
 }
 // today → today's homepage; same month and day as today → today's homepage on that year's tab; otherwise → a homepage with that building as the main one
@@ -870,8 +988,8 @@ function ghostOf(el, rect) {
 const MOVE = 480;
 // leave the timeline: set up the homepage underneath, then move the building down into it
 function leaveTl(setup, hash) {
-  const nb = dayAt(TL.idx), ink = nb && nb.querySelector('.ink:not(.out) .iso'), from = nb && nb.firstChild.getBoundingClientRect();
-  TL.token++;
+  stopTl(); TL.grab = null;
+  const nb = dayAt(TL.idx), ink = nb && nb.querySelector('.ink .iso'), from = nb && nb.firstChild.getBoundingClientRect();
   try { history.pushState(null, '', HOME_URL + (hash || '')); } catch (e) {}
   clearTerm();
   setup();
@@ -891,7 +1009,6 @@ function leaveTl(setup, hash) {
     updateMore(); resumeAt();
   }, MOVE + 20);
 }
-function headerNow() { dialTo(todayISO(), cardSub(), true); }
 function homeToday() { if (state.pastDate) { state.pastDate = null; document.body.classList.remove('is-past'); renderDay(); } setView('Today'); }
 function tapTl() {
   const x = TL.list[TL.idx];
@@ -933,14 +1050,14 @@ for (const o of [reader, tl]) {
 addEventListener('keydown', ev => {
   if (ev.target.closest('.dock input')) { if (ev.key === 'Escape') ev.target.blur(); return; } // typing: the keys are the line's
   if (ev.key === 'Escape' && !tl.hidden) leaveToToday(); else if (ev.key === 'Escape' && openOverlay()) closeOverlays();
-  if (!tl.hidden && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) { ev.stopImmediatePropagation(); showTlDay(TL.idx + (ev.key === 'ArrowRight' ? 1 : -1)); }
+  if (!tl.hidden && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) { ev.stopImmediatePropagation(); stepTl(ev.key === 'ArrowRight' ? 1 : -1); }
 }, true);
 
 // something open over the page: what is under it is out of reach. .more: the words fade out before they reach the dock,
 // as long as there are more of them below.
 function updateMore() {
   const o = openOverlay(), el = o || document.documentElement;
-  if (tl.hidden) document.body.classList.remove('tl-in'); // whichever way it was left (the browser's Back too)
+  if (tl.hidden) { document.body.classList.remove('tl-in'); restClick(); } // whichever way it was left (the browser's Back too)
   const top = o ? o.scrollTop : scrollY, view = o ? o.clientHeight : innerHeight;
   for (const under of document.querySelectorAll('.hero, .term')) under.inert = !!o;
   restBuilding(!!o);
@@ -992,6 +1109,7 @@ function endDrag(ev) {
 stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
 stage.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openTimeline(); } });
 function openTimeline() {
+  wakeClick(); // this tap lets the ruler make its sound
   const it = state.items[state.index];
   TL.from = { rect: disp.getBoundingClientRect(), el: building.el, id: it.id && !it.about ? it.id : todayId() };
   go2('#day-' + TL.from.id);
@@ -1148,7 +1266,7 @@ function showAt(min) {
   whenCard.classList.toggle('is-rewound', next != null);
   if (next != null && !AT.teasing) { arc.classList.remove('hint'); try { localStorage.setItem('rewound', '1'); } catch (e) {} }
   setView('Today');
-  dialTo(todayISO(), cardSub(), true);
+  headerNow();
   syncSlider();
   relight(); paintArc();
   clearTimeout(AT.idle);
@@ -1342,7 +1460,8 @@ setInterval(() => {
 new ResizeObserver(fitBuilding).observe(stage);
 function refit() {
   fitWords(); updateMore();
-  if (!tl.hidden && $('tlRow')) { renderRuler(); renderRow(); markRuler(); }
+  // the timeline is drawn again only when its room has changed: the fonts of a Chinese name arrive while it slides
+  if (!tl.hidden && $('tlRow') && TL.room !== roomTl()) { renderRuler(); renderRow(); }
 }
 addEventListener('resize', refit);
 if (document.fonts) document.fonts.addEventListener('loadingdone', refit);
