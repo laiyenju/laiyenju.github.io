@@ -38,7 +38,7 @@ const metres = (a, b) => {
 let best = null, bestD = Infinity;
 for (const e of entries) { const c = coordsOf(e); if (!c) continue; const d = metres(here, c); if (d <= bestD) { best = e; bestD = d; } }
 if (!best || bestD > NEAR) { console.error(`no place within ${NEAR} m (nearest ${best ? field(best, 'name') + ', ' + Math.round(bestD) + ' m' : 'none'}): a new place`); process.exit(2); }
-const scene = field(best, 'scene'), name = field(best, 'name');
+const scene = field(best, 'scene'), name = field(best, 'name').replace(/^"(.*)"$/, '$1'); // in quotes when it has a colon
 console.error(`${name} (${scene}), ${Math.round(bestD)} m away`);
 
 const dateOf = e => e[0].slice(7).trim().replace(/"/g, '');
