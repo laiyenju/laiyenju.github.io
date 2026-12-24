@@ -602,7 +602,7 @@ flowchart TD
 |---|---|---|
 | 重畫的時間 | `og.yml` 的 `cron`（UTC，台北減 8 小時） | 如上圖 |
 | 字的大小、行數；建築從哪裡開始；哪個位置亮燈 | `card.html` 的 `KINDS` | 標題：首頁 132、作品 120、文章 112（中文 84）px，太長會自動縮小 |
-| 一棟建築的取景 | `card.html` 的 `VIEWS`（`[放大倍數, 畫面中央在圖上的高度 0–1]`） | 自動算。自動的不好看才加一列，目前有 `studio`、`gardensbay`、`benesse`、`teshima`、`karidono`、`kamado`、`shikaumi`、`uminonakamichi`、`mojiko`、`nisshin`、`akama`、`tochoji`、`hakata` |
+| 一棟建築的取景 | `card.html` 的 `VIEWS`（`[放大倍數, 畫面中央在圖上的高度 0–1]`） | 自動算。自動的不好看才加一列，目前有 `studio`、`gardensbay`、`benesse`、`teshima`、`kushida`、`starbucks`、`karidono`、`kamado`、`shikaumi`、`uminonakamichi`、`mojiko`、`nisshin`、`akama`、`tochoji`、`hakata` |
 | 顏色、字型 | `card.html` 的 `:root`、`.night` | 墨 `#1A1918`、象牙 `#F2ECE1`、強調色 `#E04F26`（晚上 `#E87442`）、晚上的線 `#9FB0C7` |
 
 在本機畫（存到 `scripts/og/out/`，不進 git）：

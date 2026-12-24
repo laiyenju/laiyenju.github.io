@@ -513,8 +513,8 @@ const Iso = (() => {
       if (o.lamp) this.lamp(side, c, (h0 + h1) / 2, z1 + .16, { r: o.lamp === true ? .9 : o.lamp });
       return this;
     }
-    // words on a wall. size: the height of a capital letter, in units. o.lit: they glow after dark
-    sign(side, c, h, z, size, text, o = {}) { this.signs.push({ side, at: proj(this.at(side, c, h, z)), size, text, mat: flat(o.mat || '#3a3a3c', o.night), lit: o.lit, font: o.font, anchor: o.anchor || 'middle', weight: o.weight || 700, gap: o.gap, fit: o.fit }); return this; }
+    // words on a wall. size: the height of a capital letter, in units. o.lit: they glow after dark; o.up: written up the wall, from its foot
+    sign(side, c, h, z, size, text, o = {}) { this.signs.push({ side, at: proj(this.at(side, c, h, z)), size, text, mat: flat(o.mat || '#3a3a3c', o.night), lit: o.lit, font: o.font, anchor: o.anchor || 'middle', weight: o.weight || 700, gap: o.gap, fit: o.fit, up: o.up }); return this; }
 
     /* ---- the parts a building is dressed with ---- */
     // a low wall around a roof (inside a rectangle at height z)
@@ -1028,7 +1028,7 @@ const Iso = (() => {
   }
   function signOf(s, X, Y, S, lit) {
     const m = s.side === 'y' ? [C, .5, 0, 1] : s.side === 'x' ? [C, -.5, 0, 1] : [C, -.5, C, .5], px = s.size * S / .72;
-    return `<text class="iso-sign" transform="matrix(${m.map(v => v.toFixed(4)).join(' ')} ${X(s.at.u)} ${Y(s.at.v)})" font-size="${px.toFixed(1)}" font-weight="${s.weight}" text-anchor="${s.anchor}"${s.gap ? ` letter-spacing="${(s.gap * px).toFixed(1)}"` : ''}${s.font ? ` font-family="${s.font}"` : ''}${s.fit ? ` textLength="${(s.fit * S).toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : ''} ${lit ? 'fill="#FFD9A0"' : `style="--d:${s.mat.d};--n:${s.mat.n}"`}>${s.text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</text>`;
+    return `<text class="iso-sign" transform="matrix(${m.map(v => v.toFixed(4)).join(' ')} ${X(s.at.u)} ${Y(s.at.v)})${s.up ? ' rotate(-90)' : ''}" font-size="${px.toFixed(1)}" font-weight="${s.weight}" text-anchor="${s.anchor}"${s.gap ? ` letter-spacing="${(s.gap * px).toFixed(1)}"` : ''}${s.font ? ` font-family="${s.font}"` : ''}${s.fit ? ` textLength="${(s.fit * S).toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : ''} ${lit ? 'fill="#FFD9A0"' : `style="--d:${s.mat.d};--n:${s.mat.n}"`}>${s.text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</text>`;
   }
   // lines that touch end to end become one stroke of the pen
   function chain(lines, X, Y) {
