@@ -185,7 +185,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `country` | 否 | 預設 `Japan`。Timeline 用它算國家數 |
 | `coords` | 否 | `[緯度, 經度]`。外出打卡靠它認出地點（150 m 內，3.6） |
 
-- 目前的模型：`studio`（辦公室：富邦遼寧大樓）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）。`walkup`（設計圖上的五層公寓）是元件的範例，沒有用在任何一天（3.3）。新模型見 3.6。
+- 目前的模型：`studio`（辦公室：富邦遼寧大樓）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）、`andomuseum`（安藤博物館）、`naoshimanew`（直島新美術館）、`benesse`（倍樂生之家 美術館）、`sugimoto`（杉本博司藝廊）、`leeufan`（李禹煥美術館）、`chichu`（地中美術館）、`teshima`（豐島美術館）、`kagawa`（香川縣廳舍東館）、`takinomiya`（瀧宮站）、`mimoca`（豬熊弦一郎現代美術館）。`walkup`（設計圖上的五層公寓）是元件的範例，沒有用在任何一天（3.3）。新模型見 3.6。
 - 缺必填欄位或模型不存在時，那一筆不會出現，瀏覽器的 console 會列出缺了什麼。
 
 #### 2.3.3 小事：`little.yml`
@@ -602,7 +602,7 @@ flowchart TD
 |---|---|---|
 | 重畫的時間 | `og.yml` 的 `cron`（UTC，台北減 8 小時） | 如上圖 |
 | 字的大小、行數；建築從哪裡開始；哪個位置亮燈 | `card.html` 的 `KINDS` | 標題：首頁 132、作品 120、文章 112（中文 84）px，太長會自動縮小 |
-| 一棟建築的取景 | `card.html` 的 `VIEWS`（`[放大倍數, 畫面中央在圖上的高度 0–1]`） | 自動算。自動的不好看才加一列，目前有 `studio`、`gardensbay` |
+| 一棟建築的取景 | `card.html` 的 `VIEWS`（`[放大倍數, 畫面中央在圖上的高度 0–1]`） | 自動算。自動的不好看才加一列，目前有 `studio`、`gardensbay`、`benesse`、`teshima` |
 | 顏色、字型 | `card.html` 的 `:root`、`.night` | 墨 `#1A1918`、象牙 `#F2ECE1`、強調色 `#E04F26`（晚上 `#E87442`）、晚上的線 `#9FB0C7` |
 
 在本機畫（存到 `scripts/og/out/`，不進 git）：
@@ -643,13 +643,13 @@ flowchart LR
 
 | 用途 | 函式 |
 |---|---|
-| 量體 | `isoBox`、`prism`（任意平面）、`cyl`、`loft`、`dome`、`gable`（斜屋頂）、`extrude`、`steps`、`beam` |
-| 立面 | `windowBand`、`curtain`（帷幕牆）、`archWindow`、`columns`、`door`、`sign`、`rect`、`patch` |
-| 屋頂 | `parapet`、`rail`、`rooftopTank`、`pergola`、`table` |
+| 量體 | `isoBox`、`prism`（任意平面）、`cyl`、`loft`、`dome`、`gable`（斜屋頂）、`extrude`、`steps`、`beam`、`rock`（天然石） |
+| 立面 | `windowBand`、`curtain`（帷幕牆）、`archWindow`、`columns`、`door`、`sign`、`rect`、`patch`、`formwork`（清水混凝土的板縫和螺栓孔） |
+| 屋頂 | `tileRoof`（有瓦線或金屬接縫的斜屋頂，兩端可以切角）、`parapet`、`rail`、`rooftopTank`、`pergola`、`table` |
 | 外牆設備 | `acUnit`、`fireEscape` |
 | 植栽、街道 | `planter`、`hedge`、`bush`、`tree`、`lampPost`、`bench`、`scooter` |
 | 燈 | `light`、`lamp`、`glow`、`pool`、`beacon` |
-| 地面 | `slab`、`lot`、`grid`、`ripples`；`onto`（屋頂上也有影子） |
+| 地面 | `slab`、`lot`、`grid`、`ripples`；`onto`（屋頂上也有影子）；`well`（往下挖的中庭） |
 | 會動的 | `walker`、`animal`、`vehicle`、`flag`、`birds`、`steam`、`cat`、`sit`（坐著，不動） |
 
 範例：`SCENES.walkup` 用到大部分的屋頂和外牆元件，做新模型時可以參考。

@@ -175,7 +175,9 @@ body:has(#tl:not([hidden], .clear)) .when { opacity: 0; visibility: hidden; }
 .arc-m:disabled { opacity: .4; cursor: default; }
 @media (pointer: coarse) { .arc-m { position: relative; } .arc-m::before { content: ''; position: absolute; inset: -9px 0; } }
 
-.thumbs { position: relative; z-index: 1; display: flex; justify-content: center; gap: 6px; margin-top: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.thumbs { position: relative; z-index: 1; display: flex; gap: 6px; margin-top: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+/* in the middle by its margins: centred with justify-content, a row too wide could not be scrolled back to its first */
+.thumb:first-child { margin-left: auto; } .thumb:last-child { margin-right: auto; }
 .thumbs.none { display: none; }
 .thumb { display: grid; justify-items: center; gap: 2px; padding: 2px 6px; color: var(--ink-soft); }
 /* so small, the pen is finer and the faintest lines are left out */
@@ -184,6 +186,13 @@ body:has(#tl:not([hidden], .clear)) .when { opacity: 0; visibility: hidden; }
 .thumb[aria-current="true"] { color: var(--ink); }
 .thumb[aria-current="true"] span { border-bottom: 2px solid var(--accent); }
 .thumb:not([aria-current="true"]) .iso { opacity: .6; }
+/* a day with five places or more, on a phone: they share the row, so they all show */
+@media (max-width: 480px) {
+  .thumbs:has(.thumb:nth-child(5)) { width: 100%; gap: 2px; }
+  .thumbs:has(.thumb:nth-child(5)) .thumb { flex: 1 1 0; max-width: 66px; padding: 2px 0; }
+  .thumbs:has(.thumb:nth-child(5)) .iso { width: 100%; max-width: 54px; }
+  .thumbs:has(.thumb:nth-child(5)) span { font-size: 11.5px; }
+}
 
 .caption { position: relative; z-index: 1; padding: clamp(8px, 2.2svh, 24px) 0 clamp(4px, 1.4svh, 16px); display: grid; justify-items: center; text-align: center; }
 .name { margin: 6px 0 0; font: 400 clamp(38px, min(4.6vw, 7.2svh), 66px)/1.04 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
