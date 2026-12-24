@@ -125,6 +125,92 @@
   did: walked through the giant gate of Hongmun Hall
   map: Hongik University, Seoul
 
+# Setouchi Triennale, Japan, autumn 2025 (dates from the photos, in the order they were taken; the new museum in Naoshima,
+#   without a photo, is on the day and in the place Yen gave)
+- date: "2025-10-30"
+  scene: andomuseum
+  coords: [34.4594, 133.9970]
+  name: ANDO MUSEUM
+  zh: 安藤博物館
+  place: Honmura, Naoshima
+  did: went with 十元 to see Ando's drawings on a concrete wall inside an old wooden house
+  map: ANDO MUSEUM, Naoshima
+- date: "2025-10-30"
+  scene: naoshimanew
+  coords: [34.4581, 133.9987]
+  name: Naoshima New Museum of Art
+  zh: 直島新美術館
+  place: Naoshima
+  did: came with 十元 in the year it opened
+  map: Naoshima New Museum of Art
+- date: "2025-10-30"
+  scene: benesse
+  coords: [34.4451, 133.9909]
+  name: Benesse House Museum
+  zh: 倍樂生之家 美術館
+  place: Naoshima
+  did: looked down with 十元 from the ramp at Bruce Nauman's 100 Live and Die
+  map: Benesse House Museum, Naoshima
+- date: "2025-10-30"
+  scene: sugimoto
+  coords: [34.4475, 133.9938]
+  name: "Hiroshi Sugimoto Gallery: Time Corridors"
+  zh: 杉本博司藝廊
+  place: Naoshima
+  did: went with 十元 to see the Glass Tea House "Mondrian" on the pond
+  map: "Hiroshi Sugimoto Gallery: Time Corridors, Naoshima"
+- date: "2025-10-30"
+  scene: leeufan
+  coords: [34.4486, 133.9892]
+  name: Lee Ufan Museum
+  zh: 李禹煥美術館
+  place: Naoshima
+  did: stood with 十元 by the stone and the tall pole of Relatum – Point, Line, Plane
+  map: Lee Ufan Museum, Naoshima
+- date: "2025-10-30"
+  scene: chichu
+  coords: [34.4481, 133.9848]
+  name: Chichu Art Museum
+  zh: 地中美術館
+  place: Naoshima
+  did: walked with 十元 around a sunken court full of horsetail
+  map: Chichu Art Museum, Naoshima
+- date: "2025-10-31"
+  scene: teshima
+  coords: [34.4897, 134.0903]
+  name: Teshima Art Museum
+  zh: 豐島美術館
+  place: Karato, Teshima
+  did: stepped into Rei Naito's Matrix on a grey day
+  with: 十元
+  map: Teshima Art Museum
+- date: "2025-11-01"
+  scene: kagawa
+  coords: [34.3401, 134.0432]
+  name: Kagawa Prefectural Government Office East Building
+  zh: 香川縣廳舍東館
+  place: Takamatsu
+  did: looked up at the concrete beams from across the street
+  with: 十元
+  map: 香川県庁東館
+- date: "2025-11-01"
+  scene: takinomiya
+  coords: [34.2481, 133.9222]
+  name: Takinomiya Station
+  zh: 瀧宮站
+  place: Ayagawa, Kagawa
+  did: stopped at the old pastel station front
+  with: 十元
+  map: 滝宮駅
+- date: "2025-11-02"
+  scene: mimoca
+  coords: [34.2912, 133.7921]
+  name: MIMOCA
+  zh: 豬熊弦一郎現代美術館
+  place: Marugame
+  did: stood with 十元 by Inokuma's yellow Constellation and the black shell at the gate
+  map: Marugame Genichiro-Inokuma Museum of Contemporary Art
+
 # Singapore, November 2026
 - date: "2026-11-16"
   scene: nationalgallery
