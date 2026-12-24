@@ -1,0 +1,80 @@
+/* The buildings (assets/js/iso-svg.js): ink lines and flat washes. One drawing, three states:
+     day → night   the same SVG; its colours follow the sun through three numbers that sky.js sets on :root
+                   --dusk 0 day, 1 night: every wash carries both its colours (--d, --n) and mixes them
+                   --lit  0 to 1: the windows and lamps
+                   --sun  0 to 1: how strong the shadow is
+     .is-print     always by day (the timeline's chosen building, the thumbnails)
+     .is-linework  the timeline's other days: lines only. The washes become the page's own colour, not nothing, so the
+                   building stays solid; the lines behind a wall were never written (iso-svg.js hideLines)
+   Lines keep their width at any size (non-scaling-stroke): 1.15 the outline, .75 the details. */
+@property --dusk { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --lit { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --sun { syntax: '<number>'; inherits: true; initial-value: 1; }
+
+.iso{display:block;overflow:visible;--w1:1.15;--w2:.75;--w3:.5;--line:color-mix(in oklab,#141922 calc(var(--dusk)*100%),#1A1918)}
+.iso path{vector-effect:non-scaling-stroke}
+
+/* 1 the shadow: slanting and grey by day; at night only a little warm light around the building */
+.iso-shadow .iso-cast,.iso-fills .iso-cast{fill:#5d564c;stroke:none}
+.iso-shadow .iso-cast{opacity:calc(var(--sun)*.2)}
+.iso-fills .iso-cast{opacity:calc(var(--sun)*.17)}
+.iso-halo{opacity:var(--lit)}
+
+/* 2 the washes. The hairline in the same colour closes the seams between two of them */
+.iso-fills path,.iso-life path:not(.ln){--f:color-mix(in oklab,var(--n,#26303D) calc(var(--dusk)*100%),var(--d,#E6DFD1));fill:var(--f)}
+.iso-fills path{stroke:var(--f);stroke-width:.5;stroke-linejoin:round}
+
+/* 3 the light: window by window as it gets dark (--p: how late), with a soft glow around it */
+.iso-lights{opacity:clamp(0,calc(var(--lit)*2),1);filter:drop-shadow(0 0 5px rgba(240,150,70,.5))}
+.iso-lights path{opacity:clamp(0,calc((var(--lit) - var(--p)*.7)*4),1)}
+.iso-lights .iso-sign{opacity:var(--lit)}
+
+/* 4 the ink */
+.iso-strokes{fill:none;stroke:var(--line);stroke-linecap:round;stroke-linejoin:round}
+.iso-strokes .w1{stroke-width:var(--w1)}
+.iso-strokes .w2{stroke-width:var(--w2)}
+.iso-strokes .w3{stroke-width:var(--w3);opacity:.45}
+.iso-sign{stroke:none;font-family:"Inter",system-ui,sans-serif}
+.iso-strokes .iso-sign{fill:color-mix(in oklab,var(--n,#141922) calc(var(--dusk)*100%),var(--d,#1A1918))}
+
+/* what moves (inside 4): people, animals, flags, water. Runs in CSS and iso-svg.js play(); none of it with reduced motion */
+.iso-life{stroke-width:var(--w2)}
+.iso-life .ln{fill:none}
+.iso-ride-lit{fill:#F4BC72!important;stroke:none;opacity:var(--lit)}
+.iso-legs .a{animation:iso-step .5s steps(1) infinite}
+.iso-legs .b{animation:iso-step .5s steps(1) infinite -.25s}
+@keyframes iso-step{0%{transform:none}50%{transform:skewX(16deg)}}
+.iso-flag{animation:iso-flag 2.6s ease-in-out infinite alternate;transform-origin:0 0}
+@keyframes iso-flag{from{transform:skewY(-4deg) scaleX(1)}to{transform:skewY(7deg) scaleX(.9)}}
+.iso-fan{animation:iso-spin 1.4s linear infinite;transform-origin:0 0}
+@keyframes iso-spin{to{transform:rotate(360deg)}}
+.iso-tail{animation:iso-tail 1.9s ease-in-out infinite alternate;transform-origin:.18px -.04px}
+@keyframes iso-tail{to{transform:rotate(16deg)}}
+.iso-wing{animation:iso-wing .8s ease-in-out infinite alternate}
+@keyframes iso-wing{from{transform:scaleY(1.25)}to{transform:scaleY(.35)}}
+.iso-fly>g{animation:iso-fly linear infinite;animation-duration:inherit}
+@keyframes iso-fly{0%{transform:translate(calc(var(--go)*-.5),12%);opacity:0}8%{opacity:.8}92%{opacity:.8}100%{transform:translate(calc(var(--go)*.5),-30%);opacity:0}}
+.iso-ripple{stroke:#fff;opacity:0;animation:iso-ripple 5s ease-in-out infinite}
+@keyframes iso-ripple{0%{transform:translateX(-5px);opacity:0}50%{opacity:calc(.8 - var(--dusk)*.5)}100%{transform:translateX(5px);opacity:0}}
+.iso-steam{opacity:0;animation:iso-steam 4s ease-out infinite}
+@keyframes iso-steam{0%{transform:translateY(3px);opacity:0}30%{opacity:.5}100%{transform:translateY(-14px);opacity:0}}
+.iso-float>g{animation:iso-float 3.4s ease-in-out infinite alternate}
+@keyframes iso-float{to{transform:translateY(1.6px)}}
+.iso-blink{animation:iso-blink 2.8s ease-in-out infinite}
+@keyframes iso-blink{0%,100%{opacity:1}50%{opacity:.15}}
+
+/* always by day */
+.is-print{--dusk:0;--lit:0;--sun:1}
+
+/* lines only */
+.is-linework .iso-shadow,.is-linework .iso-lights,.is-linework .iso-fills .iso-cast{display:none}
+.is-linework .iso-fills path,.is-linework .iso-life path:not(.ln){fill:var(--bg);stroke:var(--bg)}
+.is-linework .iso-strokes{stroke:color-mix(in oklab,#5A6475 calc(var(--dusk)*100%),#7E786E)}
+.is-linework .iso-strokes .iso-sign{fill:color-mix(in oklab,#5A6475 calc(var(--dusk)*100%),#7E786E)}
+.is-linework .iso-life>:not(.iso-stay){display:none}
+.is-linework .iso-flag{animation:none}
+
+@media (prefers-reduced-motion:reduce){
+  .iso *{animation:none!important}
+  .iso-ripple{opacity:.6}
+}

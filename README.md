@@ -61,6 +61,8 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `assets/js/day.js`、`assets/css/day.css` | 首頁：今天的建築、弧形刻度、Timeline、指令盒、閱讀畫面。字型和由墨色混出來的線、邊寫在 `day.css` 開頭的 `:root` |
 | `assets/js/scenes.js` | 建築模型 `SCENES`、光線、影子、窗燈。分享卡片也用它 |
 | `assets/js/pixel-engine.js` | **產生的檔案**（3.3） |
+| `assets/js/iso-svg.js`、`assets/css/iso.css` | 等角向量畫法（墨線＋淡彩）：`iso-svg.js` 把模型畫成 SVG，`iso.css` 管白天、晚上、線稿三種狀態的顏色。還沒接上首頁 |
+| `assets/js/scenes-ink.js` | 用新畫法重畫的建築。目前只有 The office（樣板） |
 | `assets/js/post.js`、`assets/css/site.css` | 文章頁：圖片、註腳、頂部的時鐘、介面語言。Markdown 樣式在 `site.css` 的 `.post-prose` |
 | `assets/vendor/pixel-plays/`、`scripts/pixel-engine/` | Pixel Plays 引擎原檔（MIT，作者 AmirMushich），和把它轉成 `pixel-engine.js` 的程式 |
 | `assets/paper.png` | 紙紋：透明的細顆粒，可以無縫接續。全站以 3% 的濃度鋪在最上層 |
@@ -74,6 +76,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `assets/og/`、`scripts/og/`、`.github/workflows/og.yml` | 分享卡片（3.2） |
 | `.github/workflows/checkin.yml`、`scripts/checkin/`、`checkin` 分支 | 打卡（3.5）、外出那天的建築（3.6） |
 | `scripts/sky/` | `draw.js` 從 `sky.js` 畫出天色圖 `sky.svg`（2.5.1） |
+| `scripts/sheet/` | `draw.js` 把一棟建築的三種狀態畫成一張圖：`node scripts/sheet/draw.js studio`（輸出在 `scripts/sheet/out/`，不進 git） |
 | `scripts/check-days/` | `check.js` 檢查 `days.yml` 的一天在每個畫面都對（3.6） |
 | `docs/checkin-setup.md` | iPhone 打卡捷徑的設定步驟（只做一次） |
 | `CLAUDE.md` | 給 Claude 的工作規則 |
