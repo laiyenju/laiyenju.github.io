@@ -1,4 +1,4 @@
-// Draws a building in its three states (by day, at night, as lines), to look at while making it (README 3.6):
+// Draws a building in its three states (by day, at night, as lines), to look at while making it (README 3.3):
 //   node scripts/sheet/draw.js studio            → scripts/sheet/out/studio.png
 //   node scripts/sheet/draw.js studio,home 2     two buildings, twice as large
 // Needs Playwright (npm install playwright). Says how long each took to draw, and how large its SVG is.

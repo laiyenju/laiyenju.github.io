@@ -3,7 +3,7 @@
                    --dusk 0 day, 1 night: every wash carries both its colours (--d, --n) and mixes them
                    --lit  0 to 1: the windows and lamps
                    --sun  0 to 1: how strong the shadow is
-     .is-print     always by day (the timeline's chosen building, the thumbnails)
+     .is-print     always by day, and nobody in it (the timeline's chosen building, the thumbnails, the share cards)
      .is-linework  the timeline's other days: lines only. The washes become the page's own colour, not nothing, so the
                    building stays solid; the lines behind a wall were never written (iso-svg.js hideLines)
    Lines keep their width at any size (non-scaling-stroke): 1.15 the outline, .75 the details. */
@@ -63,16 +63,18 @@
 .iso-blink{animation:iso-blink 2.8s ease-in-out infinite}
 @keyframes iso-blink{0%,100%{opacity:1}50%{opacity:.15}}
 
-/* always by day */
+/* a specimen: always by day, nobody in it, and no shadow beyond its own ground */
 .is-print{--dusk:0;--lit:0;--sun:1}
+.is-print .iso-shadow,.is-print .iso-lights{display:none}
+:is(.is-print,.is-linework) .iso-life>:not(.iso-stay){display:none}
+:is(.is-print,.is-linework) .iso-flag{animation:none}
 
-/* lines only */
+/* lines only. --pen: their colour */
+.is-linework{--pen:color-mix(in oklab,#5A6475 calc(var(--dusk)*100%),#7E786E)}
 .is-linework .iso-shadow,.is-linework .iso-lights,.is-linework .iso-fills .iso-cast{display:none}
 .is-linework .iso-fills path,.is-linework .iso-life path:not(.ln){fill:var(--bg);stroke:var(--bg)}
-.is-linework .iso-strokes{stroke:color-mix(in oklab,#5A6475 calc(var(--dusk)*100%),#7E786E)}
-.is-linework .iso-strokes .iso-sign{fill:color-mix(in oklab,#5A6475 calc(var(--dusk)*100%),#7E786E)}
-.is-linework .iso-life>:not(.iso-stay){display:none}
-.is-linework .iso-flag{animation:none}
+.is-linework .iso-strokes{stroke:var(--pen)}
+.is-linework .iso-strokes .iso-sign{fill:var(--pen)}
 
 @media (prefers-reduced-motion:reduce){
   .iso *{animation:none!important}

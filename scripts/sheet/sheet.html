@@ -13,22 +13,22 @@
 </style>
 <div id="out"></div>
 <script src="../../assets/js/iso-svg.js"></script>
-<script src="../../assets/js/scenes-ink.js"></script>
+<script src="../../assets/js/sky.js"></script>
+<script src="../../assets/js/scenes.js"></script>
 <script>
 // ?scene=studio&k=1.5 (how large), &states=day,night,line; drawn by scripts/sheet/draw.js
 const q = new URLSearchParams(location.search), k = +(q.get('k') || 1.5), states = (q.get('states') || 'day,night,line').split(',');
 window.report = [];
 for (const name of (q.get('scene') || 'studio').split(',')) {
-  const s = INK[name], t0 = performance.now(), m = new Iso.Model(s.seed);
+  const s = SCENES[name], t0 = performance.now(), m = new Iso.Model(s.seed);
   s.build(m, { notes: Array.from({ length: 24 }, (_, i) => ({ slug: 'n' + i })), shiba: true });
   const t1 = performance.now(), D = Iso.draw(m), t2 = performance.now();
   const row = document.createElement('div'); row.className = 'row'; row.style.setProperty('--h', (D.h * k + 90) + 'px');
   for (const st of states) {
     const c = document.createElement('div'); c.className = 'cell ' + st;
-    c.innerHTML = `<p>${name} · ${st}</p>` + D.svg;
-    const el = c.querySelector('svg'); el.style.width = D.w * k + 'px'; el.style.height = D.h * k + 'px';
+    c.innerHTML = `<p>${name} · ${st}</p>`;
+    const el = Iso.make(D, [+(q.get('sx') || .55), +(q.get('sy') || -.45)]); c.append(el); el.style.width = D.w * k + 'px'; el.style.height = D.h * k + 'px';
     if (st === 'line') el.classList.add('is-linework');
-    Iso.cast(el, D, +(q.get('sx') || .55), +(q.get('sy') || -.45));
     row.append(c);
   }
   out.append(row);

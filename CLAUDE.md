@@ -22,10 +22,11 @@
 2. **湊齊視角。** 至少要有：一張看得到整體配置的遠景或鳥瞰、每個主要立面一張、一張夜景。有使用者自己拍的照片時，用它決定「哪一面是正面」。
 3. **先寫規格，給使用者確認一次。** 第一行寫「認定是：名稱、地址、地圖連結」（用 issue 裡的地址和地圖連結）。再用一個短表格列出：每個部分、位置、相對高度、材質顏色、最好認的 2–3 個特徵，以及放在畫面的哪一側（首頁從 +x、+y 那一角往下看：+y 面在左前、+x 面在右前，背面看不到，最有特色的面要朝 +x 或 +y）。使用者確認後才寫程式。
 4. **符合首頁的規則。**
-   - 地磚：`bare: true` 的模型由 `day.js` 的 `plateFor` 依碰到地面的像素自動鋪地磚。懸空或往外伸出的部分，下面要有碰地的東西（廣場、長椅、樹），地磚才會鋪到那裡。
-   - 動態：用 `e.moving` 加看得出來的動態（行人、旗子、水、樹、燈）。大的建築群只有鳥和紅燈太小，看不出來。`t` 是 `null` 時畫靜止的樣子（Timeline）。
-   - 晚上：窗戶、大廳用 `api.emissive`。不該發光的面不要和發光的部分用同一個顏色。
-5. **在真正的首頁上檢查，再給使用者看。** 用 `jekyll build` 建網站，在瀏覽器把時間設成那一天打開首頁（不要只看單獨畫出來的模型），確認：今天的建築是它、地磚鋪滿、畫面每一格都在變、console 沒有錯誤；再看白天、晚上和 Timeline 的靜止版。截圖給使用者確認後才開 PR。
+   - 畫法：用 `assets/js/iso-svg.js` 的元件和材質（README 3.3）。缺的元件加在那裡，不要在模型裡重寫一次。每棟都是同樣的 30° 投影、線寬和四層結構。
+   - 地面：每個模型用 `m.slab` 畫自己站的地。懸空或往外伸出的部分，下面也要有地。
+   - 動態：用 `walker`、`vehicle`、`flag`、`ripples` 等加看得出來的動態。大的建築群只有鳥和紅燈太小，看不出來。
+   - 晚上：窗戶用 `windowBand`、`curtain`（自己會亮），其他用 `light`、`lamp`、`pool`。不該發光的面不要和發光的部分用同一個顏色。
+5. **在真正的首頁上檢查，再給使用者看。** 用 `jekyll build` 建網站，在瀏覽器把時間設成那一天打開首頁（不要只看單獨畫出來的模型），確認：今天的建築是它、地面完整、有東西在動、console 沒有錯誤；再看白天、晚上和 Timeline 的線稿（沒有透出後面的線）。先用 `node scripts/sheet/draw.js <模型>` 看三種狀態。截圖給使用者確認後才開 PR。
 
 ## 加了 `days.yml` 的一筆：每個看得到它的畫面都要看
 
@@ -43,7 +44,7 @@
 
 ## 其他
 
-- `assets/js/pixel-engine.js` 是產生的，不要直接改；改 `assets/vendor/pixel-plays/engine.js` 或 `scripts/pixel-engine/build.js` 後重新產生（見 README 3.3）。
+- 改了 `assets/js/iso-svg.js` 或 `assets/css/iso.css` 會影響每一棟建築：用 `scripts/sheet/draw.js` 看過全部的模型（白天、晚上、線稿）再 commit。
 - 改了 `assets/js/sky.js` 的 `BG_STOPS`、`SKY_STOPS`、`TEXT` 或 `colours` 時，執行 `node scripts/sky/draw.js` 重畫 README 2.5.1 的天色圖，和 `sky.js` 一起 commit。
 - 新增根目錄的檔案時，確認它要不要加進 `_config.yml` 的 `exclude`，否則 Jekyll 會把它發布成網頁。
 - GitHub Pages 用 Jekyll 3.10 建站（不是本機的 Jekyll 4）。Liquid 的 `where_exp` 裡不能寫 `and`、`or`：本機建得過，Pages 會失敗。要兩個條件就接兩個 `where_exp`。

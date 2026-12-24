@@ -6,8 +6,8 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 | 自動 | 手動 |
 |---|---|
-| GitHub Pages 建置網站 | 改了 pixel 引擎 → 重新產生 `pixel-engine.js`（3.3） |
-| Action 畫分享卡片（3.2） | 改了天色 → 重畫天色圖（2.5.1） |
+| GitHub Pages 建置網站 | 改了天色 → 重畫天色圖（2.5.1） |
+| Action 畫分享卡片（3.2） | |
 | Action 記錄打卡（3.5） | |
 
 ## 我想要…
@@ -59,15 +59,13 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 |---|---|
 | `assets/js/sky.js` | 全站共用：所在城市、太陽位置、日照時數、天空和頁面的顏色、倒轉後沿用的時刻、翻牌時鐘 |
 | `assets/js/day.js`、`assets/css/day.css` | 首頁：今天的建築、弧形刻度、Timeline、指令盒、閱讀畫面。字型和由墨色混出來的線、邊寫在 `day.css` 開頭的 `:root` |
-| `assets/js/scenes.js` | 建築模型 `SCENES`、光線、影子、窗燈。分享卡片也用它 |
-| `assets/js/pixel-engine.js` | **產生的檔案**（3.3） |
-| `assets/js/iso-svg.js`、`assets/css/iso.css` | 等角向量畫法（墨線＋淡彩）：`iso-svg.js` 把模型畫成 SVG，`iso.css` 管白天、晚上、線稿三種狀態的顏色。還沒接上首頁 |
-| `assets/js/scenes-ink.js` | 用新畫法重畫的建築，24 棟都在。還沒接上首頁 |
+| `assets/js/scenes.js` | 建築模型 `SCENES`、影子的方向（`lightFor`）。分享卡片也用它 |
+| `assets/js/iso-svg.js`、`assets/css/iso.css` | 等角向量畫法（墨線＋淡彩）：`iso-svg.js` 把模型畫成 SVG，`iso.css` 管白天、晚上、線稿三種狀態的顏色（3.3） |
 | `assets/js/post.js`、`assets/css/site.css` | 文章頁：圖片、註腳、頂部的時鐘、介面語言。Markdown 樣式在 `site.css` 的 `.post-prose` |
-| `assets/vendor/pixel-plays/`、`scripts/pixel-engine/` | Pixel Plays 引擎原檔（MIT，作者 AmirMushich），和把它轉成 `pixel-engine.js` 的程式 |
 | `assets/paper.png` | 紙紋：透明的細顆粒，可以無縫接續。全站以 3% 的濃度鋪在最上層 |
 | `assets/grid.svg` | 晚上地面的製圖方格線，當遮罩用（顏色由頁面給） |
 | `assets/icons/` | favicon |
+| `assets/js/pixel-engine.js`、`assets/vendor/pixel-plays/`、`scripts/pixel-engine/` | 舊的像素引擎（Pixel Plays，MIT，作者 AmirMushich）。**現在沒有用到**，可以刪（第 4 節） |
 
 **自動流程和文件**
 
@@ -76,7 +74,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `assets/og/`、`scripts/og/`、`.github/workflows/og.yml` | 分享卡片（3.2） |
 | `.github/workflows/checkin.yml`、`scripts/checkin/`、`checkin` 分支 | 打卡（3.5）、外出那天的建築（3.6） |
 | `scripts/sky/` | `draw.js` 從 `sky.js` 畫出天色圖 `sky.svg`（2.5.1） |
-| `scripts/sheet/` | `draw.js` 把一棟建築的三種狀態畫成一張圖：`node scripts/sheet/draw.js studio`（輸出在 `scripts/sheet/out/`，不進 git） |
+| `scripts/sheet/` | `draw.js` 把一棟建築的三種狀態畫成一張圖（3.3） |
 | `scripts/check-days/` | `check.js` 檢查 `days.yml` 的一天在每個畫面都對（3.6） |
 | `docs/checkin-setup.md` | iPhone 打卡捷徑的設定步驟（只做一次） |
 | `CLAUDE.md` | 給 Claude 的工作規則 |
@@ -85,7 +83,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 | 項目 | 規則 |
 |---|---|
-| 產生的檔案 | `assets/js/pixel-engine.js`（3.3）、`scripts/sky/sky.svg`（2.5.1）：改來源，再重新產生 |
+| 產生的檔案 | `scripts/sky/sky.svg`（2.5.1）：改來源，再重新產生 |
 | `assets/og/` | Action 自動產生並 commit。不要手動改或刪 |
 | `checkin` 分支 | 只有一個 `location.json`。今天和平常不一樣時，Action 才整個覆寫（3.5）。不要手動改，不要合併進 `main` |
 | 打卡會寫進 `main` | 外出打卡選「當成今天的建築」時，Action 直接 commit「Today at …（check-in）」到 `main`。本機改東西前先 `git pull` |
@@ -184,7 +182,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `country` | 否 | 預設 `Japan`。Timeline 用它算國家數 |
 | `coords` | 否 | `[緯度, 經度]`。分享卡片會印出來；外出打卡靠它認出地點（150 m 內，3.6） |
 
-- 目前的模型：`studio`（辦公室：富邦遼寧大樓）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）。新模型見 3.6。
+- 目前的模型：`studio`（辦公室：設計圖上的五層公寓）、`fubon`（原本的辦公室：富邦遼寧大樓，現在沒有用到）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）。新模型見 3.6。
 - 缺必填欄位或模型不存在時，那一筆不會出現，瀏覽器的 console 會列出缺了什麼。
 
 #### 2.3.3 小事：`little.yml`
@@ -289,7 +287,8 @@ Timeline、作品、文章頁沒有天空，整頁都是地面。所有顏色只
 | `--ink-soft` | `#6E6A63` | `#8A93A2` | 副標、日期、座標 |
 | `--accent` | `#E04F26` | `#E87442` | 記號：圓點、指針、選中的底線 |
 | `--accent-ink` | `#B33F1E` | `#E87442` | 橘色的**小字**。`--accent` 在紙上的對比只有 3.5，小字要 4.5 |
-| `--night` | 0 | 1 | 方格線和建築下面暖光的濃度：日落 0，太陽到 −8° 是 1 |
+| `--night` | 0 | 1 | 方格線的濃度：日落 0，太陽到 −8° 是 1 |
+| `--dusk`、`--lit`、`--sun` | 0、0、1 | 1、1、0 | 建築的顏色、燈、影子（④） |
 
 - 線、邊、底色不寫死，用 `color-mix()` 從 `--ink` 混出來：`--rule`（14%）、`--edge`（22%）、`--press-soft`（7%），在 `day.css`、`site.css` 的 `:root`。
 - 字的顏色一律由 `colours` 檢查：任何太陽高度，對比都在 4.5 以上。
@@ -302,7 +301,7 @@ flowchart LR
   S["太陽高度<br/>sky.js sunAt"] --> B["① 頁面<br/>BG_STOPS → bgFor"]
   B --> T["② 文字的顏色<br/>TEXT → colours / fit"]
   S --> K["③ 天空<br/>SKY_STOPS → skyFor"]
-  S --> L["④ 建築的光<br/>scenes.js lightFor"]
+  S --> L["④ 建築的光<br/>paintSky → iso.css<br/>影子：scenes.js lightFor"]
 ```
 
 ![頁面跟著太陽高度變](scripts/sky/sky.svg)
@@ -322,10 +321,10 @@ flowchart LR
 
 **② 文字的顏色**（`sky.js` 的 `TEXT`、`fit`）：頁面亮用 `TEXT.day`，頁面暗用 `TEXT.night`。對比不夠時，`fit` 把顏色往深或淺移到夠清楚為止。頂部那一行在天空上時，用同樣的方法依天頂的顏色算（`--sky-ink`、`--sky-soft`、`--sky-accent`）。
 
-**③ 首頁的天空**（`sky.js` 的 `SKY_STOPS`、`skyFor`、`paintSky`；`day.js` 的 `placeSky`；`day.css` 的 `.sky`、`.ground`、`.glow`）
+**③ 首頁的天空**（`sky.js` 的 `SKY_STOPS`、`skyFor`、`paintSky`；`day.js` 的 `placeSky`；`day.css` 的 `.sky`、`.ground`）
 
 - 從頁面最上面的天頂漸變到地平線，然後停住，下面就是頁面。**地平線的天空色不能和 ① 的頁面色一樣**，不然線會不見。
-- 地平線在建築自己的地面後角（`scenes.js` 的 `getWorld` 算出 `horizon`），所以每棟建築的高度不同。影子也只畫到這條線。
+- 地平線在建築自己的地面後角（`iso-svg.js` 的 `draw` 算出 `horizon`），所以每棟建築的高度不同。影子也只畫到這條線。
 - 漸層的中間色不是直接混色：藍色的天頂和桃色的地平線直接混會變灰。`sky.js` 的 `between` 把中間色的鮮豔度補回兩端的平均（`--sky-mid`）。
 - 早上（太陽在東邊）和下午（西邊）各一組顏色；太陽在地平線下兩組相同。
 
@@ -341,46 +340,40 @@ flowchart LR
 
 - 天頂也經過 `colours`，所以**新的天頂顏色要選夠暗或夠亮的**。
 - 星星：太陽 −6° 淡入、−12° 全亮（`--stars`）。固定的亂數種子，每晚位置一樣，少數是小十字。
-- 晚上的地面：方格線（`assets/grid.svg`）和建築下面的暖光（`.glow`，`--accent`）跟著 `--night` 出現，像窗戶的燈照在製圖桌上。
+- 晚上的地面：方格線（`assets/grid.svg`）跟著 `--night` 出現。建築下面的暖光畫在建築自己的 SVG 裡（`iso.css` 的 `.iso-halo`），跟著 `--lit`。
 
-**④ 建築的光**（`scenes.js` 的 `lightFor`）：模型只畫白天的顏色，晚上由光算出來。
+**④ 建築的光**：每個顏色都帶著白天和晚上兩個值，`iso.css` 依下面三個變數混合，不用重畫 SVG。變數由 `sky.js` 的 `paintSky` 依太陽高度算。
 
-| 光 | 什麼時候 | 做法 |
+| 光 | 什麼時候 | 變數 |
 |---|---|---|
-| 整體變暗、偏藍 | 太陽 4° 以下開始，−10° 最暗 | `kr`、`kg`、`kb` 相乘；日出日落前後偏暖（`warm`） |
-| 保留飽和度 | 跟著變暗 | `sat` |
-| 外框變亮 | −2° 以下，−8° 最亮 | `rim`：建築的輪廓往月光色 `MOON` 移（最多一半） |
-| 窗戶亮燈 | 3° 以下 | `api.emissive`；辦公大樓約兩成樓層不亮 |
-| 打燈 | 3° 以下 | `api.emissive(…, 'flood')`：紀念建築、鳥居、家的室內 |
-| 影子方向 | 4° 以上 | 跟著太陽方位（`sx`、`sy`） |
+| 顏色從白天換到晚上 | 太陽 5° 開始，−6° 全黑 | `--dusk` |
+| 窗戶、燈、招牌、建築周圍的暖光 | 3° 開始亮，−5° 全亮。每扇窗亮的時間不同 | `--lit` |
+| 影子的深淺 | 10° 以上最深，日落時消失 | `--sun` |
+| 影子的方向和長度 | 跟著太陽方位，每分鐘和倒轉時都更新 | 不是變數：`scenes.js` 的 `lightFor`（`sx`、`sy`）→ `Iso.cast` |
 
 #### 2.5.2 建築
 
 | 設定 | 位置 | 預設／規則 |
 |---|---|---|
-| 首頁建築的大小 | `day.js` 的 `fitCanvas`、`pixelScale`、`wholePixels` | 盡量大：高是 `.stage` 的 90%；寬最多是畫面的 46%（手機 94%），上面才留得住天空。最多 4.4 倍，取整數倍螢幕像素 |
+| 首頁建築的大小 | `day.js` 的 `fitBuilding` | 盡量大：高是 `.stage` 的 97%；寬最多是畫面的 46%（手機 94%），上面才留得住天空。最多 2.4 倍 |
 | 說明的高度 | `day.js` 的 `fitWords` | 有好幾年可以切換時，保留最長那一年的高度，切換時建築不會跳動 |
-| Timeline 的建築 | `day.js` 的 `tlScale`、`PRINT` | 最多 3 倍（手機 1.8 倍），用白天的顏色。左右是線稿 |
-| 地磚 | `day.js` 的 `PLATE`、`plateFor`、`placePlate` | 見「地磚」 |
-| 地上的影子 | `scenes.js` 的 `SHADOW` | `reach: 6`：影子最遠離建築 6 格（矮的維持原本長度，高樓的被收短）。`far: .3`：離建築的腳越遠越淡，到 6 格時剩三成 |
+| Timeline 的建築 | `day.js` 的 `tlScale` | 全部同一個比例，最多 1.6 倍。中間是白天的顏色，左右是線稿 |
+| 線的粗細 | `iso.css` 的 `--w1`、`--w2`、`--w3` | 外輪廓 1.15、窗框和細節 0.75、最淡的紋理 0.5。放大縮小都不變；`.thumb`（`day.css`）和分享卡片（`card.html`）各有自己的值 |
+| 顏色 | `iso-svg.js` 的 `MATS` | 見 3.3「材質」 |
+| 地上的影子 | `iso-svg.js` 的 `SHADOW_REACH`；`iso.css` 的 `.iso-cast` | 6：高樓的影子最多約 6 個單位長，才不會跑出畫面。濃度 0.2 |
 | 說明上方的空間 | `day.css` 的 `.caption` 的 `padding` | 8–24px，跟著畫面高度 |
-| 會動的細節 | `scenes.js` 的 `e.moving`（`flag`、`usFlag`、`krFlag`、`birds`、`ripples`、`beacon`） | 只在首頁動，Timeline 是靜止的。`t` 是 `null` 時畫靜止的樣子 |
-| 建築的邊緣 | `scenes.js` 的 `getWorld`、`cleanShadow` | `bare` 的模型不畫地面的陰暗邊，影子邊緣整理成乾淨的線 |
+| 會動的細節 | 模型裡的 `walker`、`animal`、`vehicle`、`flag`、`birds`、`ripples`、`steam`、`cat`（`iso-svg.js`） | 只在首頁動。Timeline、縮圖、分享卡片只留下靜止的旗子。打開 Timeline 或文章時暫停 |
 
-**地磚**
-
-- `bare: true` 的模型（除了 `home` 都是）站在一塊等距地磚上。大小照**碰到地面的像素**算（`scenes.js` 的 `getWorld` 算出 `foot`，`plateFor` 用它），四周多 0.6 格。懸空的部分下面要有碰地的東西，地磚才鋪得到。
-- 顏色是很淡的 `--ink`（2.5.1 ②），跟著頁面變。透明度有兩組（`top`、`line`、`right`、`left`）：`PLATE.day`（深色字、亮的地面，稍微重一點，建築才不會像浮著）和 `PLATE.night`。
-- 進 Timeline 時收進建築中心（`suckPlate`，0.38 秒），回首頁時鋪開（`unrollPlate`，0.42 秒）。Timeline 裡沒有地磚。
+**建築站的地**：每個模型自己畫（`m.slab`），所以大小、路面、草地都寫在模型裡。
 
 **家**（`scenes.js` 的 `SCENES.home`）
 
-| 部分 | 規則 | 位置 |
-|---|---|---|
-| 房子 | 兩層的鋁板盒子，+x、+y 兩面剖開看得到室內。有自己的人行道和草地，不加地磚。晚上室內亮著（`'flood'`） | `SCENES.home`、`glassPane`、`HOME_TREES` |
-| 書牆 | 每篇文章把一本灰書換成彩色的書，從最上層左邊開始。最上層約放 50 本 | `bookWall`（`rows`: 8）、`NOTE_BOOKS`、`PLAIN_BOOKS` |
-| 柴犬 | 沿著路線繞一圈 | `HOME_WALK` |
-| 貓 | 坐在沙發椅背上，每 24 秒走到另一頭 | `cat`、`catWalking`、`catOnSofa` |
+| 部分 | 規則 |
+|---|---|
+| 房子 | 兩層的鋁板盒子，+x、+y 兩面剖開看得到室內。有自己的人行道和行道樹。晚上室內的顏色變暖（`warm`） |
+| 書牆 | 每篇文章把一本灰書換成彩色的書，從最上層左邊開始 |
+| 柴犬 | 在人行道上來回走 |
+| 貓 | 坐在沙發椅背上搖尾巴 |
 
 Timeline 的靜止版沒有柴犬和貓。
 
@@ -399,7 +392,7 @@ Timeline 的靜止版沒有柴犬和貓。
 | 指令盒 | `day.css` 的 `.dock`；高度 `--dock-h`（盒子 58px 加上下留白） | 見 2.4「指令盒和 terminal」 |
 | 倒轉今天 | `day.js` 的 rewind 區段；`day.css` 的 `.when.is-rewound`、`.arc` | 見「倒轉今天」 |
 | 轉場 | `day.js` 的 `lightRow`、`reveal`、`openTl`、`leaveTl`；`site.css` 的 `post-rise` | 見「轉場」 |
-| Timeline | `day.js` 的 `buildUp`、`dissolve`、`MOVE`、`renderRuler`、`slideTape`、`drawNext`、`placeRow`、`drawing`、`printed`、`stampFor` | 見「Timeline」 |
+| Timeline | `day.js` 的 `makeDay`、`inkIn`、`drain`、`MOVE`、`renderRuler`、`slideTape`、`drawNext`、`placeRow`、`stampFor` | 見「Timeline」 |
 | 作品頁 | `day.js` 的 `openWork`、`PARTS`、`marginFor`、`panelOf`；`day.css` 的 `.has-margin`、`.margin`、`.mg`、`.panel` | 見「作品頁」 |
 
 **字型**：三種字，各做一件事。
@@ -464,8 +457,7 @@ Timeline 的靜止版沒有柴犬和貓。
 | `GAIN_MAX` | 8 | 在建築上拖得最快時每 px 幾分鐘（最慢 1） |
 | `FLING_MAX` | 0.9 | 放開後繼續滑的最快速度（分鐘／毫秒） |
 
-- 跟著變的：天空、頁面的顏色、建築的光和影子（`minuteMs`）。真正的時間 `state.minute` 不變，Where's Yen 還是說現在。
-- 影子最多每 0.18 秒重畫一次（`swing`）。
+- 跟著變的：天空、頁面的顏色、建築的顏色、燈和影子的方向，每一格都算（`relight`、`minuteMs`）。真正的時間 `state.minute` 不變，Where's Yen 還是說現在。
 - 倒轉後離開首頁再回來，天空留在那一刻（`sessionStorage` 的 `skyAt`；`sky.js` 的 `keepAt`、`shownMs`；`day.js` 的 `showAt`、`resetAt`、`resumeAt`）。只在同一個分頁、同一天有效。
 - 讓人發現：第一次來的訪客，約 2.4 秒後時間自己往回翻 40 分鐘再回來，指針跟著走，只播一次（`localStorage` 的 `teased`）。弧線下面的提示文字留到第一次倒轉。
 - 過去某天的首頁（`#past-`）沒有倒轉，在建築上左右滑是切換年份（`drag.mode`：`time`／`h`）。
@@ -477,17 +469,17 @@ Timeline 的靜止版沒有柴犬和貓。
 | terminal 的輸出 | 一列一列往上浮現 |
 | 清單點一列 | 那一列反白 0.11 秒再打開 |
 | 打開作品、文章 | 直接切過去，內容約 0.25 秒浮現 |
-| 進出 Timeline | 今天的文字先退開，Timeline 的文字才出現。建築從首頁移到 Timeline 的中間，0.48 秒（`MOVE`），再換成白天的顏色 |
-| Timeline 換一天 | 一磚一磚蓋起來 0.9 秒（`buildUp`，磚塊 4×3 像素），溶解 0.2 秒（`dissolve`） |
+| 進出 Timeline | 今天的文字先退開，Timeline 的文字才出現。建築從首頁移到 Timeline 的中間，0.48 秒（`MOVE`），一邊換成白天的顏色 |
+| Timeline 換一天 | 整排滑過去 0.5 秒。舊的那棟褪回線稿 0.2 秒（`drain`），新的那棟從地面往上著色 0.8 秒（`inkIn`、`day.css` 的 `.ink.rise`） |
 
 **Timeline**
 
-- 選中的建築在正中間、彩色。左右是前後幾天的建築：線稿（`drawing` 從模型的輪廓和轉折算出來，不用另外畫），下面是編號（`NO. 013 · PAST`；建築被畫面邊緣切掉時往內移，放不下就不顯示）。點一棟就切過去。線稿的淡和灰在 `day.css` 的 `.tl-nb canvas` 的 `filter`，晚上反白（`--dark`）。
+- 選中的建築在正中間、彩色。左右是前後幾天的建築：線稿（同一張 SVG 加上 `.is-linework`，不用另外畫；3.3），下面是編號（`NO. 013 · PAST`；建築被畫面邊緣切掉時往內移，放不下就不顯示）。點一棟就切過去。線的顏色在 `iso.css` 的 `--pen`：白天 `#7E786E`，晚上 `#5A6475`。
 - 線稿一次只做左右各三天的（`drawNext`），慢的手機才不會卡。
 - 地名下面的標本印記（`stampFor`、`.stamp`）：編號、城市和國家、那天的日照時數。編號是 `days.yml` 由舊到新的順序；日照由 `sky.js` 的 `daylight` 依日期和 `coords` 的緯度算，沒有 `coords` 就不顯示。
 - 刻度尺：像收音機的調頻尺，橘色指針固定在正中間，尺在下面滑動。每棟建築一條長刻度、等距（寬螢幕 80px，手機 60px：`stepOf` 和 `day.css` 的 `--step` 要一起改），最舊的在最左邊。換年時寫年份。按住左右滑、點一條、或用方向鍵切換。
 - 刻度尺上面：左邊 `14 DAYS KEPT · 19 PLACES · 4 COUNTRIES` 自動算，右邊是那天的月份。
-- 顏色是白天的光（`PRINT`），不跟著太陽變：這一頁是收藏的標本。底是方格紙，晚上線條濃一點。
+- 選中的建築是白天的顏色（`iso.css` 的 `.is-print`），不跟著太陽變，也沒有行人：這一頁是收藏的標本。底是方格紙，晚上線條濃一點。
 
 **作品頁**
 
@@ -548,10 +540,10 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  P["push 到 main<br/>改到 published/**、index.md、scripts/og/**<br/>或 assets/js 的 sky.js、pixel-engine.js、scenes.js"] --> W["og.yml"]
+  P["push 到 main<br/>改到 published/**、index.md、scripts/og/**<br/>或 sky.js、iso-svg.js、scenes.js、iso.css"] --> W["og.yml"]
   W --> N["安裝 Node 20 + Playwright 1.48.2 + Chromium"]
   N --> B["node scripts/og/build.js"]
-  B --> H{"hash（card.html、sky.js、pixel-engine.js、scenes.js<br/>+ 卡片文字）和 manifest.json 一樣？"}
+  B --> H{"hash（card.html、sky.js、iso-svg.js、scenes.js、iso.css<br/>+ 卡片文字）和 manifest.json 一樣？"}
   H -- 一樣 --> S["跳過"]
   H -- 不一樣 --> R["用 card.html 截圖<br/>寫入 assets/og/檔名.jpg"]
   B --> X["刪掉已不存在文章的卡片"]
@@ -576,23 +568,51 @@ flowchart TD
   npm install --no-save playwright && npx playwright install chromium && node scripts/og/build.js
   ```
 
-### 3.3 pixel 引擎（手動產生）
+### 3.3 建築的畫法
 
 ```mermaid
 flowchart LR
-  V["assets/vendor/pixel-plays/engine.js<br/>（原檔，不改）"] --> B["scripts/pixel-engine/build.js"]
-  B -- "node（手動）" --> O["assets/js/pixel-engine.js"]
-  O --> H["home.html（先載入）"]
-  D["assets/js/day.js"] --> H
+  M["scenes.js 的 SCENES<br/>模型：盒子、窗、樹…"] --> D["iso-svg.js draw<br/>30° 投影、算掉被擋住的線、排前後"]
+  D --> S["一張 SVG，四層"]
+  S --> A["白天 → 晚上<br/>iso.css + sky.js 的變數"]
+  S --> P[".is-print<br/>Timeline 中間、縮圖、分享卡片"]
+  S --> L[".is-linework<br/>Timeline 左右的線稿"]
 ```
 
-`build.js` 把只畫一個場景的引擎包成 `createPixelEngine(canvas, SCENE)`，加上每個場景的畫布大小、比例、平面旋轉。改了原檔或 `build.js` 後執行，再把 `pixel-engine.js` 一起 commit：
+**四層**（由下到上，每棟都一樣）
+
+| 層 | 內容 |
+|---|---|
+| `.iso-shadow` | 地上的影子（白天）、建築周圍的暖光（晚上） |
+| `.iso-fills` | 淡彩：頂面偏暖、左面亮、右面深一階 |
+| `.iso-lights` | 窗戶、門燈、招牌的光。白天看不到 |
+| `.iso-strokes` | 墨線、招牌的字、會動的東西 |
+
+- **投影固定 30°**，所有模型用同一套座標：+x 往右下、+y 往左下、z 往上。看得到的是 +y 面（左、亮）、+x 面（右、暗）和頂面。
+- **被擋住的線不會寫進 SVG**（`hideLines`）。所以線稿不會透出後面的線，不用靠填色蓋住。
+- 線稿不用濾鏡和透明度：填色換成頁面色 `--bg`，線換成 `--pen`。
+
+**元件**（`iso-svg.js` 的 `Model`，每個函式上面有一行說明）
+
+| 用途 | 函式 |
+|---|---|
+| 量體 | `isoBox`、`prism`（任意平面）、`cyl`、`loft`、`dome`、`gable`（斜屋頂）、`extrude`、`steps`、`beam` |
+| 立面 | `windowBand`、`curtain`（帷幕牆）、`archWindow`、`columns`、`door`、`sign`、`rect`、`patch` |
+| 屋頂 | `parapet`、`rail`、`rooftopTank`、`pergola`、`table` |
+| 外牆設備 | `acUnit`、`fireEscape` |
+| 植栽、街道 | `planter`、`hedge`、`bush`、`tree`、`lampPost`、`bench`、`scooter` |
+| 燈 | `light`、`lamp`、`glow`、`pool`、`beacon` |
+| 地面 | `slab`、`lot`、`grid`、`ripples`；`onto`（屋頂上也有影子） |
+| 會動的 | `walker`、`animal`、`vehicle`、`flag`、`birds`、`steam`、`cat`、`sit`（坐著，不動） |
+
+**材質**（`MATS`）：`concrete`、`brick`、`glass`、`leaf`、`iron`、`steel`、`wood`… 每個都有頂、左、右三個顏色，白天和晚上各一組。也可以直接寫 `#rrggbb`，三面和晚上的顏色會自動算。
+
+**看一棟建築的三種狀態**（需要 Playwright：`npm install playwright`）：
 
 ```bash
-node scripts/pixel-engine/build.js
+node scripts/sheet/draw.js studio          # 輸出 scripts/sheet/out/studio.png（不進 git）
+node scripts/sheet/draw.js studio,home 2   # 兩棟，放大 2 倍
 ```
-
-新增建築模型不用重新產生（模型在 `scenes.js`）。
 
 ### 3.4 本機預覽
 
@@ -691,3 +711,4 @@ node scripts/check-days/check.js --all                   # 每一天，約 6 分
 | # | 項目 | 狀況 | 建議 |
 |---|------|------|------|
 | 1 | `published/2026-03-08-hello.md` | 範例文章。已加 `sitemap: false`（不在清單、sitemap，有 `noindex`），網址仍可直接打開 | 第一篇正式文章上線後刪除 |
+| 2 | 舊的像素引擎：`assets/js/pixel-engine.js`、`assets/vendor/pixel-plays/`、`scripts/pixel-engine/` | 建築改成等角向量畫法後，沒有任何頁面載入它 | 確認不需要後刪除，同時拿掉 `_config.yml` 和 `.gitignore` 裡的 `assets/vendor` |

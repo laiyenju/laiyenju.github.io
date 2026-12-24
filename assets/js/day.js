@@ -1,5 +1,5 @@
-/* Homepage: one pixel building a day, the timeline, and the terminal (see README 1 and 2.4).
-   Needs assets/js/sky.js, pixel-engine.js and scenes.js (the buildings), loaded first. */
+/* Homepage: one building a day, the timeline, and the terminal (see README 1 and 2.4).
+   Needs assets/js/sky.js, iso-svg.js (how a building is drawn) and scenes.js (the buildings), loaded first. */
 'use strict';
 /* ================= data =================
    Written into the page by _layouts/home.html from published/ (notes), _data/works.yml,
@@ -66,9 +66,9 @@ const LITTLE = (SITE.little || []).map(l => { const [y, m, d] = String(l.date).s
 
 
 /* ================= day ================= */
-const state = { ang: 0, day: REAL_DAY, minute: REAL.h * 60 + REAL.min, followNow: true, items: [], index: 0 };
+const state = { day: REAL_DAY, minute: REAL.h * 60 + REAL.min, followNow: true, items: [], index: 0 };
 // the rewind (drag the building, or the time in the top line): min is the minute shown when it is not now (null = now). state.minute stays the real time.
-const AT = { min: null, mark: null, drag: null, marks: null, anim: 0, raf: 0, want: 0, idle: 0, bake: 0, swingT: 0, wm: null, wheelT: 0, keyT: 0, teaseT: 0, user: false, teasing: false };
+const AT = { min: null, mark: null, drag: null, marks: null, anim: 0, raf: 0, want: 0, idle: 0, wm: null, wheelT: 0, keyT: 0, teaseT: 0, user: false, teasing: false };
 // rewound earlier in this tab (here, or before going to a note: sky.js shownMs): the sky starts at that minute
 { const m = Math.floor((siteSky.shownMs() - (state.day - CITY.tz * 3600e3)) / 60e3); if (m >= 0 && m < state.minute) { AT.min = m; LIGHT = lightFor(minuteMs()); } }
 function isRestDay(dd) { const md = pad(dd.m) + '-' + pad(dd.d); return { rest: dd.wd === 0 || dd.wd === 6 || !!HOLIDAYS[md], holiday: HOLIDAYS[md] }; }
@@ -101,7 +101,6 @@ function buildItems() {
 /* ================= ui ================= */
 const $ = id => document.getElementById(id);
 const stage = $('stage'), thumbsEl = $('thumbs');
-let mainWorld = null;
 /* The building is as large as the page leaves room for (day.css .stage): the screen, less the top line, the arc, the
    words and the dock. The words keep the height of the longest of today's years, so the building stays the same size
    from one year to the next. */
@@ -114,113 +113,34 @@ function fitWords() {
   putWords(state.items[state.index]);
   cap.style.minHeight = h + 'px';
 }
-const disp = document.createElement('canvas');
+// the building on the page: disp is its box in the stage, building = { D: its drawing (scenes.js drawingOf), el: the SVG }
+const disp = document.createElement('div');
 disp.className = 'bld';
-// the platform the building stands on (placePlate), under it in the same stage
-const plate = document.createElement('canvas');
-plate.className = 'plate'; plate.hidden = true;
-stage.append(plate, disp);
-// the building's own box inside a world's picture: [x, y, width, height] (the rest is shadow)
-function innerOf(w) { const [t, r, b, l] = w.pad; return [l, t, w.view.width - l - r, w.view.height - t - b]; }
-function fitCanvas(w) {
-  if (disp.width !== w.view.width || disp.height !== w.view.height) { disp.width = w.view.width; disp.height = w.view.height; }
-  // wide ones (a park, a street) take under half of a wide screen, so there is sky over them.
-  // sized by the building and the platform under it: how far the platform reaches past the building, in model pixels
-  const [ix, iy, iw, ih] = innerOf(w), P = w.bare && !w.pure ? plateFor(w) : null;
-  const under = P && !P.none ? Math.max(0, P.by0 + P.cv.height - (w.crop[1] + iy + ih)) : 0;
-  const f = pixelScale(Math.max(iw, P && !P.none ? P.cv.width : 0), ih + under, stage.clientWidth * (small() ? .94 : .46), stage.clientHeight * .9, 4.4);
-  stage.style.paddingBottom = Math.round(under * f) + 'px';
-  // placed by the building alone; negative margins let the shadow spill past its box, uncut
-  const [t, r, b, l] = w.pad;
-  disp.style.width = Math.round(disp.width * f) + 'px'; disp.style.height = Math.round(disp.height * f) + 'px';
-  disp.style.margin = `${-t * f}px ${-r * f}px ${-b * f}px ${-l * f}px`;
-  placePlate(w, f);
-}
-// screen pixels per model pixel for something w × h in a box, whole where it can be (wholePixels)
-function pixelScale(w, h, boxW, boxH, most) { return wholePixels(Math.max(.4, Math.min(boxW / w, boxH / h, most))); }
-
-/* The platform: a building with no ground of its own (bare scenes; home has its sidewalk) stands on a faint slab of
-   square tiles, so it does not float. It is drawn at the engine's own pixels, in its projection, from the
-   building's footprint (where it touches the ground, plateFor). Then .6 unit of margin
-   around it, whole tiles of about 1 unit, and a thin edge facing us. Its colour is the page's ink (sky.js), very faint, so
-   it follows the sky. The shadow is in the building's picture, above it, so it falls on the slab. */
-const PLATE = { margin: GROUND_MARGIN, tile: 1, depth: .3,
-  night: { top: .06, line: .12, right: .17, left: .11 }, // light ink on a dark ground
-  day: { top: .1, line: .17, right: .27, left: .19 },    // dark ink on a light ground: a little more, or the slab is lost and the building floats
-};
-// a colour of the page as it is meant to be now (sky.js: siteSky.page), not where its slow change on screen has got to
-const rgbOf = name => [1, 3, 5].map(k => parseInt(siteSky.page[name].slice(k, k + 2), 16));
-function plateFor(w) {
-  const e = w.e, ink = rgbOf('ink'), key = ink.join(','), A = siteSky.page.dark ? PLATE.night : PLATE.day;
-  if (w._plate && w._plate.key === key) return w._plate;
-  // around the footprint, in ground units (scenes.js getWorld: foot)
-  if (!w.foot) return (w._plate = { key, none: true });
-  const [x0, y0, x1, y1] = w.foot;
-  const m = PLATE.margin, D = PLATE.depth;
-  const X0 = x0 - m, X1 = x1 + m, Y0 = y0 - m, Y1 = y1 + m;
-  // whole tiles each way, about 1 unit each (a little more or less, so the slab ends on a joint)
-  const TX = (X1 - X0) / Math.max(1, Math.round((X1 - X0) / PLATE.tile)), TY = (Y1 - Y0) / Math.max(1, Math.round((Y1 - Y0) / PLATE.tile));
-  // its box on the engine's canvas: the four top corners and the two front ones lowered by the edge
-  const pts = [[X0, Y0, 0], [X1, Y0, 0], [X0, Y1, 0], [X1, Y1, 0], [X1, Y0, -D], [X0, Y1, -D], [X1, Y1, -D]].map(([x, y, z]) => e.project(x, y, z));
-  const bx0 = Math.floor(Math.min(...pts.map(p => p.sx))) - 1, bx1 = Math.ceil(Math.max(...pts.map(p => p.sx))) + 1;
-  const by0 = Math.floor(Math.min(...pts.map(p => p.sy))) - 1, by1 = Math.ceil(Math.max(...pts.map(p => p.sy))) + 1;
-  const cv = document.createElement('canvas'); cv.width = bx1 - bx0 + 1; cv.height = by1 - by0 + 1;
-  const g = cv.getContext('2d'), img = g.createImageData(cv.width, cv.height), d = img.data;
-  // the screen moves linearly along each front edge and with height: measured once from the projection
-  const o = e.project(0, 0, 0), kz = e.project(0, 0, 1).sy - o.sy;
-  const fx = e.project(X1, 0, 0), dyx = e.project(X1, 1, 0).sx - fx.sx; // the right face (x = X1), along y
-  const fy = e.project(0, Y1, 0), dxy = e.project(1, Y1, 0).sx - fy.sx; // the left face (y = Y1), along x
-  const lw = 1 / Math.abs(e.project(1, 0, 0).sx - o.sx); // a joint about one pixel wide
-  const put = (k, a) => { d[k] = ink[0]; d[k + 1] = ink[1]; d[k + 2] = ink[2]; d[k + 3] = Math.round(a * 255); };
-  for (let py = 0; py < cv.height; py++) for (let px = 0; px < cv.width; px++) {
-    const sx = bx0 + px + .5, sy = by0 + py + .5, k = (py * cv.width + px) * 4;
-    const q = e.unproject(sx, sy);
-    if (q.x >= X0 && q.x <= X1 && q.y >= Y0 && q.y <= Y1) {
-      const u = (q.x - X0) / TX, v = (q.y - Y0) / TY, onLine = u % 1 < lw || v % 1 < lw || u > (X1 - X0) / TX - lw || v > (Y1 - Y0) / TY - lw;
-      put(k, onLine ? A.line : A.top);
-      continue;
-    }
-    const y = (sx - fx.sx) / dyx; // on the right face?
-    if (y >= Y0 && y <= Y1) { const z = (sy - e.project(X1, y, 0).sy) / kz; if (z <= 0 && z >= -D) { put(k, A.right); continue; } }
-    const x = (sx - fy.sx) / dxy; // on the left face?
-    if (x >= X0 && x <= X1) { const z = (sy - e.project(x, Y1, 0).sy) / kz; if (z <= 0 && z >= -D) put(k, A.left); }
-  }
-  g.putImageData(img, 0, 0);
-  // where it is drawn from, and its middle (the footprint's centre, on the ground) for the timeline's way in and out
-  const c = e.project((X0 + X1) / 2, (Y0 + Y1) / 2, 0);
-  return (w._plate = { key, cv, bx0, by0, cx: c.sx - bx0, cy: c.sy - by0 });
-}
-function placePlate(w = mainWorld, f) {
-  const P = w && w.bare && !w.pure ? plateFor(w) : null;
-  if (!P || P.none) { plate.hidden = true; placeSky(); return; }
-  if (f == null) f = parseFloat(disp.style.width) / disp.width;
-  if (plate.width !== P.cv.width || plate.height !== P.cv.height) { plate.width = P.cv.width; plate.height = P.cv.height; }
-  const g = plate.getContext('2d'); g.clearRect(0, 0, plate.width, plate.height); g.drawImage(P.cv, 0, 0);
-  plate.style.width = plate.width * f + 'px'; plate.style.height = plate.height * f + 'px';
-  // the picture's pixel (sx, sy) sits at disp's own top-left + (sx - crop x) * f; the plate is placed the same way
-  const [cx0, cy0] = w.crop;
-  plate.style.left = disp.offsetLeft + (P.bx0 - cx0) * f + 'px';
-  plate.style.top = disp.offsetTop + (P.by0 - cy0) * f + 'px';
-  plate.style.transformOrigin = `${P.cx * f}px ${P.cy * f}px`;
-  plate.hidden = false;
+stage.append(disp);
+let building = null;
+// as large as the stage allows, with the ground it stands on; wide ones (a park, a street) take under half of a wide
+// screen, so there is sky over them. Its shadow and its light spill past the box
+function fitBuilding() {
+  if (!building) return;
+  const { D } = building, f = Math.max(.4, Math.min(stage.clientWidth * (small() ? .94 : .46) / D.w, stage.clientHeight * .97 / D.h, 2.4));
+  disp.style.width = Math.round(D.w * f) + 'px'; disp.style.height = Math.round(D.h * f) + 'px';
   placeSky();
 }
-/* The horizon: one straight line across the page, just behind the building's own ground (scenes.js getWorld: horizon).
-   The sky ends there and the page begins (day.css .sky, .ground); the shadow is cut there too. --base is the height of
-   the building's foot, and --glow the width of the light that falls from its windows after dark (.glow). The stars fill
-   the sky in whole pixels, the same every night. */
+// what moves in it stops while something lies over the page (updateMore)
+let resting = false;
+function restBuilding(on) { if (building && on !== resting) { resting = on; Iso.rest(building.el, on); } }
+/* The horizon: one straight line across the page, just behind the building's own ground (iso-svg.js draw: horizon).
+   The sky ends there and the page begins (day.css .sky, .ground); the shadow is cut there too. The stars fill the sky in
+   whole pixels, the same every night. */
 const skyEl = $('sky'), starsEl = $('stars');
 let HORIZON = 0;
 function placeSky() {
-  const w = mainWorld;
-  if (!w || w.pure) return;
-  const f = parseFloat(disp.style.width) / disp.width, [ix, iy, iw, ih] = innerOf(w), top = stage.offsetTop + disp.offsetTop;
-  const y = Math.round(top + (w.horizon - w.crop[1]) * f), root = document.documentElement.style, W = skyEl.clientWidth;
+  if (!building) return;
+  const { D } = building, f = parseFloat(disp.style.width) / D.w, W = skyEl.clientWidth;
+  const y = Math.round(stage.offsetTop + disp.offsetTop + D.horizon * f);
   if (y <= 0 || !W) return;
   HORIZON = y;
-  root.setProperty('--horizon', y + 'px');
-  root.setProperty('--base', Math.round(top + (iy + ih) * f) + 'px');
-  root.setProperty('--glow', Math.round(iw * f * 2.3) + 'px');
+  document.documentElement.style.setProperty('--horizon', y + 'px');
   if (starsEl.width === W && starsEl.height === y) return;
   starsEl.width = W; starsEl.height = y; starsEl.style.width = W + 'px'; starsEl.style.height = y + 'px';
   const g = starsEl.getContext('2d'); let q = 20261109;
@@ -232,84 +152,6 @@ function placeSky() {
     if (kind < .065) { dot(x - 4, sy, a * .35, 9, 1); dot(x, sy - 4, a * .35, 1, 9); dot(x - 1, sy, a * .8, 3, 1); dot(x, sy - 1, a * .8, 1, 3); }
     else dot(x, sy, a, kind < .2 ? 2 : 1);
   }
-}
-// into the timeline: the platform is drawn into the building's middle, faster and faster, like dust into a vacuum.
-// It goes as a ghost above the timeline as it comes in (the home page goes under it), and stays away until we are back.
-// to: where the building's own box goes in the timeline (its rect there), from: where it is now; the platform's
-// middle follows the building there as it shrinks, so it is drawn into the building wherever the building goes
-function suckPlate(ms, from, to) {
-  if (plate.hidden || plate.style.visibility === 'hidden') return;
-  const r = plate.getBoundingClientRect(), gh = plate.cloneNode(false);
-  const [ox, oy] = plate.style.transformOrigin.split(' ').map(parseFloat), cx = r.left + ox, cy = r.top + oy;
-  const k = from && to && from.width ? to.width / from.width : 1;
-  const dx = from && to ? to.left + (cx - from.left) * k - cx : 0, dy = from && to ? to.top + (cy - from.top) * k - cy : 0;
-  gh.getContext('2d').drawImage(plate, 0, 0);
-  gh.className = 'ghost';
-  Object.assign(gh.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transformOrigin: plate.style.transformOrigin, margin: 0 });
-  document.body.insertBefore(gh, document.querySelector('.ghost'));
-  plate.style.visibility = 'hidden';
-  if (still()) { gh.remove(); return; }
-  gh.animate([{ transform: 'translate(0, 0) scale(1)', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(0)`, opacity: .3 }], { duration: ms, easing: 'cubic-bezier(.6, 0, .9, .3)', fill: 'forwards' })
-    .finished.then(() => gh.remove(), () => gh.remove());
-}
-// back on the home page: it comes out of the building again, slowing as it reaches its edges
-function unrollPlate(ms) {
-  if (plate.style.visibility !== 'hidden') return;
-  plate.style.visibility = '';
-  if (!still() && !plate.hidden) plate.animate([{ transform: 'scale(0)', opacity: .3 }, { transform: 'scale(1)', opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.2, .8, .2, 1)' });
-}
-// whole screen pixels per model pixel: an in-between scale makes some pixels one wider than the next, and the
-// building's outline turns ragged. Rounds to the nearest whole step, never more than 12% larger than asked; and never
-// more than a fifth smaller (on a 1x screen 1.9 would fall to 1): then the asked scale is kept as it is.
-function wholePixels(f) {
-  const dpr = window.devicePixelRatio || 1, k = f * dpr;
-  if (k < 1.5) return f;
-  const r = Math.round(k) <= k * 1.12 ? Math.round(k) : Math.floor(k);
-  return r / k < .8 ? f : r / dpr;
-}
-// the building part of what is on screen now, as its own picture and place (for the timeline's fly-in and fly-out)
-function dispInner() {
-  const r = disp.getBoundingClientRect(), k = r.width / disp.width;
-  const [x, y, iw, ih] = mainWorld ? innerOf(mainWorld) : [0, 0, disp.width, disp.height];
-  const c = document.createElement('canvas'); c.width = iw; c.height = ih;
-  c.getContext('2d').drawImage(disp, x, y, iw, ih, 0, 0, iw, ih);
-  return { img: c, rect: { left: r.left + x * k, top: r.top + y * k, width: iw * k, height: ih * k } };
-}
-function blit(src) { const g = disp.getContext('2d'); g.clearRect(0, 0, disp.width, disp.height); g.drawImage(src, 0, 0); }
-/* turntable: 16 pre-drawn views per building, filled in the background, so dragging is smooth */
-const frames = new Map();
-let frameJob = 0;
-function frameSet(it) {
-  const key = [it.scene, it.opts.shiba ? 1 : 0, LIGHT.sx, LIGHT.sy, LIGHT.n.toFixed(2)].join('|');
-  if (!frames.has(key)) { frames.set(key, new Array(ANG).fill(null)); while (frames.size > 4) frames.delete(frames.keys().next().value); }
-  return frames.get(key);
-}
-function renderFrame(it, a) {
-  const set = frameSet(it);
-  if (set[a]) return set[a];
-  const w = worlds.get([it.scene, it.opts.shiba ? 1 : 0, LIGHT.sx, LIGHT.sy, a].join('|')) || getWorld(it.scene, it.opts, a, false);
-  drawWorld(w, clockT());
-  const c = document.createElement('canvas'); c.width = w.view.width; c.height = w.view.height;
-  c.getContext('2d').drawImage(w.view, 0, 0);
-  set[a] = c;
-  return c;
-}
-function prefill(it, from) {
-  const job = ++frameJob, order = [];
-  for (let k = 1; k <= ANG / 2; k++) order.push((from + k) % ANG, (from - k + ANG) % ANG);
-  const step = () => {
-    if (job !== frameJob) return;
-    const a = order.shift();
-    if (a === undefined) return;
-    renderFrame(it, a);
-    setTimeout(step, 30);
-  };
-  setTimeout(step, 400);
-}
-function nearestFrame(it, a) {
-  const set = frameSet(it);
-  for (let k = 0; k <= ANG / 2; k++) { if (set[(a + k) % ANG]) return set[(a + k) % ANG]; if (set[(a - k + ANG) % ANG]) return set[(a - k + ANG) % ANG]; }
-  return null;
 }
 function putWords(it) {
   $('capName').innerHTML = it.title || escHtml(it.name);
@@ -335,21 +177,21 @@ function renderThumbs() {
     b.type = 'button'; b.className = 'thumb'; b.setAttribute('role', 'tab');
     b.setAttribute('aria-current', String(k === state.index));
     b.setAttribute('aria-label', `${it.label} ${it.name}`);
-    const c = document.createElement('canvas'); c.width = 120; c.height = 108;
+    // a specimen, as in the timeline: daylight colours at any hour
+    const c = Iso.make(drawingOf(it.scene, it.opts)); c.classList.add('is-print');
     const s = document.createElement('span'); s.textContent = it.label;
     b.append(c, s);
     b.addEventListener('click', () => go(k));
     thumbsEl.append(b);
-    // printed as in the timeline: daylight colours at any hour
-    const img = printed(it.scene), f = Math.min(120 / img.width, 108 / img.height), w = img.width * f, h = img.height * f;
-    c.getContext('2d').drawImage(img, (120 - w) / 2, (108 - h) / 2, w, h);
   });
 }
 function mount(animated) {
   const it = state.items[state.index];
   const show = () => {
-    const w = getWorld(it.scene, it.opts, state.ang);
-    mainWorld = w; fitCanvas(w); drawWorld(w, clockT()); blit(w.view);
+    const D = drawingOf(it.scene, it.opts);
+    if (building && building.D === D) { fitBuilding(); return; } // the same one: whoever walks there walks on
+    building = { D, el: Iso.make(D, [LIGHT.sx, LIGHT.sy]) }; resting = false;
+    disp.replaceChildren(building.el); fitBuilding(); Iso.play(building.el);
   };
   if (!animated) { show(); return; }
   disp.classList.add('out');
@@ -363,7 +205,7 @@ function go(k) {
   if (n < 2) return;
   const next = cl(k, 0, n - 1);
   if (next === state.index) return;
-  state.index = next; state.ang = 0;
+  state.index = next;
   [...thumbsEl.children].forEach((b, j) => b.setAttribute('aria-current', String(j === next)));
   renderText();
   mount(true);
@@ -418,7 +260,7 @@ function exitPast() {
   setView('Today');
   renderDay();
 }
-function renderDay() { state.ang = 0; buildItems(); renderText(); renderThumbs(); fitWords(); mount(false); }
+function renderDay() { buildItems(); renderText(); renderThumbs(); fitWords(); mount(false); }
 /* ================= check-ins (README 3.5) =================
    location.json on the checkin branch, written by .github/workflows/checkin.yml when an iPhone Shortcut checks Yen in:
    { day, place: home|office, label }, only what is unusual about that day, and never a time (the file is public).
@@ -637,7 +479,6 @@ function showOverlay(el) {
 function closeOverlays(keep) {
   if (!keep) clearTerm();
   reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; setView('Today'); document.body.classList.remove('tl-in');
-  unrollPlate(420);
   if (state.pastDate) exitPast(); else renderText();
   if (location.hash) { try { history.pushState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; } }
   updateMore(); resumeAt();
@@ -726,56 +567,11 @@ function timelineEntries() {
     .concat(kept.map(entry));
 }
 /* ---------- timeline mode ----------
-   Days go left (oldest) to right (today), like the homepage. Changing day: the building
-   dissolves, the date at the top turns like a dial, and the next building is built from the ground up.
-   Tapping the building opens that day's record. */
+   Days go left (oldest) to right (today), like the homepage: one row of line drawings, the chosen one in the middle with
+   its colours laid over the lines. Changing day: the row slides, the colours drain from one building and rise in the
+   next from the ground up, and the date at the top turns like a dial. Tapping the building opens that day's record. */
 const TL = { list: [], idx: 0, quiet: 0 };
 function tlEntries() { return timelineEntries().slice().reverse(); }
-/* In the timeline, and for the years under today's building, a building is a specimen: the building only, no shadow or
-   people. printed: in its daylight colours at any hour. drawing: for the days not chosen, nearly white, with a line
-   where the outline, the depth or the colour steps (day.css .tl-nb takes the colour out and fades it). Both come from
-   one bake of the model (some 20–200ms on a computer) and are kept, so going from day to day never waits for one. */
-const PRINT = { n: 0, warm: 0, kr: 1, kg: 1, kb: 1, lit: 0, rim: 0, sat: 1, sx: .5, sy: -.1 };
-const prints = new Map();
-function print(scene) {
-  if (!prints.has(scene)) {
-    const now = LIGHT; LIGHT = PRINT; // the models are drawn in LIGHT (scenes.js)
-    try { const w = getWorld(scene, { pure: true, notes: [] }, 0, false); prints.set(scene, { colour: inColour(w), lines: inLines(w) }); } finally { LIGHT = now; }
-  }
-  return prints.get(scene);
-}
-const printed = scene => print(scene).colour, drawing = scene => print(scene).lines;
-// the picture's height down to the building's lowest pixel (the margin under it left out), so all stand on one line
-function standing({ e, crop: [cx, cy, W, H] }) {
-  for (let y = H - 1; y > 0; y--) for (let x = 0; x < W; x++) { const i = (y + cy) * e.W + x + cx; if (e.bakedPix[i] >>> 24 && !(e.ground[i] && e.bakedZ[i] === e.groundZ[i])) return y + 1; }
-  return H;
-}
-function inColour(w) {
-  drawWorld(w, 0);
-  const c = document.createElement('canvas'); c.width = w.view.width; c.height = standing(w); c.getContext('2d').drawImage(w.view, 0, 0);
-  return c;
-}
-function inLines(w) {
-  const { e, crop: [cx, cy, W] } = w, H = standing(w), P = e.bakedPix, Z = e.bakedZ, at = (x, y) => (y + cy) * e.W + x + cx;
-  const solid = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const i = at(x, y); return P[i] >>> 24 > 250 && !(e.ground[i] && Z[i] === e.groundZ[i]); };
-  const light = i => (P[i] & 255) * .3 + (P[i] >> 8 & 255) * .59 + (P[i] >> 16 & 255) * .11;
-  const step = (f, x, y) => { const v = f(at(x, y)); return Math.max(Math.abs(v - f(at(x + 1, y))), Math.abs(v - f(at(x, y + 1)))); };
-  // where the walls are all of one tone (glass, white concrete), smaller steps of colour draw them
-  let all = 0, seen = 0;
-  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (solid(x, y) && solid(x + 1, y) && solid(x, y + 1)) { all++; if (step(light, x, y) > 74) seen++; }
-  const tone = seen < all * .06 ? 26 : 74;
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), img = g.createImageData(W, H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (!solid(x, y)) continue;
-    const edge = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1);
-    // the lines; between them four light tones, so a wall in the shade still reads as one
-    const v = edge ? 34 : step(i => Z[i], x, y) > .45 ? 66 : step(light, x, y) > tone ? 112 : 190 + Math.round(light(at(x, y)) / 85) * 21;
-    img.data.set([v, v, v, 255], (y * W + x) * 4);
-  }
-  g.putImageData(img, 0, 0);
-  return c;
-}
 // The time in the top line. live (now: the home page, a work, a note): the time, rolling each second (sky.js rollClock),
 // and today's weekday beside it ("Fri"). Otherwise (the timeline): the date, its digits turning like a dial, and
 // "Seven years ago" beside it ("This year" earlier this year, "Today" on today); past: a day gone by, in the accent (.past-tag).
@@ -818,79 +614,9 @@ function dialTo(iso, sub, live = false, past = false) {
   }
   c._key = sub;
 }
-const BAYER8 = (() => { const b = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21]; return (x, y) => b[(y & 7) * 8 + (x & 7)] / 64; })();
-// dissolve the current building with a dither pattern, from p0 to 1; stops if another change starts
-function dissolve(cv, src, p0, ms, token) {
-  return new Promise(res => {
-    if (!src || ms === 0) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); res(); return; }
-    const t0 = performance.now();
-    const tick = now => {
-      if (token !== TL.token) { res(); return; }
-      const p = p0 + (1 - p0) * Math.min(1, (now - t0) / ms);
-      paintDissolved(cv, src, p);
-      p < 1 ? requestAnimationFrame(tick) : res();
-    };
-    requestAnimationFrame(tick);
-  });
-}
-const baseData = new WeakMap();
-function paintDissolved(cv, src, p) {
-  let base = baseData.get(src);
-  if (!base) { base = src.getContext('2d').getImageData(0, 0, src.width, src.height); baseData.set(src, base); }
-  if (cv.width !== src.width || cv.height !== src.height) { cv.width = src.width; cv.height = src.height; }
-  const img = new ImageData(new Uint8ClampedArray(base.data), src.width, src.height), d = img.data;
-  if (p > 0) for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) if (BAYER8(x, y) < p) d[(y * src.width + x) * 4 + 3] = 0;
-  cv.getContext('2d').putImageData(img, 0, 0);
-}
-// lay the building brick by brick, course by course from the ground up (running bond)
-function buildUp(cv, img, ms, token) {
-  return new Promise(res => {
-    cv.width = img.width; cv.height = img.height;
-    const g = cv.getContext('2d'), W = img.width, H = img.height, src = img.getContext('2d').getImageData(0, 0, W, H).data;
-    if (!ms) { g.clearRect(0, 0, W, H); g.drawImage(img, 0, 0); res(); return; }
-    const BW = 4, BH = 3, bricks = [];
-    let rows = 0;
-    for (let r = 0, y = H - BH; y > -BH; r++, y -= BH) {
-      const off = r % 2 ? BW / 2 : 0;
-      for (let x = -off; x < W; x += BW) {
-        const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(W, x + BW), y1 = Math.min(H, y + BH);
-        let any = false;
-        for (let yy = y0; yy < y1 && !any; yy++) for (let xx = x0; xx < x1; xx++) if (src[(yy * W + xx) * 4 + 3]) { any = true; break; }
-        if (any) bricks.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, r });
-      }
-      rows = r;
-    }
-    const used = [...new Set(bricks.map(b => b.r))].sort((a, b) => a - b), rank = new Map(used.map((r, k) => [r, k]));
-    const span = ms * .82, drop = 150;
-    for (const b of bricks) b.t = rank.get(b.r) / Math.max(1, used.length - 1) * span + Math.random() * ms * .1;
-    bricks.sort((a, b) => a.t - b.t);
-    const settled = document.createElement('canvas'); settled.width = W; settled.height = H;
-    const sg = settled.getContext('2d');
-    let done = 0;
-    const t0 = performance.now();
-    const tick = now => {
-      if (token !== TL.token) { res(); return; }
-      const t = now - t0;
-      while (done < bricks.length && t - bricks[done].t >= drop) { const b = bricks[done++]; sg.drawImage(img, b.x, b.y, b.w, b.h, b.x, b.y, b.w, b.h); }
-      g.clearRect(0, 0, W, H); g.drawImage(settled, 0, 0);
-      for (let k = done; k < bricks.length && bricks[k].t <= t; k++) {
-        const b = bricks[k], e = (t - b.t) / drop, fall = Math.round((1 - e) * (1 - e) * 6);
-        g.globalAlpha = Math.min(1, e * 1.6);
-        g.drawImage(img, b.x, b.y, b.w, b.h, b.x, b.y - fall, b.w, b.h);
-      }
-      g.globalAlpha = 1;
-      done < bricks.length ? requestAnimationFrame(tick) : (g.clearRect(0, 0, W, H), g.drawImage(img, 0, 0), res());
-    };
-    requestAnimationFrame(tick);
-  });
-}
-// the timeline's building: as large as its row allows, up to 3 screen pixels a model pixel (phones 1.8)
 const small = () => innerWidth < 700;
-function tlScale(w, h) { const st = $('tlStage'); return pixelScale(w, h, st.clientWidth * .8, st.clientHeight * .87, small() ? 1.8 : 3); }
-function fitTl(cv) {
-  const f = tlScale(cv.width, cv.height);
-  cv.style.width = Math.round(cv.width * f) + 'px'; cv.style.height = Math.round(cv.height * f) + 'px';
-}
+// the timeline's buildings, all at one scale: as large as the row allows
+function tlScale(D) { const st = $('tlStage'); return Math.max(.3, Math.min(st.clientWidth * (small() ? .74 : .8) / D.w, st.clientHeight * .95 / Math.max(D.h, 335), 1.6)); }
 /* The ruler under the timeline: a tape under a fixed needle, like a tuning dial. One long mark for every building kept,
    evenly spaced, oldest on the left, with its date under it (the year where it changes); nine short ones between (the
    tape's own background, day.css). Changing day slides the tape; drag it to scrub, or tap a mark. */
@@ -912,25 +638,47 @@ function markRuler() {
   if (!TL.next) TL.next = setTimeout(drawNext, 120);
   placeRow();
 }
-/* The other days stand either side of the chosen one as pencil drawings with their numbers. Tap one to go to it. A
-   drawing takes a moment to make (much longer on a phone), so only the three days either side are made, one at a time,
-   the nearest first; they wait while a day is changing, and the next ones are made as you come near them (markRuler). */
+/* The other days stand either side of the chosen one as line drawings with their numbers. Tap one to go to it. A drawing
+   takes a moment to make (longer on a phone), so only the three days either side are made, one at a time, the nearest
+   first; they wait while a day is changing, and the next ones are made as you come near them (markRuler). */
 const specimen = k => 'No. ' + String(k + 1).padStart(3, '0');
-function renderRow() { $('tlRow').innerHTML = ''; clearTimeout(TL.next); TL.next = setTimeout(drawNext, TL.fly ? MOVE : 0); } // after the building has flown in
+const drawingFor = x => drawingOf(x.scene, { notes: NOTES, ...x.opts });
+const dayAt = k => [...$('tlRow').children].find(nb => +nb.dataset.k === k) || null;
+// a day in the row: its line drawing (.tl-b), and its colours over it while it is the chosen one (inkIn)
+function makeDay(k) {
+  const x = TL.list[k], D = drawingFor(x), f = tlScale(D), nb = document.createElement('div'), b = document.createElement('div'), el = Iso.make(D);
+  nb.className = 'tl-nb far'; nb.dataset.k = k; nb.dataset.no = `${specimen(k)} · ${x.today ? 'Today' : 'Past'}`;
+  b.className = 'tl-b'; b.style.width = Math.round(D.w * f) + 'px'; b.style.height = Math.round(D.h * f) + 'px';
+  el.classList.add('is-linework'); b.append(el); nb.append(b); $('tlRow').append(nb);
+  return nb;
+}
+// the colours of the chosen day: over its lines, from the ground up (day.css .ink)
+function inkIn(nb, ms) {
+  const ink = document.createElement('div'), el = Iso.make(drawingFor(TL.list[+nb.dataset.k]));
+  ink.className = 'ink'; el.classList.add('is-print'); ink.append(el);
+  if (ms) { ink.style.setProperty('--ms', ms + 'ms'); ink.classList.add('rise'); ink.addEventListener('animationend', ev => { if (ev.target === ink) ink.classList.remove('rise'); }); }
+  nb.firstChild.append(ink);
+}
+// every other day's colours drain away
+function drain(but, now) {
+  for (const ink of $('tlRow').querySelectorAll('.ink')) {
+    if (ink.closest('.tl-nb') === but) continue;
+    if (now) { ink.remove(); continue; }
+    ink.style.opacity = getComputedStyle(ink).opacity; ink.getBoundingClientRect(); // from where the finger left it
+    ink.style.opacity = ''; ink.classList.add('out'); setTimeout(() => ink.remove(), 220);
+  }
+}
+function renderRow() {
+  $('tlRow').innerHTML = ''; clearTimeout(TL.next); TL.next = setTimeout(drawNext, 0);
+  inkIn(makeDay(TL.idx)); placeRow();
+}
 function drawNext() {
   TL.next = 0;
   if (tl.hidden) return;
-  if (performance.now() < TL.quiet) { TL.next = setTimeout(drawNext, 120); return; } // a building is being built: let it move
-  const row = $('tlRow'), made = new Set([...row.children].map(nb => +nb.dataset.k));
-  const i = [0, -1, 1, -2, 2, -3, 3].map(d => TL.idx + d).find(k => TL.list[k] && !made.has(k));
+  if (performance.now() < TL.quiet) { TL.next = setTimeout(drawNext, 120); return; } // a day is changing: let it move
+  const i = [-1, 1, -2, 2, -3, 3].map(d => TL.idx + d).find(k => TL.list[k] && !dayAt(k));
   if (i == null) return;
-  const img = drawing(TL.list[i].scene), f = tlScale(img.width, img.height);
-  const nb = document.createElement('div'), c = document.createElement('canvas');
-  nb.dataset.k = i; nb.dataset.no = `${specimen(i)} · ${TL.list[i].today ? 'Today' : 'Past'}`;
-  c.width = img.width; c.height = img.height;
-  c.getContext('2d').drawImage(img, 0, 0);
-  c.style.width = Math.round(img.width * f) + 'px'; c.style.height = Math.round(img.height * f) + 'px';
-  nb.append(c); row.append(nb); placeRow();
+  makeDay(i); placeRow();
   TL.next = setTimeout(drawNext, 16);
 }
 // their places, from the chosen one outwards: each stands clear of the one before it, and the first ones clear of the
@@ -938,8 +686,9 @@ function drawNext() {
 function placeRow() {
   const at = Math.max(0, TL.idx), W = $('tlStage').clientWidth, gap = small() ? 26 : 64, nbs = [];
   for (const nb of $('tlRow').children) { nbs[+nb.dataset.k] = nb; nb.className = 'tl-nb far'; }
-  const img = printed(TL.list[at].scene), own = img.width * tlScale(img.width, img.height) / 2;
-  if (nbs[at]) nbs[at].className = 'tl-nb on'; // the chosen one hides here: the big canvas shows it
+  if (!nbs[at]) return;
+  const own = nbs[at].firstChild.offsetWidth / 2;
+  nbs[at].className = 'tl-nb on'; nbs[at].style.setProperty('--x', '0px');
   for (const dir of [-1, 1]) {
     let x = own;
     for (let k = at + dir; nbs[k]; k += dir) {
@@ -966,68 +715,61 @@ function stampFor(x) {
   if (at) { const min = siteSky.daylight(d.y, d.m, d.d, at[0]); $('tlLight').textContent = `Daylight ${pad(Math.floor(min / 60))}h ${pad(min % 60)}m`; }
 }
 // no lock: a new change interrupts the running one, so quick swipes feel continuous
-async function showTlDay(k, first, fromP = 0, instant = false) {
+function showTlDay(k, first, instant = false) {
   const next = cl(k, 0, TL.list.length - 1);
-  if (next === TL.idx && !first) { settleBack(); return; }
-  const token = ++TL.token, prev = TL.cur;
+  if (next === TL.idx && !first) { letGo(); return; }
+  const token = ++TL.token, x = TL.list[next], years = fromDayMs(state.day).y - parseDay(x.date).y;
+  // quick chained swipes shorten the change instead of queueing it
+  const quick = performance.now() - (TL.last || 0) < 500, calm = first || instant || still(); TL.last = performance.now();
   TL.idx = next; TL.quiet = first ? 0 : performance.now() + 900;
-  const x = TL.list[TL.idx], d = parseDay(x.date), years = fromDayMs(state.day).y - d.y;
-  const still = instant || matchMedia('(prefers-reduced-motion: reduce)').matches, cv = $('tlc');
   try { history.replaceState(null, '', '#day-' + x.id); } catch (e) {}
-  markRuler();
-  $('tlCap').classList.add('hide');
+  const nb = dayAt(next) || makeDay(next);
+  drain(null, calm); letGo(); markRuler();
+  inkIn(nb, calm ? 0 : quick ? 480 : 800);
   dialTo(x.date, x.date === todayISO() ? 'Today' : ago(years), false, x.date !== todayISO());
-  cv.classList.add('snapback'); cv.style.transform = '';
-  const img = printed(x.scene);
-  // quick chained swipes shorten the animation instead of queueing it
-  const quick = performance.now() - (TL.last || 0) < 500; TL.last = performance.now();
-  await dissolve(cv, prev, fromP, first || still ? 0 : (quick ? 120 : 200) * (1 - fromP), token);
-  if (token !== TL.token) return;
-  TL.cur = img;
-  cv.width = img.width; cv.height = img.height; fitTl(cv);
-  $('tlName').innerHTML = x.m ? x.title : x.scene === 'home' ? 'Home' : 'The office';
-  $('tlNote').innerHTML = x.html || ''; stampFor(x);
-  $('tlCap').classList.remove('hide');
-  await buildUp(cv, img, first || still ? 0 : (quick ? 520 : 900), token);
+  const words = () => {
+    if (token !== TL.token) return;
+    $('tlName').innerHTML = x.m ? x.title : x.scene === 'home' ? 'Home' : 'The office';
+    $('tlNote').innerHTML = x.html || ''; stampFor(x);
+    $('tlCap').classList.remove('hide');
+  };
+  if (calm) { words(); return; }
+  $('tlCap').classList.add('hide'); setTimeout(words, quick ? 120 : 200);
 }
-function settleBack() {
-  const cv = $('tlc'); if (!cv || !TL.cur) return;
-  cv.classList.add('snapback'); cv.style.transform = '';
-  paintDissolved(cv, TL.cur, 0);
-}
+// under a finger the row goes along a little and the colours drain (px, p: 0 to 1); let go, both come back
+function pullRow(px, p) { const row = $('tlRow'); row.classList.remove('snap'); row.style.setProperty('--pull', px + 'px'); row.style.setProperty('--p', p); }
+function letGo() { const row = $('tlRow'); row.classList.add('snap'); row.style.setProperty('--pull', '0px'); row.style.setProperty('--p', 0); }
 function openTl(date) {
   document.body.classList.add('tl-in'); // today's words step aside first, so the two captions never overlap
-  TL.list = tlEntries(); TL.idx = -1; TL.cur = null; TL.token = (TL.token || 0) + 1;
+  TL.list = tlEntries(); TL.idx = -1; TL.token = (TL.token || 0) + 1;
   const k = Math.max(0, TL.list.findIndex(x => x.id === date));
-  $('tlBody').innerHTML = `<div class="tl-stage" id="tlStage" role="button" tabindex="0" aria-label="This day's building. Tap to read the day. Swipe left or right for other days."><div class="tl-mid" id="tlMid"><div class="tl-row" id="tlRow" aria-hidden="true"></div><canvas id="tlc"></canvas></div></div>
+  $('tlBody').innerHTML = `<div class="tl-stage" id="tlStage" role="button" tabindex="0" aria-label="This day's building. Tap to read the day. Swipe left or right for other days."><div class="tl-row" id="tlRow" aria-hidden="true"></div></div>
     <div class="tl-cap hide" id="tlCap"><h2 class="n" id="tlName"></h2><p class="s" id="tlNote"></p>
       <p class="stamp"><span id="tlNo"></span><span><span id="tlCity"></span><span id="tlPlace"></span></span><span id="tlSun"><svg viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1 10.5h18M4.5 10.5a5.5 5.5 0 0 1 11 0"/></svg><span id="tlLight"></span></span></p></div>
     <div class="ruler"><div class="stats"><span id="tlStats"></span><span id="tlMonth"></span></div>
       <div class="ruler-track" id="rulerTrack" role="slider" tabindex="0" aria-label="Days kept, oldest on the left" aria-valuemin="1" aria-valuemax="${TL.list.length}"><div class="tape" id="tape"></div><span class="needle" id="needle"></span></div></div>`;
   const fly = TL.from && TL.from.id === TL.list[k].id && !matchMedia('(prefers-reduced-motion: reduce)').matches ? TL.from : null;
-  TL.from = null; TL.fly = !!fly;
+  TL.from = null;
   if (fly) tl.classList.add('clear');
   showOverlay(tl);
   renderRuler();
   const kept = TL.list.filter(x => x.m);
   const nPlaces = new Set(kept.map(x => x.m.name)).size, nCountries = new Set(kept.map(countryOf).concat(['Taiwan'])).size;
   $('tlStats').textContent = `${new Set(TL.list.map(x => x.date)).size} days kept · ${nPlaces} places · ${nCountries} countries`;
-  if (!fly) plate.style.visibility = 'hidden'; // under the timeline anyway; it comes back out when we leave
-  showTlDay(k, true).then(() => {
-    if (!fly) return;
-    const cv = $('tlc'), tlRect = cv.getBoundingClientRect(), g = ghostOf(fly.img, rectLike(fly.img, cv, tlRect));
-    suckPlate(Math.round(MOVE * .8), fly.rect, tlRect);
-    const homeRectForTl = rectLike(cv, fly.img, fly.rect);
+  showTlDay(k, true);
+  if (fly) {
+    // the building moves here from the home page, as it stands there (its light, its shadow), fading into the timeline's
+    const b = dayAt(k).firstChild, g = ghostOf(fly.el, b.getBoundingClientRect());
+    TL.quiet = performance.now() + MOVE;
     disp.style.opacity = '0'; // the homepage copy would show through while the page fades in
     setTimeout(() => { disp.style.opacity = ''; }, MOVE + 60);
     requestAnimationFrame(() => tl.classList.remove('clear'));
-    flyFrom(cv, homeRectForTl, MOVE);
+    flyFrom(b, fly.rect, MOVE);
     flyFrom(g, fly.rect, MOVE);
     g.style.transition += ', opacity .45s ease .1s'; g.style.opacity = '0';
     setTimeout(() => g.remove(), MOVE + 200);
-  });
-  renderRow();
-  // swipe: the building follows the finger and comes apart as it goes; let go to change day. tap: back to the homepage on that day
+  }
+  // swipe: the row follows the finger and the colours drain as it goes; let go to change day. tap: back to the homepage on that day
   const st = $('tlStage');
   let sw = null, raf = 0;
   st.addEventListener('pointerdown', ev => { sw = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, moved: false, p: 0 }; });
@@ -1035,19 +777,16 @@ function openTl(date) {
     if (!sw || ev.pointerId !== sw.id) return;
     const dx = ev.clientX - sw.x, dy = ev.clientY - sw.y;
     if (!sw.moved && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { sw.moved = true; st.setPointerCapture(ev.pointerId); TL.token++; }
-    if (!sw.moved || !TL.cur) return;
+    if (!sw.moved) return;
     const edge = (dx < 0 && TL.idx === TL.list.length - 1) || (dx > 0 && TL.idx === 0);
     sw.p = edge ? 0 : Math.min(.85, Math.abs(dx) / (st.clientWidth * .7));
-    const cv = $('tlc');
-    cv.classList.remove('snapback');
-    cv.style.transform = `translateX(${dx * (edge ? .12 : .3)}px)`;
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paintDissolved(cv, TL.cur, sw ? sw.p : 0));
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (sw) pullRow(dx * (edge ? .12 : .3), sw.p); });
   });
   const end = ev => {
     if (!sw || ev.pointerId !== sw.id) return;
     const dx = ev.clientX - sw.x, dy = ev.clientY - sw.y, p = sw.p;
-    if (sw.moved && Math.abs(dx) > 40 && p > 0) showTlDay(TL.idx + (dx < 0 ? 1 : -1), false, p);
-    else if (sw.moved) settleBack();
+    if (sw.moved && Math.abs(dx) > 40 && p > 0) showTlDay(TL.idx + (dx < 0 ? 1 : -1));
+    else if (sw.moved) letGo();
     else if (Math.hypot(dx, dy) < 10 && ev.type === 'pointerup') {
       const nb = ev.target.closest && ev.target.closest('.tl-nb:not(.on)');
       if (nb) showTlDay(+nb.dataset.k); else tapTl();
@@ -1073,7 +812,7 @@ function openTl(date) {
     if (!g.moved) return;
     const px = cl(g.from - (ev.clientX - g.x), -stepOf() * .4, (last + .4) * stepOf()), k = cl(Math.round(px / stepOf()), 0, last);
     slideTape(px);
-    if (k !== TL.idx) showTlDay(k, false, 0, true);
+    if (k !== TL.idx) showTlDay(k, false, true);
   });
   const stop = ev => {
     const g = TL.drag;
@@ -1099,14 +838,9 @@ function flyFrom(el, from, ms) {
   el.style.transition = `transform ${ms}ms cubic-bezier(.2, .8, .2, 1)`; el.style.transform = '';
   setTimeout(() => { el.style.transition = ''; el.style.transformOrigin = ''; }, ms + 30);
 }
-// where image `src` would sit if drawn at the same pixel scale as `ref` (crops share the building's top and centre)
-function rectLike(src, refEl, refRect) {
-  const k = refRect.width / refEl.width, w = src.width * k, h = src.height * k;
-  return { left: refRect.left + refRect.width / 2 - w / 2, top: refRect.top, width: w, height: h };
-}
-function ghostOf(src, rect) {
-  const g = document.createElement('canvas'); g.className = 'ghost'; g.width = src.width; g.height = src.height;
-  g.getContext('2d').drawImage(src, 0, 0);
+// a copy of a building over everything, at rect, on its way from one page to the other
+function ghostOf(el, rect) {
+  const g = document.createElement('div'); g.className = 'ghost'; g.append(el.cloneNode(true));
   Object.assign(g.style, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' });
   document.body.append(g);
   return g;
@@ -1114,28 +848,26 @@ function ghostOf(src, rect) {
 const MOVE = 480;
 // leave the timeline: set up the homepage underneath, then move the building down into it
 function leaveTl(setup, hash) {
-  const cv = $('tlc'), from = cv && cv.getBoundingClientRect(), img = TL.cur;
+  const nb = dayAt(TL.idx), ink = nb && nb.querySelector('.ink:not(.out) .iso'), from = nb && nb.firstChild.getBoundingClientRect();
   TL.token++;
   try { history.pushState(null, '', hash || (location.pathname + location.search)); } catch (e) {}
   clearTerm();
   setup();
   scrollTo(0, 0);
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!img || !from || still) { tl.hidden = true; document.body.style.overflow = ''; document.body.classList.remove('tl-in'); renderText(); updateMore(); unrollPlate(420); resumeAt(); return; }
-  const at = dispInner(), to = rectLike(img, at.img, at.rect), g = ghostOf(img, to);
-  const fromRect = rectLike(img, cv, from);
-  disp.style.opacity = '0';
-  cv.style.visibility = 'hidden';
+  if (!ink || still()) { tl.hidden = true; document.body.style.overflow = ''; document.body.classList.remove('tl-in'); renderText(); updateMore(); resumeAt(); return; }
+  // the home page's building comes from where this one stands, and this one goes with it, fading into its light
+  const g = ghostOf(ink, disp.getBoundingClientRect());
+  nb.style.visibility = 'hidden';
   tl.classList.add('clear');
   headerNow();
-  flyFrom(g, fromRect, MOVE);
+  flyFrom(disp, from, MOVE);
+  flyFrom(g, from, MOVE);
+  g.style.transition += ', opacity .34s ease .14s'; g.style.opacity = '0';
   setTimeout(() => {
     tl.hidden = true; tl.classList.remove('clear'); document.body.style.overflow = ''; document.body.classList.remove('tl-in');
-    disp.style.transition = 'opacity .25s ease'; disp.style.opacity = '1';
-    unrollPlate(420);
-    setTimeout(() => { g.remove(); disp.style.transition = ''; }, 260);
+    g.remove();
     updateMore(); resumeAt();
-  }, MOVE);
+  }, MOVE + 20);
 }
 function headerNow() { dialTo(todayISO(), cardSub(), true); }
 function homeToday() { if (state.pastDate) { state.pastDate = null; document.body.classList.remove('is-past'); renderDay(); } setView('Today'); }
@@ -1165,7 +897,7 @@ function route() {
   else if ((m = h.match(/^#past-(\d{4}-\d{2}-\d{2}(?:-\d+)?)$/))) { reader.hidden = true; tl.hidden = true; document.body.style.overflow = ''; endNote(); renderPast(m[1]); updateMore(); }
   else {
     if (openOverlay() || state.pastDate) { if (reader.hidden || !READ.fromList) clearTerm(); }
-    if (openOverlay()) { reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; unrollPlate(420); }
+    if (openOverlay()) { reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; }
     if (state.pastDate) exitPast(); else { setView('Today'); renderText(); }
     updateMore(); resumeAt();
   }
@@ -1188,6 +920,7 @@ function updateMore() {
   const o = openOverlay(), el = o || document.documentElement;
   const top = o ? o.scrollTop : scrollY, view = o ? o.clientHeight : innerHeight;
   for (const under of document.querySelectorAll('.hero, .term')) under.inert = !!o;
+  restBuilding(!!o);
   $('more').classList.toggle('off', top + view >= el.scrollHeight - 24);
   // the top line is clear over the sky, and takes the page's own colour once the page is under it
   const line = document.querySelector('.top');
@@ -1237,8 +970,7 @@ stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercan
 stage.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openTimeline(); } });
 function openTimeline() {
   const it = state.items[state.index];
-  const b = dispInner();
-  TL.from = { rect: b.rect, img: b.img, id: it.id && !it.about ? it.id : todayId() };
+  TL.from = { rect: disp.getBoundingClientRect(), el: building.el, id: it.id && !it.about ? it.id : todayId() };
   go2('#day-' + TL.from.id);
 }
 let wheelT = 0;
@@ -1269,8 +1001,7 @@ $('backBtn').addEventListener('click', () => { if (tl.hidden) backToList(); else
    (the sky, the page, the building's light and shadow) is worked out from the minute shown (minuteMs), so the
    rewind only moves that minute; the real time (state.minute) stays as it is.
    - Under the building, the day's arc: 00:00 to 24:00 with a needle at the minute shown (paintArc).
-   - The building is a sundial: its shadow follows the sun while the time moves, redrawn as often as a bake allows
-     (swing); the colours change every frame.
+   - The building is a sundial: its shadow turns with the sun, and its colours and windows with it, every frame (relight).
    - Slow fingers move a minute at a time, fast ones up to GAIN_MAX minutes a pixel. Dawn, sunrise, sunset and dusk are
      detents: the time stops there until the finger pulls on PULL px. Let go while moving and it glides on, slows down,
      and a detent nearby catches it.
@@ -1396,28 +1127,13 @@ function showAt(min) {
   setView('Today');
   dialTo(todayISO(), cardSub(), true);
   syncSlider();
-  // the colours at once (the shadow as it is: LIGHT keeps its sx, sy); the shadow as soon as it can be drawn
-  LIGHT = Object.assign(lightFor(minuteMs()), { sx: LIGHT.sx, sy: LIGHT.sy });
-  siteSky.paintSky(LIGHT); placePlate(); paintArc();
-  swing();
+  relight(); paintArc();
   clearTimeout(AT.idle);
 }
 function queueAt(m) { AT.want = m; if (!AT.raf) AT.raf = requestAnimationFrame(() => { AT.raf = 0; showAt(AT.want); }); }
-// the sundial: the shadow follows the sun while the time moves. A bake takes some 80ms, so at most one every 180ms
-function swing() {
-  if (AT.swingT) return;
-  AT.swingT = setTimeout(() => {
-    AT.swingT = 0;
-    if (!canRewind()) return;
-    const L = lightFor(minuteMs());
-    if (L.sx === LIGHT.sx && L.sy === LIGHT.sy) return;
-    LIGHT = L; mount(false); placePlate();
-  }, 180);
-}
-// the time comes to rest: the shadow and the words catch up, the arc rests, and in a minute it rolls back to now
+// the time comes to rest: the arc rests, and in a minute it rolls back to now
 function settle() {
   restArc();
-  clearTimeout(AT.bake); AT.bake = setTimeout(() => refreshLight(true), 60);
   clearTimeout(AT.idle);
   if (AT.min != null) AT.idle = setTimeout(backToNow, IDLE_BACK);
 }
@@ -1460,13 +1176,13 @@ function backToNow() {
 // leaving today's home page (the timeline, a past day, a work, a note): the rewind's controls go and the
 // time is the real one again, but the sky stays at the minute shown (sky.js keepAt). Back on today's page, resumeAt.
 function resetAt() {
-  stopMotion(); clearTimeout(AT.bake); clearTimeout(AT.swingT); AT.swingT = 0;
+  stopMotion();
   AT.drag = null;
   clearTimeout(arcRest); arc.classList.remove('on'); document.body.classList.remove('rewinding');
   if (AT.min == null) return;
   whenCard.classList.remove('is-rewound');
   if ($('clockRoll')) siteSky.rollClock($('clockRoll'));
-  refreshLight(true); syncSlider();
+  renderText(); syncSlider();
 }
 // back on today's home page with the sky still rewound: the top line shows that minute again, Now brings it back, and
 // left alone it rolls back to now (IDLE_BACK)
@@ -1570,13 +1286,9 @@ paintArc(); syncSlider(); resumeAt(); // a rewind kept from earlier in this tab
 
 /* light: follows the sun over the city at the real time */
 function minuteMs() { return state.day - CITY.tz * 3600e3 + (AT.min == null ? state.minute : AT.min) * 60e3; }
-function refreshLight(rebake) {
-  const L = lightFor(minuteMs()), shadowChanged = L.sx !== LIGHT.sx || L.sy !== LIGHT.sy;
-  LIGHT = L; siteSky.paintSky(L);
-  if (!mainWorld) return;
-  frames.clear();
-  if (rebake && shadowChanged) mount(false);
-  else { drawWorld(mainWorld, clockT()); blit(mainWorld.view); renderText(); placePlate(); } // the platform takes the new ink
+function relight() {
+  LIGHT = lightFor(minuteMs()); siteSky.paintSky(LIGHT);
+  if (building) Iso.cast(building.el, building.D, LIGHT.sx, LIGHT.sy);
 }
 
 /* /notes/ and /works/ send readers here with ?view=notes or ?view=works: open the terminal on that list */
@@ -1595,33 +1307,25 @@ function secondTick() {
 }
 secondTick();
 
-/* loop */
-var t0 = performance.now();
-const clockT = () => (performance.now() - t0) / 1000;
-let lastFrame = 0;
-function frame(now) {
-  if (mainWorld && !document.hidden && !openOverlay() && now - lastFrame > 33 && scrollY < innerHeight * 1.2) { lastFrame = now; drawWorld(mainWorld, clockT()); blit(mainWorld.view); }
-  requestAnimationFrame(frame);
-}
+/* every minute */
 setInterval(() => {
   const r = taipeiParts(Date.now()), day = dayMs(r.y, r.m, r.d);
   state.minute = r.h * 60 + r.min;
-  if (day !== state.day && tl.hidden && !state.pastDate) { state.day = day; AT.min = null; AT.marks = null; siteSky.keepAt(null); refreshLight(true); renderDay(); setView('Today'); } else { refreshLight(true); refreshToday(); }
+  if (day !== state.day && tl.hidden && !state.pastDate) { state.day = day; AT.min = null; AT.marks = null; siteSky.keepAt(null); relight(); renderDay(); setView('Today'); } else { relight(); refreshToday(); }
   syncSlider(); paintArc();
   if (r.min % 10 === 0) loadCheckin(); // a page left open hears of new check-ins
 }, 60e3);
 // the picture changes size with the window, and with the words when the fonts arrive
-new ResizeObserver(() => { if (mainWorld) fitCanvas(mainWorld); }).observe(stage);
+new ResizeObserver(fitBuilding).observe(stage);
 function refit() {
   fitWords(); updateMore();
-  if (!tl.hidden && TL.cur) { fitTl($('tlc')); renderRuler(); markRuler(); renderRow(); }
+  if (!tl.hidden && $('tlRow')) { renderRuler(); renderRow(); markRuler(); }
 }
 addEventListener('resize', refit);
 if (document.fonts) document.fonts.addEventListener('loadingdone', refit);
 
-refreshLight(false);
+relight();
 renderDay();
 loadCheckin();
 route();
 openView();
-requestAnimationFrame(frame);

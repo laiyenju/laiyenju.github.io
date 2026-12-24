@@ -832,11 +832,10 @@ const Iso = (() => {
   let count = 0;
   const SHADOW_REACH = 6; // a tall building's shadow is kept short, so it stays on the page
   const reach = z => SHADOW_REACH * Math.tanh(z / SHADOW_REACH);
-  /* o: still (no people or animals: thumbnails, the timeline).
-     Gives { svg, w, h: its size in its own pixels, horizon: how far down the ground behind the building begins,
-             shade: what Iso.cast needs } */
-  function draw(m, o = {}) {
-    const id = 'iso' + ++count, G = m.ground;
+  /* Gives { svg, w, h: its size in its own pixels, horizon: how far down the ground behind the building begins,
+     base: its front corner, shade: what Iso.cast needs }. make() turns it into an element for the page */
+  function draw(m) {
+    const id = 'iso~', G = m.ground;
     const faces = cutThrough(m, m.faces);
     const lines = hideLines(m, faces), washes = order(faces), lights = clearLights(m, faces);
     // its box: the building and its slab, not the shadow
@@ -856,7 +855,7 @@ const Iso = (() => {
     const slabTop = G ? [[G.x0, G.y0], [G.x1, G.y0], [G.x1, G.y1], [G.x0, G.y1]].map(([x, y]) => { const p = proj([x, y, 0]); return [p.u, p.v]; }) : null;
     const horizon = G ? Y(V(G.x0, G.y0, 0)) : 0;
     const mid = G ? proj([(G.x0 + G.x1) / 2, (G.y0 + G.y1) / 2, 0]) : { u: (x0 + x1) / 2, v: y1 };
-    const strokes = chain(lines, X, Y), sway = `${id}`;
+    const strokes = chain(lines, X, Y);
     const defs = `<defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4BC72"/><stop offset="1" stop-color="#E07E3C"/></linearGradient>` +
       `<radialGradient id="${id}g"><stop offset="0" stop-color="#FFD9A0" stop-opacity=".85"/><stop offset=".22" stop-color="#F4BC72" stop-opacity=".42"/><stop offset="1" stop-color="#E07E3C" stop-opacity="0"/></radialGradient>` +
       `<radialGradient id="${id}r"><stop offset="0" stop-color="#FF8A70"/><stop offset=".35" stop-color="#E5533C" stop-opacity=".6"/><stop offset="1" stop-color="#E5533C" stop-opacity="0"/></radialGradient>` +
@@ -870,7 +869,7 @@ const Iso = (() => {
       `<g class="iso-fills">${washed(base)}${slabTop ? `<path class="iso-cast" data-on="slab" clip-path="url(#${id}t)"/>` : ''}${chunks.join('')}</g>` +
       `<g class="iso-lights">${lights.map(l => `<path style="--p:${l.late.toFixed(2)}" fill="url(#${id}w)" d="${l.parts.map(poly).join('')}"${l.soft ? ` opacity="${l.soft}"` : ''}/>`).join('')}` +
         `${m.glows.map(g => glowOf(g, id, X, Y, S)).join('')}${m.signs.filter(s => s.lit).map(s => signOf(s, X, Y, S, true)).join('')}</g>` +
-      `<g class="iso-strokes">${[1, 2, 3].map(k => strokes[k] ? `<path class="w${k}" d="${strokes[k]}"/>` : '').join('')}${m.signs.map(s => signOf(s, X, Y, S)).join('')}${o.still && !m.life.some(l => l.kind === 'flag') ? '' : `<g class="iso-life">${livesOf(m, X, Y, S, o.still)}</g>`}</g></svg>`;
+      `<g class="iso-strokes">${[1, 2, 3].map(k => strokes[k] ? `<path class="w${k}" d="${strokes[k]}"/>` : '').join('')}${m.signs.map(s => signOf(s, X, Y, S)).join('')}<g class="iso-life">${livesOf(m, X, Y, S)}</g></g></svg>`;
     return { svg, w, h, scale: S, horizon, base: G ? Y(V(G.x1, G.y1, -G.D)) : h, middle: [X(mid.u), Y(mid.v)], shade: { casts: m.casts, drop: G ? G.D : 0, catch: m.catch, X, Y, hull: true } };
   }
   function glowOf(g, id, X, Y, S) {
@@ -918,6 +917,13 @@ const Iso = (() => {
     }
     return d;
   }
+  /* a drawing as an element on the page. Its gradients get names of their own, so the same building can stand on the page
+     twice (the home page and the timeline). sun: [sx, sy] for its shadow */
+  function make(drawing, sun = [.55, -.45]) {
+    const t = document.createElement('template'); t.innerHTML = drawing.svg.replace(/iso~/g, 'iso' + ++count);
+    const el = t.content.firstChild; cast(el, drawing, ...sun);
+    return el;
+  }
   function cast(el, drawing, sx, sy) {
     for (const p of el.querySelectorAll('.iso-cast')) { const on = p.dataset.on; p.setAttribute('d', shadeOn(drawing.shade, on === 'ground' ? -drawing.shade.drop : on === 'slab' ? 0 : drawing.shade.catch[+on].z, sx, sy)); }
   }
@@ -948,7 +954,7 @@ const Iso = (() => {
     if (l.kind !== 'boat') m.glow(m.at(front, l.kind === 'bus' ? 1 : .62, .12, .2), .4, .8);
     return m;
   }
-  function livesOf(m, X, Y, S, still) {
+  function livesOf(m, X, Y, S) {
     const at = p => `${X(p.u)} ${Y(p.v)}`;
     let out = '';
     for (const l of m.life) {
@@ -958,7 +964,6 @@ const Iso = (() => {
         out += `<g class="iso-stay" transform="translate(${x} ${y})"><g class="iso-flag">${l.bands.map((c, i) => P(strip(hgt * i / n, hgt * (i + 1) / n), c, toHex(blend(hex('#26303D'), hex(c), .4)), 'stroke="none"')).join('')}${l.mark ? P(strip(0, hgt * .54).replace(/[\d.-]+ [\d.-]+/g, q => q), l.mark, '#2a3550', 'stroke="none" transform="scale(.45 1)"') : ''}<path class="ln" d="${strip(0, hgt)}"/></g></g>`;
         continue;
       }
-      if (still) continue;
       const sc = (l.s * S).toFixed(2);
       if (l.kind === 'birds') { let b = ''; for (let i = 0; i < l.n; i++) b += `<g transform="translate(${(i * S * .5 * (i % 2 ? 1 : -.8)).toFixed(1)} ${(i * S * .24).toFixed(1)}) scale(${(S * .62).toFixed(1)})"><g class="iso-wing" style="animation-delay:${-i * .23}s">${FIG.bird()}</g></g>`; out += `<g class="iso-fly" style="--go:${(l.span * S).toFixed(0)}px;animation-duration:${l.secs}s" transform="translate(${at(l.at)})"><g>${b}</g></g>`; continue; }
       if (l.kind === 'ripples') { const [a, b, c, d] = l.box; let t = ''; for (let i = 0; i < l.n; i++) { const x = a + (c - a) * (.08 + .8 * m.rnd()), y = b + (d - b) * (.08 + .8 * m.rnd()), p = proj([x, y, l.z]), q = proj([Math.min(c, x + .5), y, l.z]); t += `<path class="ln iso-ripple" style="animation-delay:${(-m.rnd() * 5).toFixed(1)}s" d="M${at(p)}L${at(q)}"/>`; } out += t; continue; }
@@ -972,7 +977,7 @@ const Iso = (() => {
       } else body = `<g class="iso-turn"><g transform="scale(${sc})">${(FIG[l.kind] || FIG.walker)(l)}</g></g>`;
       out += `<g class="iso-go${l.kind === 'boat' ? ' iso-float' : ''}" data-way="${way.map(p => p.join(',')).join(' ')}" data-secs="${l.secs}" data-from="${l.from}" ${l.once ? 'data-once="1"' : ''} transform="translate(${way[0].join(' ')})">${body}</g>`;
     }
-    if (m.fans && !still) for (const [u, v, r, side] of m.fans) out += `<g transform="matrix(${C} ${side === 'y' ? .5 : -.5} 0 1 ${X(u)} ${Y(v)})"><path class="ln iso-fan" d="M${(-r * S).toFixed(1)} 0H${(r * S).toFixed(1)}M0 ${(-r * S).toFixed(1)}V${(r * S).toFixed(1)}"/></g>`;
+    if (m.fans) for (const [u, v, r, side] of m.fans) out += `<g transform="matrix(${C} ${side === 'y' ? .5 : -.5} 0 1 ${X(u)} ${Y(v)})"><path class="ln iso-fan" d="M${(-r * S).toFixed(1)} 0H${(r * S).toFixed(1)}M0 ${(-r * S).toFixed(1)}V${(r * S).toFixed(1)}"/></g>`;
     return out;
   }
   // along the way and back again, or round and round when the way ends where it began; o.once: one way, then again from the start
@@ -995,5 +1000,7 @@ const Iso = (() => {
       }
     }
   }
-  return { Model, draw, cast, play, ring, C };
+  // what moves stops while something lies over the page, and goes on after
+  function rest(el, on) { for (const a of el.getAnimations({ subtree: true })) if (on) a.pause(); else a.play(); }
+  return { Model, draw, make, cast, play, rest, ring, C };
 })();

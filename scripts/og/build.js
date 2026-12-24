@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "assets/og");
 const CARD = path.join(__dirname, "card.html");
 const MANIFEST = path.join(OUT, "manifest.json");
-const DRAWN_WITH = ["sky.js", "pixel-engine.js", "scenes.js"].map((f) => path.join(ROOT, "assets/js", f));
+const DRAWN_WITH = ["js/sky.js", "js/iso-svg.js", "js/scenes.js", "css/iso.css"].map((f) => path.join(ROOT, "assets", f));
 
 // Same text as the page's description (_includes/seo.html): the front
 // matter's description, else the opening of the note, 120 characters.

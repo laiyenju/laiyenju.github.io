@@ -1,4 +1,4 @@
-/* Homepage: one pixel building a day (see README 2.4), as a page of an almanac that is alive. */
+/* Homepage: one building a day (see README 2.4), as a page of an almanac that is alive. The building itself: iso.css. */
 /* The upper part is the sky over the city, at the real sun. At the horizon it stops in one line, and under it is the
    page: warm paper by day, a drafting table after dark. Every colour comes from the sun (sky.js: --bg --sheet --ink
    --ink-soft --accent --accent-ink --night), and the hairlines, edges and panels are mixed from those here.
@@ -24,7 +24,8 @@
   --side: max(18px, 3.4vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --ease: cubic-bezier(.2, .8, .2, 1);
   /* the day going by: every colour takes its time, except under a finger (day.js wakeArc) */
-  transition: --bg 1.2s ease, --sheet 1.2s ease, --ink 1.2s ease, --ink-soft 1.2s ease, --night 1.2s ease, --sky-top 1.2s ease, --sky-mid 1.2s ease, --sky-horizon 1.2s ease;
+  transition: --bg 1.2s ease, --sheet 1.2s ease, --ink 1.2s ease, --ink-soft 1.2s ease, --night 1.2s ease, --sky-top 1.2s ease, --sky-mid 1.2s ease, --sky-horizon 1.2s ease,
+    --dusk 1.2s ease, --lit 1.2s ease, --sun 1.2s ease;
 }
 :root:has(body.rewinding) { transition-duration: .12s; }
 @media (max-width: 700px) { :root { --gap: 12px; } }
@@ -142,21 +143,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* the ground is the page. After dark the lines of a drafting table come out on it (--night) */
 .ground { position: absolute; z-index: 0; top: var(--horizon, 54svh); bottom: 0; left: 0; right: 0; overflow: hidden; pointer-events: none; }
 .ground::before { content: ''; position: absolute; inset: 0; opacity: var(--night); background: var(--ink); -webkit-mask: url("../grid.svg") 50% 0; mask: url("../grid.svg") 50% 0; }
-/* and the light from the building's windows falls on the table */
-.glow { position: absolute; left: 50%; top: var(--base, 60svh); width: var(--glow, 480px); height: calc(var(--glow, 480px) * .62); transform: translate(-50%, -62%); opacity: var(--night); pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 40%, transparent), color-mix(in srgb, var(--accent) 21%, transparent) 36%, color-mix(in srgb, var(--accent) 6%, transparent) 68%, transparent); }
 
 /* ---------- today: the building, the day's arc and the words ---------- */
 .group { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
-/* the building stands at the bottom of the room the words leave: drag it, tap it (day.js fitCanvas reads the room here) */
+/* the building stands at the bottom of the room the words leave: drag it, tap it (day.js fitBuilding reads the room here) */
 .stage { position: relative; z-index: 1; flex: 1 1 200px; min-height: 180px; width: 100%; margin-top: clamp(8px, 2.6svh, 28px); display: grid; place-items: end center; cursor: pointer;
   touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .stage:focus-visible { outline-offset: -5px; }
-.stage canvas { image-rendering: pixelated; display: block; pointer-events: none; transition: transform .2s ease, opacity .2s ease; }
-.stage .plate { position: absolute; z-index: 0; }
-.stage canvas.bld { position: relative; z-index: 1; }
-.stage canvas.out { transform: scale(.62); opacity: 0; }
-.stage canvas.in { transform: scale(.62); opacity: 0; transition: none; }
+.bld { pointer-events: none; transition: transform .2s ease, opacity .2s ease; }
+.bld .iso, .tl-b .iso, .ghost .iso { width: 100%; height: 100%; }
+.bld.out { transform: scale(.62); opacity: 0; }
+.bld.in { transform: scale(.62); opacity: 0; transition: none; }
 
 /* the rewind (day.js "rewind"): on today's page the time can be dragged back through today, by the building, the clock
    or the arc: today from 00:00 to 24:00, with a needle at the time shown. Under the arc, until the first rewind, the
@@ -189,11 +186,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .thumbs { position: relative; z-index: 1; display: flex; justify-content: center; gap: 6px; margin-top: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .thumbs.none { display: none; }
 .thumb { display: grid; justify-items: center; gap: 2px; padding: 2px 6px; color: var(--ink-soft); }
-.thumb canvas { width: 54px; height: 48px; display: block; }
+/* so small, the pen is finer and the faintest lines are left out */
+.thumb .iso { width: 54px; height: 48px; --w1: .5; --w2: .18; --w3: 0; }
 .thumb span { font: 12.5px/1.6 var(--mono); white-space: nowrap; }
 .thumb[aria-current="true"] { color: var(--ink); }
 .thumb[aria-current="true"] span { border-bottom: 2px solid var(--accent); }
-.thumb:not([aria-current="true"]) canvas { opacity: .6; }
+.thumb:not([aria-current="true"]) .iso { opacity: .6; }
 
 .caption { position: relative; z-index: 1; padding: clamp(8px, 2.2svh, 24px) 0 clamp(4px, 1.4svh, 16px); display: grid; justify-items: center; text-align: center; }
 .name { margin: 6px 0 0; font: 400 clamp(38px, min(4.6vw, 7.2svh), 66px)/1.04 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
@@ -322,7 +320,7 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 .reader { position: fixed; inset: 0; z-index: 5; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); transition: background-color .45s ease; }
 .reader.clear { background: transparent; }
 .reader:focus-visible { outline-offset: -4px; }
-.ghost { position: fixed; z-index: 6; pointer-events: none; image-rendering: pixelated; transform-origin: 0 0; }
+.ghost { position: fixed; z-index: 6; pointer-events: none; transform-origin: 0 0; }
 
 /* a work: the text, and on a wide screen a margin beside it (day.js openWork), behind one line from top to bottom */
 .reader-inner { position: relative; max-width: 680px; min-height: 100%; margin: 0 auto; padding: calc(var(--top-h) + clamp(32px, 7svh, 72px)) 0 calc(var(--dock-h) + 8svh); }
@@ -379,7 +377,7 @@ body.note-lb .top, body.note-lb .dock { visibility: hidden; }
 
 /* ---------- the timeline: specimens on squared paper, over a ruler ----------
    Every building kept, oldest on the left: the chosen one in the middle, in colour, with its stamp; the others either
-   side as pencil drawings with their numbers (after dark, white pencil on the dark table: --dark). Under them the ruler's tape slides under a fixed needle. */
+   side as line drawings with their numbers (iso.css .is-linework). Under them the ruler's tape slides under a fixed needle. */
 .tlm { position: relative; min-height: 100%; display: flex; flex-direction: column; padding-top: var(--top-h); overflow: hidden; }
 /* the squared paper, clear in the middle where the words are; its lines a little stronger after dark */
 .tlm::before { content: ''; position: absolute; inset: var(--top-h) 0 0; pointer-events: none; --line: color-mix(in srgb, var(--ink) calc(7% + var(--night) * 1%), transparent);
@@ -389,20 +387,24 @@ body.note-lb .top, body.note-lb .dock { visibility: hidden; }
   touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
 /* the line they all stand before */
 .tl-stage::before { content: ''; position: absolute; left: 0; right: 0; bottom: 24%; border-top: 1px solid var(--edge); }
-.tl-stage canvas { image-rendering: pixelated; }
-.tl-mid { position: relative; }
-.tl-mid #tlc { position: relative; z-index: 1; display: block; }
-.tl-row { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; }
-.tl-nb { position: absolute; bottom: 0; left: 0; transform: translateX(calc(var(--x, 0px) - 50%)); transition: transform .5s var(--ease), opacity .3s ease; animation: nb-in .4s ease; }
-.tl-nb canvas { display: block; --f: invert(var(--dark, 0)) grayscale(1) sepia(.15) contrast(.88); filter: var(--f) opacity(.32); transition: filter .3s ease; }
+/* one row of days, all line drawings; the chosen one has its colours laid over the lines (.ink), from the ground up */
+.tl-row { position: relative; width: 0; height: 0; transform: translateX(var(--pull, 0px)); }
+.tl-row.snap { transition: transform .35s var(--ease); }
+.tl-nb { position: absolute; bottom: 0; left: 0; transform: translateX(calc(var(--x, 0px) - 50%)); transition: transform .5s var(--ease), opacity .35s ease; animation: nb-in .4s ease; }
+.tl-b { position: relative; }
+.tl-b .iso-strokes { transition: stroke .3s ease; }
+.ink { position: absolute; inset: 0; opacity: calc(1 - var(--p, 0)); transition: opacity .2s ease; }
+.ink.out { opacity: 0; }
+@property --up { syntax: '<number>'; inherits: false; initial-value: 100; }
+.ink.rise { --edge-at: calc(var(--up) * 1%); -webkit-mask: linear-gradient(to top, #000 var(--edge-at), transparent calc(var(--edge-at) + 16%)); mask: linear-gradient(to top, #000 var(--edge-at), transparent calc(var(--edge-at) + 16%)); animation: ink-up var(--ms, .8s) cubic-bezier(.35, .1, .3, 1) both; }
+@keyframes ink-up { from { --up: -16; } to { --up: 100; } }
 .tl-nb::after { content: attr(data-no); position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(calc(var(--in, 0px) - 50%)); font: 12.5px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
-.tl-nb.mute::after { visibility: hidden; }
+.tl-nb:is(.mute, .on)::after { visibility: hidden; }
 @keyframes nb-in { from { opacity: 0; } }
-@media (hover: hover) { .tl-nb:hover canvas { filter: var(--f) opacity(.62); } .tl-nb:hover::after { color: var(--ink); } }
-.tl-nb.on { opacity: 0; pointer-events: none; }
+@media (hover: hover) { .tl-nb:not(.on):hover .is-linework { --pen: var(--ink); } .tl-nb:hover::after { color: var(--ink); } }
+.tl-nb.on { z-index: 1; }
 .tl-nb.far { visibility: hidden; }
 .tl-stage:focus-visible { outline-offset: -6px; }
-.tl-stage canvas.snapback { transition: transform .35s var(--ease); }
 .tl-cap { position: relative; width: min(680px, 100% - 2 * var(--side)); margin: 18px auto 0; min-height: 168px; padding-bottom: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity .3s ease; }
 .tl-cap.hide { opacity: 0; }
 .tl-cap .n { margin: 0; font: 400 clamp(32px, 3.2vw, 46px)/1.06 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
@@ -435,8 +437,8 @@ body.note-lb .top, body.note-lb .dock { visibility: hidden; }
 .ruler-track:focus-visible { outline-offset: -3px; }
 /* under a finger everything keeps up with it */
 .tlm.drag .tape { transition: none; } .tlm.drag .tl-nb { transition-duration: .16s; }
-.ruler, .tl-row, .tlm::before, .tl-stage::before { transition: opacity .35s ease; }
-#tl.clear :is(.tl-cap, .ruler, .tl-row), #tl.clear .tlm::before, #tl.clear .tl-stage::before { opacity: 0; }
+.ruler, .tlm::before, .tl-stage::before { transition: opacity .35s ease; }
+#tl.clear :is(.tl-cap, .ruler, .tl-nb:not(.on)), #tl.clear .tlm::before, #tl.clear .tl-stage::before { opacity: 0; }
 @media (max-width: 700px) {
   .ruler-track { --step: 60px; height: 62px; }
   .tl-cap { margin-top: 12px; min-height: 142px; }

@@ -11,7 +11,8 @@ on:
       - "index.md"
       - "scripts/og/**"
       - "assets/js/scenes.js"
-      - "assets/js/pixel-engine.js"
+      - "assets/js/iso-svg.js"
+      - "assets/css/iso.css"
       - "assets/js/sky.js"
   workflow_dispatch:
 
