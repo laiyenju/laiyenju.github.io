@@ -234,7 +234,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 #### 指令盒和 terminal
 
-指令盒（`home.html` 的 `#dock`）固定在畫面底部，每個畫面都在。
+指令盒（`home.html` 的 `#dock`）固定在畫面底部，每個畫面都在，只有 Timeline 沒有（`day.css` 的 `body.tl-in .dock`）：那一頁的 `/` 也不作用，用 `← Home`、Today 或 Esc 離開。
 
 | 項目 | 規則 |
 |---|---|
@@ -244,7 +244,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 手機 | 指令預覽只剩 `>`，沒有鍵帽，`Clear` 是 `×`。離左右邊緣至少 16px，不左右捲動，不會和返回手勢打架 |
 | `Clear` | terminal 有輸出時才出現（`.has-log`） |
 | 輸出 | 出現在首頁的下面（`.term`），第一次執行指令才打開（`openTerm`） |
-| 執行指令 | 三拍：捲到頂部那條線下方 → 一個字一個字打出指令 → 輸出一列一列淡入（`run`、`focusLine`、`reveal`）。在 Timeline、作品、文章裡執行時，先回到首頁 |
+| 執行指令 | 三拍：捲到頂部那條線下方 → 一個字一個字打出指令 → 輸出一列一列淡入（`run`、`focusLine`、`reveal`）。在作品、文章裡執行時，先回到首頁 |
 | 清單 | 點一列立刻打開，不打字。⌘／Ctrl 點或中鍵點：在新分頁打開文章頁 |
 | `clear` | 清空、捲回頂端、收起來（`clearTerm`）。從其他畫面回到首頁時也清空；回到清單（`← Work`、`← Notes`、上一頁）時保留清單 |
 

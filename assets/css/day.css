@@ -19,7 +19,7 @@
   --sans: Inter, "Noto Sans TC", system-ui, sans-serif;
   --mono: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace;
   --top-h: calc(61px + env(safe-area-inset-top, 0px)); /* the top line */
-  --gap: 20px;           /* around the dock */
+  --gap: 20px;           /* around the dock, and under the timeline's ruler */
   --dock-h: calc(58px + 2 * var(--gap) + env(safe-area-inset-bottom, 0px)); /* the dock and the room around it */
   --side: max(18px, 3.4vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -370,6 +370,10 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 .note-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
 /* a picture in the note opened large: the top line and the dock step aside */
 body.note-lb .top, body.note-lb .dock { visibility: hidden; }
+/* the timeline has no dock: the ruler is the last thing on the page */
+.dock { transition: opacity .2s ease, visibility .2s; }
+body.tl-in .dock { opacity: 0; visibility: hidden; }
+body.tl-in .more { height: 40px; }
 /* more below: the words fade out before they reach the dock */
 .more { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; height: calc(var(--dock-h) + 24px); pointer-events: none;
   background: linear-gradient(color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 60%); transition: opacity .3s ease; }
@@ -419,11 +423,11 @@ body.note-lb .top, body.note-lb .dock { visibility: hidden; }
 #tlSun { display: flex; align-items: center; gap: 9px; }
 #tlSun svg { width: 20px; height: 12px; color: var(--accent); }
 
-.ruler { position: relative; margin-top: auto; padding: 10px 0 var(--dock-h); border-top: 1px solid var(--rule); background: var(--bg); }
+.ruler { position: relative; margin-top: auto; padding: 10px 0 calc(var(--gap) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--rule); background: var(--bg); }
 .stats { display: flex; justify-content: space-between; gap: 16px; padding: 0 var(--side); font: 13px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; }
 /* the tape: a long mark for every building kept, and between them nine short ones, the fifth longer. They run on past
    both ends, fainter: days before the first, and days still to come */
-.ruler-track { --step: 80px; --tick: color-mix(in srgb, var(--ink) 34%, transparent); position: relative; height: 66px; margin-top: 2px; overflow: hidden; touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.ruler-track { --step: 80px; --tick: color-mix(in srgb, var(--ink) 34%, transparent); position: relative; height: 68px; margin-top: 2px; overflow: hidden; touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
 .tape { position: absolute; left: 50%; top: 14px; height: 100%; width: 0; transform: translateX(var(--tape, 0px)); transition: transform .5s var(--ease); }
 .tape::before { content: ''; position: absolute; top: 0; left: calc(var(--step) * -40); width: calc(var(--step) * 80 + 1px + var(--step) * 20); height: 13px; border-top: 1px solid var(--edge);
   background: repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px calc(var(--step) / 2)) 0 0 / 100% 13px no-repeat, repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px calc(var(--step) / 10)) 0 0 / 100% 7px no-repeat; }
@@ -440,7 +444,7 @@ body.note-lb .top, body.note-lb .dock { visibility: hidden; }
 .ruler, .tlm::before, .tl-stage::before { transition: opacity .35s ease; }
 #tl.clear :is(.tl-cap, .ruler, .tl-nb:not(.on)), #tl.clear .tlm::before, #tl.clear .tl-stage::before { opacity: 0; }
 @media (max-width: 700px) {
-  .ruler-track { --step: 60px; height: 62px; }
+  .ruler-track { --step: 60px; }
   .tl-cap { margin-top: 12px; min-height: 142px; }
   .tl-cap .s { font-size: 14.5px; }
   .stamp { margin-top: 10px; font-size: 11.5px; } .stamp > span { padding: 10px 9px; } #tlSun { gap: 6px; } #tlSun svg { width: 16px; }

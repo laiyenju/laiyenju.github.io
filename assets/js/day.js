@@ -439,7 +439,7 @@ logEl.addEventListener('click', ev => {
   const go = () => run(b.dataset.run, true);
   if (b.closest('.ls') && !still()) { lightRow(b); setTimeout(() => { go(); b.classList.remove('lit'); }, PICK); } else go();
 });
-/* The command dock, one row on every view: the commands as buttons, and on the left the command itself, so pointing at a
+/* The command dock, one row on every view but the timeline (day.css body.tl-in): the commands as buttons, and on the left the command itself, so pointing at a
    button shows what it types. That little window, or the / key, turns the row into a line to type on (.typing); Esc, or
    leaving it, turns it back. run() brings the output into view. */
 $('cmdForm').addEventListener('submit', ev => {
@@ -741,6 +741,7 @@ function pullRow(px, p) { const row = $('tlRow'); row.classList.remove('snap'); 
 function letGo() { const row = $('tlRow'); row.classList.add('snap'); row.style.setProperty('--pull', '0px'); row.style.setProperty('--p', 0); }
 function openTl(date) {
   document.body.classList.add('tl-in'); // today's words step aside first, so the two captions never overlap
+  $('cmd').blur(); // the dock goes too, and must not keep the keys
   TL.list = tlEntries(); TL.idx = -1; TL.token = (TL.token || 0) + 1;
   const k = Math.max(0, TL.list.findIndex(x => x.id === date));
   $('tlBody').innerHTML = `<div class="tl-stage" id="tlStage" role="button" tabindex="0" aria-label="This day's building. Tap to read the day. Swipe left or right for other days."><div class="tl-row" id="tlRow" aria-hidden="true"></div></div>
@@ -918,6 +919,7 @@ addEventListener('keydown', ev => {
 // as long as there are more of them below.
 function updateMore() {
   const o = openOverlay(), el = o || document.documentElement;
+  if (tl.hidden) document.body.classList.remove('tl-in'); // whichever way it was left (the browser's Back too)
   const top = o ? o.scrollTop : scrollY, view = o ? o.clientHeight : innerHeight;
   for (const under of document.querySelectorAll('.hero, .term')) under.inert = !!o;
   restBuilding(!!o);
@@ -981,7 +983,7 @@ addEventListener('wheel', ev => {
 }, { passive: true });
 addEventListener('keydown', ev => {
   if (ev.target.closest('input')) return;
-  if (ev.key === '/') { ev.preventDefault(); openDock(); return; }
+  if (ev.key === '/') { if (tl.hidden) { ev.preventDefault(); openDock(); } return; } // the timeline has no dock
   if (ev.key === 'ArrowRight') go(state.index + 1);
   if (ev.key === 'ArrowLeft') go(state.index - 1);
 });
