@@ -125,6 +125,62 @@
   did: walked through the giant gate of Hongmun Hall
   map: Hongik University, Seoul
 
+# A family trip to Fukuoka, Japan, spring 2025 (dates from the photos, in the order they were taken)
+- date: "2025-04-27"
+  scene: kihinkan
+  coords: [33.5916, 130.4046]
+  name: Former Fukuoka Prefectural Public Hall Guest House
+  zh: 舊福岡縣公會堂貴賓館
+  place: Nishinakasu, Fukuoka
+  did: walked past its octagonal tower and pink azaleas
+  with: [mom, dad, two younger brothers]
+  map: 旧福岡県公会堂貴賓館
+- date: "2025-04-28"
+  scene: ohana
+  coords: [33.1586, 130.3973]
+  name: Ohana
+  zh: 柳川藩主立花邸 御花
+  place: Yanagawa
+  did: came to the old lords' villa and its white Western house
+  with: [mom, dad, two younger brothers]
+  map: 柳川藩主立花邸 御花
+- date: "2025-04-28"
+  scene: kushida
+  coords: [33.5931, 130.4107]
+  name: Kushida Shrine
+  zh: 櫛田神社
+  place: Hakata, Fukuoka
+  did: took a group photo in front of the tall Yamakasa float
+  with: [mom, dad, two younger brothers]
+  map: 櫛田神社 福岡市博多区
+- date: "2025-04-29"
+  scene: starbucks
+  coords: [33.5196, 130.5333]
+  name: Starbucks Dazaifu Tenmangu Omotesando
+  zh: 星巴克 太宰府天滿宮表參道店
+  place: Dazaifu
+  did: stood under Kengo Kuma's lattice of crossed wooden beams
+  with: [mom, dad, two younger brothers]
+  map: スターバックスコーヒー 太宰府天満宮表参道店
+- date: "2025-04-29"
+  scene: karidono
+  coords: [33.5215, 130.5349]
+  name: Dazaifu Tenmangu Temporary Hall
+  zh: 太宰府天滿宮 臨時殿
+  place: Dazaifu
+  did: came just to see the forest on Sou Fujimoto's roof
+  with: [mom, dad, two younger brothers]
+  map: 太宰府天満宮
+- date: "2025-04-29"
+  scene: kamado
+  coords: [33.5398, 130.5690]
+  name: Homangu Kamado Shrine
+  zh: 寶滿宮竈門神社
+  place: Dazaifu
+  did: saw the old wooden hall and the glass amulet office beside it
+  with: [mom, dad, two younger brothers]
+  map: 宝満宮竈門神社
+
 # Setouchi Triennale, Japan, autumn 2025 (dates from the photos, in the order they were taken; the new museum in Naoshima,
 #   without a photo, is on the day and in the place Yen gave)
 - date: "2025-10-30"
