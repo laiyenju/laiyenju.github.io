@@ -125,9 +125,12 @@ const Iso = (() => {
      Walls are named by the way they look: 'y' is the left face (y = c, across it x), 'x' the right face (x = c, across it y). */
   class Model {
     constructor(seed = 7) {
-      this.faces = []; this.edges = new Map(); this.casts = []; this.catch = []; this.lights = []; this.glows = []; this.signs = []; this.life = [];
+      this.faces = []; this.edges = new Map(); this.casts = []; this.catch = []; this.lights = []; this.glows = []; this.signs = []; this.life = []; this.layers = [];
       this.rnd = dice(seed); this.seq = 0; this.foot = null; this.ground = null;
     }
+    /* what is there only after dark ('night') or only by day ('day'): a rite in the evening, people on a beach by day. fn draws it
+       with a Model of its own, which is laid over the rest: nothing of the rest may stand in front of it */
+    only(when, fn) { const l = new Model(this.layers.length * 17 + 5); fn(l); this.layers.push({ when, m: l }); return this; }
     // a little nearer than what it is laid on: windows on a wall, a rug on a floor, in the order they are drawn
     lift() { return ++this.seq * 1e-4; }
 
@@ -575,7 +578,7 @@ const Iso = (() => {
       return this;
     }
     // a strip of white paper folded in a zigzag, hung from (x, y, z), s long
-    shide(x, y, z, s = .3, side = 'y') { for (const [k, a] of [[0, 0], [1, .3], [2, -.05], [3, .26]]) { const b = (h, v) => side === 'y' ? [x + h * s * .62, y, z + v * s] : [y, x - h * s * .62, z + v * s]; this.face([b(a - .2, -k * .24), b(a + .2, -k * .24 - .06), b(a + .16, -k * .24 - .34), b(a - .24, -k * .24 - .28)], 'white', { both: true, w: 2, bias: .01 + k * .002 }); } return this; }
+    shide(x, y, z, s = .3, side = 'y', mat = 'white') { for (const [k, a] of [[0, 0], [1, .3], [2, -.05], [3, .26]]) { const b = (h, v) => side === 'y' ? [x + h * s * .62, y, z + v * s] : [y, x - h * s * .62, z + v * s]; this.face([b(a - .2, -k * .24), b(a + .2, -k * .24 - .06), b(a + .16, -k * .24 - .34), b(a - .24, -k * .24 - .28)], mat, { both: true, w: 2, bias: .01 + k * .002 }); } return this; }
     /* The crossed boards (chigi) and the round logs (katsuogi) on the ridge of an old shrine hall. The ridge runs along 'x' or
        'y' over m, its top at z; a and b: where along it the two pairs of boards stand; s: how high they rise over it.
        o: logs (how many), log (their radius), level (the tips cut level; else upright), t (how thick a board is) */
@@ -857,9 +860,15 @@ const Iso = (() => {
       if (o.front) { const l = matOf(o.legs || '#4a4d57'); this.sheet(P([[-.19, .1], [.19, .1], [.17, -.36], [.03, -.36], [0, -.1], [-.03, -.36], [-.17, -.36]].filter((_, i) => i !== 4)), d + .01, paint(l.l, l.nl)); } this.raw(ring(c.u, c.v - .68 * s, .15 * s, 12), [0, 0, d + .02], o.front ? paint('#e9cdb4', '#6b6467') : paint('#7a6354', '#23272e')); if (o.front) this.raw(ring(c.u, c.v - .68 * s, .15 * s, 12).filter(q => q[1] < c.v - .7 * s), [0, 0, d + .025], paint('#3a322f', '#1c1f26')); const h = ring(c.u, c.v - .68 * s, .15 * s, 12); h.forEach((p, i) => { const q = h[(i + 1) % 12]; this.line2({ u: p[0], v: p[1], d: d + .03 }, { u: q[0], v: q[1], d: d + .03 }, 3, null); });
       return this;
     }
-    // someone standing, seen from behind (part of the picture: they stay). paper: they hold up a strip of white paper
+    // someone standing, seen from behind (part of the picture: they stay). paper: they hold up a strip of white paper; robe: a priest
+    // in a long robe with wide sleeves (in the colour of the coat) and a black cap
     stand(x, y, z, s = .62, coat = '#5f7a8c', o = {}) {
       const c = proj([x, y, z]), d = c.d + .2, k = matOf(coat), P = L => L.map(([a, b]) => [c.u + a * s, c.v - b * s]), legs = matOf(o.legs || '#4a4d57');
+      if (o.robe) {
+        for (const s of [-1, 1]) this.sheet(P([[.1 * s, .76], [.17 * s, .72], [.33 * s, .4], [.3 * s, .2], [.12 * s, .32]]), d + (s < 0 ? .012 : 0), paint(s < 0 ? k.l : k.r, s < 0 ? k.nl : k.nr), 3);
+        this.sheet(P([[-.2, .02], [.2, .02], [.15, .5], [.13, .78], [-.13, .78], [-.15, .5]]), d + .006, paint(k.l, k.nl), 2); this.raw(ring(c.u, c.v - .88 * s, .1 * s, 10), [0, 0, d + .02], paint('#4d413b', '#23272e'));
+        this.sheet(P([[-.11, .88], [.11, .88], [.09, 1.02], [.04, 1.14], [-.06, 1.14], [-.1, 1.02]]), d + .025, paint('#2f3136', '#15181f'), 3); this.casts.push([ring(x, y, .2 * s, 6), z, z + s]); return this;
+      }
       this.sheet(P([[-.11, .01], [.11, .01], [.12, .42], [-.12, .42]]), d, paint(legs.l, legs.nl), 3); this.sheet(P([[-.16, .34], [.16, .34], [.18, .66], [.1, .8], [-.1, .8], [-.18, .66]]), d + .01, paint(k.l, k.nl));
       const h = ring(c.u, c.v - .9 * s, .105 * s, 10); this.raw(h, [0, 0, d + .02], paint(o.hair || '#4d413b', '#23272e')); h.forEach((p, i) => { const q = h[(i + 1) % 10]; this.line2({ u: p[0], v: p[1], d: d + .03 }, { u: q[0], v: q[1], d: d + .03 }, 3, null); });
       if (o.paper) this.sheet(P([[.17, .74], [.27, .78], [.25, 1.16], [.15, 1.12]]), d + .04, paint('#faf7ef', '#a9a59b')); this.casts.push([ring(x, y, .14 * s, 6), z, z + .9 * s]);
@@ -1060,7 +1069,10 @@ const Iso = (() => {
     const slabTop = G ? [[G.x0, G.y0], [G.x1, G.y0], [G.x1, G.y1], [G.x0, G.y1]].map(([x, y]) => { const p = proj([x, y, 0]); return [p.u, p.v]; }) : null;
     const horizon = G ? Y(V(G.x0, G.y0, 0)) : 0;
     const mid = G ? proj([(G.x0 + G.x1) / 2, (G.y0 + G.y1) / 2, 0]) : { u: (x0 + x1) / 2, v: y1 };
-    const strokes = chain(lines, X, Y);
+    const lightsOf = (m, lights) => `<g class="iso-lights">${lights.map(l => `<path style="--p:${l.late.toFixed(2)}" fill="url(#${id}w)" d="${l.parts.map(poly).join('')}"${l.soft ? ` opacity="${l.soft}"` : ''}/>`).join('')}` +
+      `${m.glows.map(g => glowOf(g, id, X, Y, S)).join('')}${m.signs.filter(s => s.lit).map(s => signOf(s, X, Y, S, true)).join('')}</g>`;
+    const inkOf = (m, lines) => { const strokes = chain(lines, X, Y); return `<g class="iso-strokes">${[1, 2, 3, 4].map(k => strokes[k] ? `<path class="w${k}" d="${strokes[k]}"/>` : '').join('')}${m.signs.map(s => signOf(s, X, Y, S)).join('')}<g class="iso-life">${livesOf(m, X, Y, S)}</g></g>`; };
+    const layerOf = ({ when, m }) => { const f = cutThrough(m, m.faces), o = order(f); return `<g class="iso-by-${when}"><g class="iso-fills">${washed(o.filter(g => g.base))}${washed(o.filter(g => !g.base))}</g>${lightsOf(m, clearLights(m, f))}${inkOf(m, hideLines(m, f))}</g>`; };
     const defs = `<defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4BC72"/><stop offset="1" stop-color="#E07E3C"/></linearGradient>` +
       `<radialGradient id="${id}g"><stop offset="0" stop-color="#FFD9A0" stop-opacity=".85"/><stop offset=".22" stop-color="#F4BC72" stop-opacity=".42"/><stop offset="1" stop-color="#E07E3C" stop-opacity="0"/></radialGradient>` +
       `<radialGradient id="${id}r"><stop offset="0" stop-color="#FF8A70"/><stop offset=".35" stop-color="#E5533C" stop-opacity=".6"/><stop offset="1" stop-color="#E5533C" stop-opacity="0"/></radialGradient>` +
@@ -1072,10 +1084,8 @@ const Iso = (() => {
     const svg = `<svg class="iso" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true" focusable="false">${defs}` +
       `<g class="iso-shadow"><ellipse class="iso-halo" cx="${X(mid.u)}" cy="${Y(mid.v)}" rx="${halo.toFixed(0)}" ry="${(halo * .62).toFixed(0)}" fill="url(#${id}h)"/><g clip-path="url(#${id}s)"><path class="iso-cast" data-on="ground"/></g></g>` +
       `<g class="iso-fills">${washed(base)}${slabTop ? `<path class="iso-cast" data-on="slab" clip-path="url(#${id}t)"/>` : ''}${chunks.join('')}</g>` +
-      `<g class="iso-lights">${lights.map(l => `<path style="--p:${l.late.toFixed(2)}" fill="url(#${id}w)" d="${l.parts.map(poly).join('')}"${l.soft ? ` opacity="${l.soft}"` : ''}/>`).join('')}` +
-        `${m.glows.map(g => glowOf(g, id, X, Y, S)).join('')}${m.signs.filter(s => s.lit).map(s => signOf(s, X, Y, S, true)).join('')}</g>` +
-      `<g class="iso-strokes">${[1, 2, 3, 4].map(k => strokes[k] ? `<path class="w${k}" d="${strokes[k]}"/>` : '').join('')}${m.signs.map(s => signOf(s, X, Y, S)).join('')}<g class="iso-life">${livesOf(m, X, Y, S)}</g></g></svg>`;
-    return { svg, w, h, scale: S, horizon, base: G ? Y(V(G.x1, G.y1, -G.D)) : h, middle: [X(mid.u), Y(mid.v)], shade: { casts: m.casts, drop: G ? G.D : 0, catch: m.catch, X, Y, hull: true } };
+      `${lightsOf(m, lights)}${inkOf(m, lines)}${m.layers.map(layerOf).join('')}</svg>`;
+    return { svg, w, h, scale: S, horizon, base: G ? Y(V(G.x1, G.y1, -G.D)) : h, middle: [X(mid.u), Y(mid.v)], shade: { casts: m.casts.concat(...m.layers.filter(l => l.when === 'day').map(l => l.m.casts)), drop: G ? G.D : 0, catch: m.catch, X, Y, hull: true } };
   }
   function glowOf(g, id, X, Y, S) {
     const x = X(g.u), y = Y(g.v), r = (g.r * S).toFixed(1), ry = (g.ry * S).toFixed(1);

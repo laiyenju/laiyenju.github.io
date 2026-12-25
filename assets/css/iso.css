@@ -38,6 +38,10 @@
 .iso-sign{stroke:none;font-family:"Inter",system-ui,sans-serif}
 .iso-strokes .iso-sign{fill:color-mix(in oklab,var(--n,#141922) calc(var(--dusk)*100%),var(--d,#1A1918))}
 
+/* 5 what is there only after dark or only by day (iso-svg.js only): it comes and goes with the dusk */
+.iso-by-night{opacity:clamp(0,calc(var(--dusk)*4 - 2),1)}
+.iso-by-day{opacity:clamp(0,calc(2 - var(--dusk)*4),1)}
+
 /* what moves (inside 4): people, animals, flags, water. Runs in CSS and iso-svg.js play(); none of it with reduced motion */
 .iso-life{stroke-width:var(--w2)}
 .iso-life .ln{fill:none}

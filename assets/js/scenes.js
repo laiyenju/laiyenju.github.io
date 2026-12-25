@@ -2137,40 +2137,103 @@ const SCENES = {
     },
   },
 
-  /* Inasa Beach on the evening the gods arrive, the tenth day of the tenth lunar month: Benten-jima, a great brown rock in
-     layers with bushes, a stone torii and a small shrine on its top; the sea on the right. On the sand a square of green
-     bamboo and straw rope, with two bonfires and an altar with two sacred branches, and a crowd that looks at the sea. */
+  /* Inasa Beach. Left, Benten-jima, the sacred rock at the edge of the sea: one mass of brown and rust-coloured stone with pale
+     veins, a ledge under its overhanging left shoulder, a steep right side and a back that runs down into the water; on a shelf
+     in its top a torii and a small shrine under a dome of bushes and a pine. By day the beach is quiet: a few people pray at
+     the rock or take a little sand for the shrine of Izumo. The rite that welcomes the gods (kamimukae, the tenth day of the
+     tenth lunar month) is held after dark, so it is there only at night: four fires at the water, a square of tall poles and
+     straw rope, in it an altar with two sacred branches for the gods to rest in, the priests in white who look at the sea, and
+     straw mats, the way of the gods, on which nobody steps. Everyone else stands behind. */
   inasa: {
     seed: 60,
     build(m) {
-      const SAND = '#e3d3b0', WET = '#cbb893', BR = '#a67c52', OC = '#c29a63', DK = '#8a6748', PA = '#d6bf94', WD = warm('#8d7a64'), ST = warm('#d5cfc0');
-      m.slab(-6, -4.2, 4.9, 5.6, { mat: SAND });
-      // the sea comes in on the right and behind: wet sand, foam, water
-      const shore = (d, a = 0) => Array.from({ length: 15 }, (_, i) => { const t = i / 14, y = 5.6 - 9.8 * t; return [Math.min(4.9, 3.6 + d - 4.4 * t ** 1.5 + .2 * Math.sin(t * 13 + a)), y]; }), sea = (d, a, c, w) => { const S = shore(d, a); m.lot([[4.9, 5.6], ...S.filter(p => p[0] < 4.9), [S[14][0], -4.2], [4.9, -4.2]], c, { w: 0 }); if (w) m.path(S.filter(p => p[0] < 4.9).map(p => [...p, 0]), w); };
-      sea(-.55, 0, WET, 3); sea(0, .4, '#eef1ea', 2); sea(.22, .9, 'water', 2); sea(1.3, 1.6, { t: '#95b8c1', l: '#8FB0B8', r: '#7A9AA3', nt: '#263c50', nl: '#233749', nr: '#1B2B3A' }, 0); m.ripples(2.6, -3.9, 4.6, 5.2, 0, 14); m.ripples(.6, -4, 4.7, -2.6, 0, 8);
-      for (let k = 0; k < 90; k++) { const x = -5.8 + 9 * m.rnd(), y = -1.5 + 6.9 * m.rnd(); m.draw('z', 0, [[x, y], [x + .06, y]], 3); }
-      // the rock: beds of stone over each other, each a little out of line; it leans to the sea and stands steep on the right
-      const plan = [[-2.35, .5], [-2.2, -.8], [-1.2, -1.75], [.3, -1.9], [1.5, -1.45], [2.05, -.4], [1.95, .75], [1.25, 1.4], [.1, 1.75], [-.9, 1.6], [-1.9, 1.25]], RX = -.5, RY = -.9, C5 = [BR, DK, OC, PA, BR, OC].map(c => warm(c, .3));
-      const crack = (P, z0, z1) => { for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; if (p[0] + q[0] + p[1] + q[1] < 2 * (RX + RY) - .6) continue; for (let g = 0; g < 2; g++) { const a = m.rnd() * .55, l = a + .2 + m.rnd() * .3, h = z0 + (z1 - z0) * (.2 + .6 * m.rnd()), at = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; m.edge([...at(a), h], [...at(l), h + .05], 3, null, .05); if (g && m.rnd() > .5) m.edge([...at(l), h + .05], [...at(l + .04), h - .1], 3, null, .05); } } };
-      const bed = (x, y, z, h, s, c, P = plan) => { const Q = P.map(p => { const k = s * (.9 + m.rnd() * .2); return [p[0] * k, p[1] * k]; }); m.loft(x, y, Q, [[z, .97], [z + h * .45, 1.02], [z + h, .95]], c, { smooth: true, ribs: 0, w: 2, top: c }); crack(Q.map(p => [x + p[0], y + p[1]]), z, z + h); };
-      const S = [1.12, 1.06, 1.1, .98, 1.04, .99, .9, .97, .86, .9, .8, .84, .74, .76, .66], D = [0, .02, -.04, .05, -.02, .02, .12, .1, .2, .17, .26, .24, .32, .32, .36]; let z = 0; S.forEach((s, k) => { const h = [.36, .22, .34, .26, .2, .36, .24, .3, .22, .38, .26, .24, .34, .26, .32][k]; bed(RX + D[k], RY, z, h, s, C5[(k * 5 + (k >> 2)) % 6]); z += h; });
-      for (const [k, s] of [[0, .42], [1, .46], [2, .4], [3, .42], [4, .32]]) bed(-2.55 + k * .1, .1, k * .3, .3, s, C5[(k * 2 + 1) % 6]);
-      for (const [x, y, z, r, h] of [[-3.5, .7, 0, .5, .5], [-3.1, 1.3, 0, .34, .3], [1.7, .9, 0, .42, .42], [-1.9, 1.35, 0, .4, .36], [2.2, .2, 0, .34, .3]]) m.rock(x, y, z, r, h, warm(OC, .3));
-      // its top: the shrine, the torii, a pine and bushes; plants on the ledges
-      const T = 4.3; m.patch('z', T, plan.map(p => [RX + .36 + p[0] * .6, RY + p[1] * .6]), '#9aa578', { w: 0 }); m.isoBox(-.02, -1.35, T, .72, -.75, T + .16, ST, { w: 2 }); m.isoBox(.06, -1.28, T + .16, .64, -.82, T + .72, WD, { w: 2 }); m.rect('y', -.82, .2, T + .2, .5, T + .62, '#5a4a3d', { w: 2 }); m.gable(.06, -1.28, .64, -.82, T + .72, .3, 'y', '#7f7466', { over: .14, wall: WD, w: 2 });
-      m.torii('y', -.1, .35, 1.02, 1.42, .075, ST, { z: T, foot: ST, up: .02 });
-      m.bush(-1.35, -1.2, T + .3, .62, .42); m.bush(-.75, -1.6, T + .5, .6, .46); m.bush(-.6, -.75, T + .2, .44, .28, { mat: '#9db079' }); m.bush(.95, -1.2, T + .22, .34, .28); m.tree(-.25, -1.75, T, 1.35, .42, { mat: '#6f9170' }); m.bush(1, -.2, T - .25, .26, .18, { mat: '#9db079' });
-      for (const [x, y, z, r] of [[-1.7, .62, 1.72, .2], [.9, .72, 2.1, .16], [1.2, .5, 1.35, .22]]) m.bush(x, y + .1, z, r, r * .7, { mat: '#a9b16a', leaf: .07 });
-      // the square of bamboo and rope, the altar, the fires
-      const A = [-4.6, 1.75], B = [-.7, 3.85]; m.lot([A[0], A[1], B[0], B[1]], '#ecdfc2', { w: 0 }); const posts = [[A[0], A[1]], [B[0], A[1]], [B[0], B[1]], [A[0], B[1]]];
-      posts.forEach(([x, y], i) => { m.beam([x, y, 0], [x, y, 1.75], .06, '#8fa65f', { w: 2 }); m.bush(x, y, 1.72, .17, .22, { mat: '#9bb36a', leaf: .07 }); const [u, v] = posts[(i + 1) % 4], n = 8, P = Array.from({ length: n + 1 }, (_, k) => { const t = k / n; return [x + (u - x) * t, y + (v - y) * t, 1.05 - .22 * Math.sin(Math.PI * t)]; }); m.path(P, 1); for (const k of [2, 4, 6]) m.path([P[k], [P[k][0] + .05, P[k][1], P[k][2] - .1], [P[k][0] - .02, P[k][1], P[k][2] - .16], [P[k][0] + .05, P[k][1], P[k][2] - .28]], 2); });
-      m.isoBox(-1.5, 2.3, 0, -1.05, 3.3, .42, '#e7dcc6', { w: 2 }); for (const y of [2.45, 3.12]) { m.beam([-1.27, y, .42], [-1.27, y, .7], .04, WD, { w: 2 }); m.bush(-1.27, y, .92, .17, .28, { mat: '#6f9a66', leaf: .07 }); m.shide(-1.2, y + .1, .98, .24); } m.isoBox(-1.38, 2.7, .42, -1.18, 2.9, .56, 'white', { w: 2 });
-      m.fire(-3.65, 2.35, 0, .85); m.fire(-3.1, 3.35, 0, .85); m.glow([-.4, .8, 2], 3, .34, { core: false, ry: 2.4 });
-      for (const [x, y] of [[-2.2, 2.35], [-2.15, 2.85], [-2.2, 3.35]]) m.stand(x, y, 0, .6, '#f3f0e6', { hair: '#2f2c2b', legs: '#cfd3d6' });
-      // everyone who came: most look at the sea, some hold up the white paper they were given
-      const coats = ['#3d4048', '#5f7a8c', '#d9c9a6', '#8a5b52', '#4f5b66', '#b8a88f', '#6b5d78', '#2f3a4a', '#a7674f', '#c9ced2']; let c = 0;
-      for (const [x0, x1, y, n] of [[-5.7, .4, 4.4, 9], [-5.4, .9, 4.85, 9], [-5.6, .6, 5.3, 8]]) for (const x of row(x0, x1, n)) m.stand(x + (m.rnd() - .5) * .3, y + (m.rnd() - .5) * .2, 0, .62 + m.rnd() * .08, coats[c++ % 10], { paper: m.rnd() > .72 }); for (const [x, y] of [[-5.4, 1.9], [-5.5, 2.6], [-5.3, 3.2], [-5.6, 3.7], [.5, 2.6], [.8, 3.1], [.4, 3.6], [1.1, 3.9]]) m.stand(x, y, 0, .6, coats[c++ % 10], { paper: c % 4 === 0 });
-      m.walker([[-5.6, .9], [-3.9, 1.1], [.4, 1.5], [1.4, 2.9]], { s: .64, coat: '#d9c9a6', secs: 26, from: .2 }); m.walker([[2.2, 5.2], [1.7, 3], [1.9, 1.9]], { s: .6, coat: '#5f7a8c', secs: 22, from: .5 }); m.birds(1.5, -1, 6.6, 3);
+      const SAND = '#e3d3b0', WET = '#cbb893', X = -5, Y = .7, UP = 1.32, T = 3.05 * UP, WD = warm('#8d7a64'), ST = warm('#ddd6c6'), W = warm('#f5f1e6'), POLE = warm('#b49768'), GREEN = '#7f9a5f';
+      m.slab(-6.2, -5.5, 4.8, 4.2, { mat: SAND });
+      // the sea behind: wet sand, foam, water, and the light of the fires on it
+      const shore = (d, a = 0) => Array.from({ length: 23 }, (_, i) => { const x = -6.2 + 11 * i / 22; return [x, -2.95 - d + .13 * Math.sin(x * 1.5 + a) + .07 * Math.sin(x * 3.7 + a * 2) + .035 * x]; }), sea = (d, a, c, w) => { const S = shore(d, a); m.lot([[-6.2, -5.5], [4.8, -5.5], ...S.reverse()], c, { w: 0 }); if (w) m.path(S.map(p => [...p, 0]), w); };
+      sea(-.4, 0, WET, 3); sea(0, .5, '#f1f3ec', 2); sea(.2, 1, 'water', 2); sea(.62, 2.1, '#f1f3ec', 3); sea(.72, 2.3, 'water', 3); sea(1.35, 3, { t: '#95b8c1', l: '#8FB0B8', r: '#7A9AA3', nt: '#263c50', nl: '#233749', nr: '#1B2B3A' }, 0);
+      m.ripples(1.4, -5.3, 4.6, -3.7, 0, 18);
+      for (let k = 0; k < 80; k++) { const x = -6 + 10.6 * m.rnd(), y = -2.3 + 6.1 * m.rnd(); m.draw('z', 0, [[x, y], [x + .06, y]], 3); }
+
+      /* Stone. A crag is rings between four outlines, each a table of [height, place]: l and r its sides, f its front, b its back.
+         Its corners are pushed about, so no ring is level; the triangles between them are put together to blocks, each in one
+         kind of stone, with a crack where two blocks meet. tone(h, z, side): h along the front from 0 to 1, side 1 where it looks right */
+      const lin = (P, z) => { let i = 0; while (i < P.length - 2 && z > P[i + 1][0]) i++; const [a, b] = [P[i], P[i + 1]], t = Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * t; };
+      const stone = {}, lit = c => stone[c] || (stone[c] = { ...warm(c, .3), nr: '#3b3436' });
+      const PALE = ['#dcc8a0', '#d3bd92', '#e2d1ae'], pick = (...L) => L[Math.floor(m.rnd() * L.length)], crag = (o, zs, tone, n = 36, rough = 1) => {
+        const at = i => { const a = (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = .46; return [Math.sign(c) * Math.abs(c) ** e, Math.sign(s) * Math.abs(s) ** e]; }, K = zs.length, wave = [m.rnd() * 6, m.rnd() * 6];
+        const blocks = zs.map((_, k) => { let id = 0, left = 0; const L = []; for (let i = 0; i < n; i++) { if (!left--) { id++; left = Math.floor(m.rnd() * 4); } L.push(id); } return L; }), bed = zs.map((_, k) => o.beds ? o.beds.findIndex(b => k < b) : k), out = {};
+        const block = (k, i) => { const b = bed[k], first = bed.indexOf(b); return b + '.' + blocks[first][i]; }, push = id => out[id] || (out[id] = (m.rnd() - .45) * .2 * rough);
+        const V = zs.map((z, k) => Array.from({ length: n }, (_, i) => {
+          const [h, d] = at(i), end = k === K - 1 || k === 0, gap = Math.min(1, 3.4 * Math.min(z - (zs[k - 1] ?? -1), (zs[k + 1] ?? 9) - z)), j = end ? .06 : .13 * gap, zz = UP * (end ? z : z + (o.tilt || 0) * h * (z > .3 ? 1 : 0) + rough * (.09 * Math.sin(i * .9 + wave[0] + z * 1.4) + (m.rnd() - .5) * .1 * gap)), l = lin(o.l, z), r = lin(o.r, z), f = lin(o.f, z), b = lin(o.b, z);
+          const q = (m.rnd() - .5) * 2 * j * rough + (end ? 0 : push(block(k, i))), mid = (h + 1) / 2; return [X + l + (r - l) * mid + h * q, Y + b + (f - b) * (d + 1) / 2 + d * q, zz];
+        }));
+        const sides = new Map(), key = (p, q) => { const a = p.join(), b = q.join(); return a < b ? a + '|' + b : b + '|' + a; }, tones = {};
+        for (let k = 0; k + 1 < K; k++) for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n, [a, b, c, d] = [V[k][i], V[k][j], V[k + 1][j], V[k + 1][i]], id = block(k, i), [h] = at(i + .5), [, s] = at(i + .5), look = s > 0 ? Math.max(0, h) ** 6 * (1 - s) : 1, kin = tones[id] || (tones[id] = tone((h + 1) / 2, (zs[k] + zs[k + 1]) / 2, look)), col = kin.main || (kin.main = pick(...kin)), u = (h + 1) / 2, vein = o.vein && o.vein.some(([a, b, z0, z1, g]) => u > a && u < b && Math.abs((zs[k] + zs[k + 1]) / 2 - z0 - (z1 - z0) * (u - a) / (b - a)) < g);
+          for (const tri of m.rnd() > .5 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) {
+            const f = m.face(tri, lit(vein && look < .5 && m.rnd() > .3 ? pick(...PALE) : m.rnd() > .8 ? pick(...kin) : col), {}); tri.forEach((p, t) => { const q = tri[(t + 1) % 3], e = key(p, q); if (!sides.has(e)) sides.set(e, { p, q, f: [] }); sides.get(e).f.push([!!f, id]); });
+            // thin cracks across a face
+            if (f && m.rnd() > .5) { const [p, q, r] = tri, u = .15 + m.rnd() * .6, v = u + (m.rnd() - .3) * .3, on = (g, h, t) => g.map((x, w) => x + (h[w] - x) * Math.max(.05, Math.min(.95, t))); m.edge(on(p, r, u), on(q, r, v), 3, null, .01); }
+          }
+        }
+        for (const { p, q, f } of sides.values()) { const seen = f.filter(e => e[0]); if (!seen.length) continue; if (seen.length < 2) m.edge(p, q, 1, null, 1e-3); else if (f[0][1] !== f[1][1] && m.rnd() > .16) m.edge(p, q, 2, null, .004); }
+        for (let k = 0; k + 1 < K; k++) m.casts.push([V[k].map(p => [p[0], p[1]]), zs[k] * UP, zs[k + 1] * UP]);
+        m.patch('z', zs[K - 1] * UP, V[K - 1].map(p => [p[0], p[1]]), o.top || '#b3a682', { w: 1 });
+      };
+      const RUST = ['#a9653c', '#9d5f3b', '#b27145'], DARK = ['#7c5440', '#70503f', '#8a5e44'], OCH = ['#bd9060', '#b48650', '#a87a4c'], GREY = ['#9c8a74', '#92806b', '#a49178'], DIM = ['#8a7763', '#7f6c5b', '#93806a'], of = (...L) => pick(...L).slice();
+      // rust and dark stains over a line that goes down from the notch to the right, ochre and rust under it, pale veins along it
+      const tone = (h, z, side) => { if (side > .5) return z < .5 ? of(OCH, GREY) : of(GREY, DIM, DIM, DARK); if (z > 1.9 - 1.2 * Math.max(0, h - .14)) return h < .6 ? of(RUST, RUST, DARK, DARK) : of(GREY, OCH, DARK); return of(OCH, RUST, RUST, DARK); };
+      crag({ l: [[0, -.1], [.75, -.2], [1.3, -.1], [1.7, 0], [1.86, .14], [1.98, 1.02], [2.2, .86], [2.5, .72], [2.8, .82], [3.05, 1.06]], r: [[0, 4.32], [.6, 4.2], [1.5, 4.12], [3.05, 4.02]], f: [[0, .1], [.6, .06], [1.7, -.02], [1.86, -.08], [1.98, -.62], [2.5, -.4], [3.05, -.52]], b: [[0, -4.7], [1, -4.35], [2, -3.65], [3.05, -2.5]], beds: [2, 3, 5, 6, 7, 9, 10, 13], tilt: -.06, vein: [[.18, .62, 1.95, 1.2, .2], [.5, .98, 1.5, .75, .34], [.3, .5, 2.35, 2.2, .12], [.05, .3, .5, .35, .14]] },
+        [0, .3, .62, .95, 1.28, 1.6, 1.84, 1.98, 2.18, 2.42, 2.66, 2.88, 3.05], tone, 46);
+      // its two shoulders beside the shelf, the low rocks at its foot
+      crag({ l: [[3, 1.04], [3.3, 1.2], [3.6, 1.55]], r: [[3, 2.34], [3.6, 2.1]], f: [[3, -.54], [3.6, -.85]], b: [[3, -2.45], [3.6, -2]] }, [3.05, 3.32, 3.6], () => of(RUST, DARK), 22, .7);
+      crag({ l: [[3, 3.46], [3.6, 3.86]], r: [[3, 4.04], [3.6, 3.94]], f: [[3, -1.2], [3.5, -1.85]], b: [[3, -2.5], [3.5, -2.1]] }, [3.05, 3.24, 3.46], () => of(GREY, GREY, OCH), 13, .5);
+      crag({ l: [[0, -1.1], [.36, -.8]], r: [[0, .4], [.36, .4]], f: [[0, -.35], [.36, -.55]], b: [[0, -1.7], [.36, -1.4]] }, [0, .2, .36], () => of(RUST, OCH, DARK), 20, .55);
+      crag({ l: [[0, 1.55], [.16, 1.65]], r: [[0, 2.75], [.16, 2.65]], f: [[0, .72], [.16, .66]], b: [[0, .34], [.16, .38]] }, [0, .16], () => of(OCH, ['#d3bd92']), 14, .4);
+      // on the shelf: the shrine, its door with bars; the torii before it; the dome of bushes, a pine, bare twigs
+      const at = (h, d, z) => [X + h, Y + d, T + z], [sx, sy] = at(2.86, -2.2, 0), SH = .9;
+      m.isoBox(sx - .5, sy - .08, T, sx + .5, sy + .9, T + .16, '#a89a80', { w: 2 }); m.isoBox(sx - .36, sy, T + .16, sx + .36, sy + .62, T + SH, WD, { w: 2 }); m.rect('y', sy + .62, sx - .22, T + .22, sx + .22, T + SH - .12, warm('#6b5846'), { w: 2 }); for (const h of [-.11, 0, .11]) m.draw('y', sy + .62, [[sx + h, T + .22], [sx + h, T + SH - .12]], 2);
+      m.gable(sx - .36, sy, sx + .36, sy + .62, T + SH, .38, 'y', '#8b9a8c', { over: .2, wall: WD, w: 2 });
+      m.torii('y', Y - .84, X + 2.72, 1.14, 1.5, .075, ST, { z: T, foot: ST, up: .015 }); for (const h of [-.24, .24]) m.shide(X + 2.72 + h, Y - .76, T + .92, .17, 'y', W);
+      for (const [h, d, z, a, b, c] of [[1.7, -1.9, .9, .7, .5], [2.35, -2.5, .95, .6, .5, '#76945a'], [1.25, -1.4, .74, .44, .34, '#8ba364'], [1.8, -1.2, .66, .42, .28, '#93a968'], [3.2, -2.9, .62, .5, .42, '#76945a'], [3.84, -2.1, .56, .3, .26, '#8ba364'], [3.5, -.44, -.3, .24, .17, '#8ba364']]) m.bush(...at(h, d, z), a, b, { mat: c || GREEN });
+      cloudPine(m, X + 2.2, Y - 3, T + .5, 1.75, { mat: '#5f8057', lean: -1 });
+      for (const [h, d, n] of [[.98, -1.5, -1], [3.86, -1.7, 1]]) for (let k = 0; k < 4; k++) { const p = at(h, d - k * .12, n < 0 ? .62 : .42), q = [p[0] + n * (.14 + k * .05), p[1], p[2] + .3 + m.rnd() * .16]; m.path([p, q, [q[0] + n * .12, q[1], q[2] + .1]], 2); m.path([q, [q[0] - n * .03, q[1], q[2] + .16]], 3); }
+      // what grows in its cracks, a few yellow flowers low on the right
+      for (const [h, d, z, a, f] of [[2.5, -.42, -.7, .15], [3.45, .02, -2.1, .17], [1.5, .1, -2.35, .12], [4.2, -.5, -2.9, .24, 1], [4.24, -.95, -2.4, .18, 1]]) { m.bush(...at(h, d, z), a, a * .72, { mat: '#8f9f5c', leaf: .06 }); if (f) for (let k = 0; k < 6; k++) m.ball(X + h + .1, Y + d + .2 - k * .07, T + z + .05 + m.rnd() * a, .028, '#e6c24a', { w: 0 }); }
+
+      // a small roofed box for coins before the rock, tide marks
+      m.isoBox(X + 3.2, Y + .42, 0, X + 3.7, Y + .72, .34, WD, { w: 2 }); m.gable(X + 3.2, Y + .42, X + 3.7, Y + .72, .34, .16, 'x', '#a89a86', { over: .07, wall: WD, w: 2 });
+      for (const [d, a, b] of [[-.8, .3, 4.6], [-1.15, 1.9, 4.6]]) m.path(Array.from({ length: 25 }, (_, i) => { const x = a + (b - a) * i / 24; return [x, -2.95 - d + .13 * Math.sin(x * 1.5 + d) + .09 * Math.sin(x * 3.1 + d * 4), 0]; }), 3);
+      const coats = ['#3d4048', '#5f7a8c', '#d9c9a6', '#8a5b52', '#4f5b66', '#b8a88f', '#6b5d78', '#2f3a4a', '#a7674f', '#c9ced2'];
+
+      // by day: people who pray to the rock, footprints, someone who takes sand for the shrine, walks along the water
+      m.only('day', d => {
+        for (const [x, y, c] of [[X + 3.15, Y + 1.3, 1], [X + 3.62, Y + 1.36, 2], [X + 1.5, Y + 1.7, 3], [X + 1.9, Y + 1.85, 0]]) d.stand(x, y, 0, .62, coats[c]);
+        for (const P of [[[4.4, 3.7], [2.4, 2.9], [.4, 2.5], [-1.4, 1.9]], [[-1.1, 1.6], [.6, .9], [1.7, -.2], [2.1, -1]]]) for (let k = 0; k + 1 < P.length; k++) { const [a, b] = [P[k], P[k + 1]], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / .2), u = [(b[0] - a[0]) / n, (b[1] - a[1]) / n]; for (let i = 0; i < n; i++) { const s = i % 2 ? .18 : -.18, x = a[0] + u[0] * i - u[1] * s * 2, y = a[1] + u[1] * i + u[0] * s * 2; d.draw('z', 0, [[x, y], [x + u[0] * .3, y + u[1] * .3]], 2); } }
+        d.sit(1.9, -1.35, .16, .5, '#d9c9a6'); d.isoBox(1.95, -1.75, 0, 2.1, -1.6, .1, '#e7dcc6', { w: 2 }); d.stand(2.75, -1.15, 0, .62, '#6b5d78');
+        d.walker([[4.4, 3.4], [3.3, 1.6], [2.9, -.9], [.4, -1.6]], { s: .64, coat: '#8a5b52', secs: 30 }); d.walker([[-5.4, 3.3], [-3.4, 2.6], [-1.9, 2.1], [.8, 2.6], [4.2, 2.4]], { s: .62, coat: '#5f7a8c', secs: 34, from: .3 }); d.birds(1.5, -3, 6.4, 4);
+      });
+
+      // after dark, the rite. The way of the gods: straw mats from the altar to the road to the shrine; nobody stands on them
+      m.only('night', n => {
+        const AX = 2.2, A = [.35, -1.05], B = [4.05, 2.15]; n.lot([A[0], A[1], B[0], B[1]], { ...warm('#ecdfc2'), nt: '#5b5148' }, { w: 0 }); n.lot([AX - .24, -.05, AX + .24, 4.2], { ...warm('#d9c58c'), nt: '#86714f' }, { w: 2 }); for (let y = .4; y < 4.2; y += .46) n.path([[AX - .24, y, 0], [AX + .24, y, 0]], 3);
+        // four fires between the altar and the sea, their light on the wet sand
+        for (const [x, y, s] of [[.3, -2.5, .84], [1.45, -2.45, .92], [3, -2.4, .92], [4.15, -2.4, .84]]) n.fire(x, y, 0, s); n.pool(AX, -1, 3.6, .34);
+        // the altar: a low stand of wood, on it two branches of sakaki with strips of white paper
+        n.isoBox(AX - .8, -.45, .32, AX + .8, -.15, .4, POLE, { w: 2 }); for (const x of row(AX - .74, AX + .74, 11)) n.beam([x, -.17, 0], [x, -.17, .32], .04, POLE, { w: 2 });
+        for (const s of [-1, 1]) { const x = AX + s * .52, y = -.3; n.beam([x, y, .4], [x, y, 1], .05, '#7d6251', { w: 2 }); for (const [e, z, a, b] of [[-.1, .78, .17, .17], [.12, .88, .17, .19], [-.04, 1.1, .16, .18], [.02, 1.32, .09, .13]]) n.bush(x + e, y - e * .5, z, a, b, { mat: { ...warm('#6f9a62', .3), nt: '#8a9a5c', nl: '#7d8d55', nr: '#566444' }, leaf: .075, plain: true }); for (const [a, z, w] of [[-.16, .92, .25], [.13, 1.12, .25]]) n.shide(x + a, y + .3, z, w, 'y', W); }
+        // four tall poles and the straw rope with its white paper
+        const Q = [[A[0], A[1]], [B[0], A[1]], [B[0], B[1]], [A[0], B[1]]];
+        Q.forEach(([x, y], i) => { n.beam([x, y, 0], [x, y, 1.95], .08, POLE, { w: 2 }); const [u, v] = Q[(i + 1) % 4], R = Array.from({ length: 13 }, (_, k) => { const t = k / 12; return [x + (u - x) * t, y + (v - y) * t, 1.86 - .2 * Math.sin(Math.PI * t)]; }); n.path(R, 1); for (const k of [2, 5, 7, 10]) { const [e, g, z] = R[k]; if (i % 2) n.shide(g, e, z, .28, 'x', W); else n.shide(e, g, z, .28, 'y', W); } });
+        // the priests; one alone on the mats before the altar
+        n.stand(AX, .34, 0, .68, W, { robe: true }); for (const y of [.82, 1.28, 1.74]) for (const s of [-1, 1]) for (const h of [.52, .98, 1.44]) n.stand(AX + s * h + (n.rnd() - .5) * .08, y + (n.rnd() - .5) * .1, 0, .64, W, { robe: true });
+        // everyone who came: they stand behind and face the sea; some hold the white paper of the shrine
+        let c = 0; const crowd = (x, y) => n.stand(x + (n.rnd() - .5) * .16, y + (n.rnd() - .5) * .14, 0, .6 + n.rnd() * .06, coats[c++ % 10], { paper: n.rnd() > .74 });
+        for (const y of [2.85, 3.3, 3.75]) { for (const x of row(-5.7 + y % .5, 1.6, 13)) crowd(x, y); for (const x of row(2.8, 4.15, 4)) crowd(x, y); }
+        for (const [h, d] of [[.5, 1.25], [1.1, 1.05], [1.75, 1.3], [2.35, 1.2], [3.1, 1.25], [3.6, 1.35], [4.2, 1.15]]) crowd(X + h, Y + d);
+      });
+      m.glow([X + 2, Y, 2], 3.4, .3, { core: false, ry: 2.6 });
     },
   },
 

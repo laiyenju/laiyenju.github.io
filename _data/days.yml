@@ -202,7 +202,7 @@
   place: Taisha, Izumo
   did: waited by the sea for the gods
   with: [詹, 蘋果, a younger brother]
-  extra: On the tenth day of the tenth lunar month, they are welcomed ashore here from all over Japan.
+  extra: After dark on the tenth day of the tenth lunar month, they are welcomed ashore here from all over Japan.
   map: 稲佐の浜 弁天島
 - date: "2024-11-11"
   scene: yaegaki
@@ -250,8 +250,9 @@
   name: Yuushien Garden
   zh: 由志園
   place: Daikon Island, Matsue
-  did: walked under the lit-up maples
+  did: walked through the lit-up garden in 20 minutes
   with: [詹, 蘋果, a younger brother]
+  extra: They had misread the shuttle bus times, so a ride of over an hour ended in a short visit. A bit of a pity.
   map: 由志園 松江市八束町
 - date: "2024-11-12"
   scene: adachi

@@ -649,6 +649,8 @@ flowchart LR
 | `.iso-lights` | 窗戶、門燈、招牌的光。白天看不到 |
 | `.iso-strokes` | 墨線、招牌的字、會動的東西 |
 
+有些建築最上面還有 `.iso-by-night`、`.iso-by-day`（`only`）：各有自己的淡彩、光和墨線，跟著 `--dusk` 在黃昏時出現或消失。Timeline 中間和縮圖永遠是白天，所以只看得到白天的部分。
+
 - **投影固定 30°**，所有模型用同一套座標：+x 往右下、+y 往左下、z 往上。看得到的是 +y 面（左、亮）、+x 面（右、暗）和頂面。
 - **被擋住的線不會寫進 SVG**（`hideLines`）。所以線稿不會透出後面的線，不用靠填色蓋住。
 - 線稿不用濾鏡和透明度：填色換成頁面色 `--bg`（分享卡片是天空的漸層），線換成 `--pen`。
@@ -665,7 +667,8 @@ flowchart LR
 | 植栽、街道 | `planter`、`hedge`、`bush`、`tree`、`lampPost`、`bench`、`scooter`、`bicycle`（停著的單車） |
 | 燈 | `light`、`lamp`、`glow`、`pool`、`beacon`、`lighthouse`（燈塔：每 20 秒閃兩次白、一次紅） |
 | 地面 | `slab`、`lot`、`grid`、`ripples`；`onto`（屋頂上也有影子）；`well`（往下挖的中庭） |
-| 會動的 | `walker`、`cyclist`（騎單車的人）、`animal`、`vehicle`、`flag`、`ferris`（摩天輪）、`birds`、`ripples`、`steam`、`fire`（篝火）、`cat`；不動的人：`sit`（坐著）、`stand`（站著） |
+| 會動的 | `walker`、`cyclist`（騎單車的人）、`animal`、`vehicle`、`flag`、`ferris`（摩天輪）、`birds`、`ripples`、`steam`、`fire`（篝火）、`cat`；不動的人：`sit`（坐著）、`stand`（站著；`robe`：穿長袍的神職） |
+| 只在晚上或白天有的 | `only('night', n => …)`、`only('day', d => …)`：裡面用 `n`、`d` 畫，方法和 `m` 一樣。畫在其他東西的上面，所以前面不能有東西擋住它。例：`SCENES.inasa` 的神迎神事只在天黑後出現，白天是參拜的人 |
 
 範例：`SCENES.walkup` 用到大部分的屋頂和外牆元件，做新模型時可以參考。好幾個模型共用的小東西寫在 `scenes.js` 最上面，例如 `warm`（晚上仍然是暖色）、`planks`（木板）、`rubble`、`ashlar`（石牆）、`cloudPine`（庭園的松樹）。
 
