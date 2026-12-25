@@ -263,6 +263,16 @@
   extra: It is in a former restaurant inn from 1926.
   map: snow peak land station 京都嵐山
 - date: "2024-05-14"
+  scene: threehorses
+  coords: [35.0113, 135.7820]
+  name: Three HORSES
+  no_zh: true
+  place: Okazaki, Kyoto
+  did: had iced coffee in sight of the great torii
+  with: TC
+  extra: It is where the Shirakawa meets the canal.
+  map: Three HORSES 京都 岡崎
+- date: "2024-05-14"
   scene: kyocera
   coords: [35.0128, 135.7836]
   name: Kyoto City KYOCERA Museum of Art
