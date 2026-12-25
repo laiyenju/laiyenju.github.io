@@ -80,12 +80,14 @@
 .is-print{--dusk:0;--lit:0;--sun:1}
 .is-print .iso-shadow,.is-print .iso-lights{display:none}
 :is(.is-print,.is-linework) .iso-life>:not(.iso-stay){display:none}
-:is(.is-print,.is-linework) :is(.iso-flag,.iso-wheel){animation:none}
+:is(.is-print,.is-linework) :is(.iso-flag,.iso-wheel,.iso-legs *){animation:none}
 
 /* lines only. --pen: their colour */
 .is-linework{--pen:color-mix(in oklab,#5A6475 calc(var(--dusk)*100%),#7E786E)}
 .is-linework .iso-shadow,.is-linework .iso-lights,.is-linework .iso-fills .iso-cast{display:none}
 .is-linework .iso-fills path,.is-linework .iso-life path:not(.ln){fill:var(--bg);stroke:var(--bg)}
+.is-linework .iso-stay .iso-turn path{stroke:var(--pen)}
+.is-linework .iso-by-day:has(.iso-stay){opacity:1}
 .is-linework .iso-strokes{stroke:var(--pen)}
 .is-linework .iso-strokes .w4{display:inline;stroke-width:var(--w2)}
 .is-linework .iso-strokes .iso-sign{fill:var(--pen)}

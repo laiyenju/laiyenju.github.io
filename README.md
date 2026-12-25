@@ -187,7 +187,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `country` | 否 | 預設 `Japan`。Timeline 用它算國家數 |
 | `coords` | 否 | `[緯度, 經度]`。外出打卡靠它認出地點（150 m 內，3.6） |
 
-- 目前的模型：`studio`（辦公室：富邦遼寧大樓）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）、`andomuseum`（安藤博物館）、`naoshimanew`（直島新美術館）、`benesse`（倍樂生之家 美術館）、`sugimoto`（杉本博司藝廊）、`leeufan`（李禹煥美術館）、`chichu`（地中美術館）、`teshima`（豐島美術館）、`kagawa`（香川縣廳舍東館）、`takinomiya`（瀧宮站）、`mimoca`（豬熊弦一郎現代美術館）、`kihinkan`（舊福岡縣公會堂貴賓館）、`ohana`（柳川 御花）、`kushida`（櫛田神社）、`starbucks`（星巴克太宰府天滿宮表參道店）、`karidono`（太宰府天滿宮臨時殿）、`kamado`（竈門神社）、`shikashima`（Shikashima Cycle）、`shikaumi`（志賀海神社）、`uminonakamichi`（海之中道海濱公園）、`mojiko`（門司港車站）、`karato`（唐戶市場）、`kameyama`（龜山八幡宮）、`nisshin`（日清講和紀念館）、`akama`（赤間神宮）、`oskmoji`（舊大阪商船）、`tochoji`（東長寺）、`engakuji`（圓覺寺）、`hakata`（JR 博多城）、`bukeyashiki`（松江 武家屋敷）、`hearn`（小泉八雲紀念館）、`matsuejo`（松江城）、`kaguraden`（出雲大社 神樂殿）、`izumotaisha`（出雲大社 本殿）、`hinomisaki`（出雲日御碕燈塔）、`hinomisakijinja`（日御碕神社）、`inasa`（稻佐之濱）、`yaegaki`（八重垣神社）、`kamosu`（神魂神社）、`tsunagarune`（繋がる根）、`tamatsukuriyu`（玉作湯神社）、`yuushien`（由志園）、`adachi`（足立美術館）。`walkup`（設計圖上的五層公寓）是元件的範例，沒有用在任何一天（3.3）。新模型見 3.6。
+- 目前的模型：`studio`（辦公室：富邦遼寧大樓）、`home`、`itsukushima`、`naoshima`、`grandcentral`、`unitednations`、`google`、`highline`、`whitney`、`nyt`、`capitol`、`whitehouse`、`washington`、`lincoln`、`mbc`、`hongik`、`nanshan`（微風南山）、`houli`（后里區戶政事務所）、`nationalgallery`（新加坡國家美術館）、`marinabay`（濱海灣金沙）、`gardensbay`（濱海灣花園）、`coconutclub`（椰子俱樂部）、`luchaloco`（Lucha Loco）、`andomuseum`（安藤博物館）、`naoshimanew`（直島新美術館）、`benesse`（倍樂生之家 美術館）、`sugimoto`（杉本博司藝廊）、`leeufan`（李禹煥美術館）、`chichu`（地中美術館）、`teshima`（豐島美術館）、`kagawa`（香川縣廳舍東館）、`takinomiya`（瀧宮站）、`mimoca`（豬熊弦一郎現代美術館）、`kihinkan`（舊福岡縣公會堂貴賓館）、`ohana`（柳川 御花）、`kushida`（櫛田神社）、`starbucks`（星巴克太宰府天滿宮表參道店）、`karidono`（太宰府天滿宮臨時殿）、`kamado`（竈門神社）、`shikashima`（Shikashima Cycle）、`shikaumi`（志賀海神社）、`uminonakamichi`（海之中道海濱公園）、`mojiko`（門司港車站）、`karato`（唐戶市場）、`kameyama`（龜山八幡宮）、`nisshin`（日清講和紀念館）、`akama`（赤間神宮）、`oskmoji`（舊大阪商船）、`tochoji`（東長寺）、`engakuji`（圓覺寺）、`hakata`（JR 博多城）、`bukeyashiki`（松江 武家屋敷）、`hearn`（小泉八雲紀念館）、`matsuejo`（松江城）、`kaguraden`（出雲大社 神樂殿）、`izumotaisha`（出雲大社 本殿）、`hinomisaki`（出雲日御碕燈塔）、`hinomisakijinja`（日御碕神社）、`inasa`（稻佐之濱）、`yaegaki`（八重垣神社）、`kamosu`（神魂神社）、`tsunagarune`（繋がる根）、`tamatsukuriyu`（玉作湯神社）、`yuushien`（由志園）、`adachi`（足立美術館）、`hablamos`（Hablamos）、`kiyomizu`（清水寺）、`ryozen`（靈山觀音）、`kodaiji`（高台寺）、`yasaka`（八坂神社）、`minamiza`（南座）、`kamoyuka`（鴨川納涼床）、`shinpuhkan`（新風館）、`hachijo`（京都車站八條口）、`sagano`（嵯峨野竹林小徑）、`otagi`（愛宕念佛寺）、`daikakuji`（大覺寺）、`kamenoo`（龜山公園河岸）、`snowpeak`（Snow Peak 京都嵐山）、`kyocera`（京都市京瓷美術館）、`heianjingu`（平安神宮）、`ogawa`（小川珈琲 堺町錦店）、`ippodo`（一保堂茶舖）、`aoi`（葵祭 路頭之儀）、`kamigamo`（上賀茂神社）、`shimogamo`（下鴨神社）、`kamiya`（內儀家）、`bluebottle`（Blue Bottle Coffee 京都）、`nanzenji`（南禪寺）、`suirokaku`（水路閣）、`junsei`（南禪寺 順正）、`kaburenjo`（先斗町歌舞練場）。`walkup`（設計圖上的五層公寓）是元件的範例，沒有用在任何一天（3.3）。新模型見 3.6。
 - 缺必填欄位或模型不存在時，那一筆不會出現，瀏覽器的 console 會列出缺了什麼。
 
 #### 2.3.3 小事：`little.yml`
@@ -367,7 +367,7 @@ flowchart LR
 | 顏色 | `iso-svg.js` 的 `MATS` | 見 3.3「材質」 |
 | 地上的影子 | `iso-svg.js` 的 `SHADOW_REACH`；`iso.css` 的 `.iso-cast` | 6：高樓的影子最多約 6 個單位長，才不會跑出畫面。濃度 0.2 |
 | 說明上方的空間 | `day.css` 的 `.caption` 的 `padding` | 8–24px，跟著畫面高度 |
-| 會動的細節 | 模型裡的 `walker`、`cyclist`、`animal`、`vehicle`、`flag`、`ferris`、`birds`、`ripples`、`steam`、`fire`、`cat`（`iso-svg.js`），晚上還有燈塔的閃光（`lighthouse`） | 只在首頁動。Timeline、縮圖、分享卡片只留下靜止的旗子和摩天輪。打開 Timeline 或文章時暫停 |
+| 會動的細節 | 模型裡的 `walker`、`cyclist`、`animal`、`vehicle`、`flag`、`ferris`、`birds`、`ripples`、`steam`、`fire`、`cat`（`iso-svg.js`），晚上還有燈塔的閃光（`lighthouse`） | 只在首頁動。Timeline、縮圖、分享卡片只留下靜止的旗子、摩天輪，和加了 `stay: true` 的人與車（葵祭的隊伍）。打開 Timeline 或文章時暫停 |
 
 **建築站的地**：每個模型自己畫（`m.slab`），所以大小、路面、草地都寫在模型裡。
 
@@ -616,7 +616,7 @@ flowchart TD
 |---|---|---|
 | 重畫的時間 | `og.yml` 的 `cron`（UTC，台北減 8 小時） | 如上圖 |
 | 字的大小、行數；建築從哪裡開始；哪個位置亮燈 | `card.html` 的 `KINDS` | 標題：首頁 132、作品 120、文章 112（中文 84）px，太長會自動縮小 |
-| 一棟建築的取景 | `card.html` 的 `VIEWS`（`[放大倍數, 畫面中央在圖上的高度 0–1]`） | 自動算。自動的不好看才加一列，目前有 `studio`、`gardensbay`、`benesse`、`teshima`、`kushida`、`starbucks`、`karidono`、`kamado`、`shikaumi`、`uminonakamichi`、`mojiko`、`nisshin`、`akama`、`tochoji`、`hakata` 和出雲那次的 13 棟（`bukeyashiki` 到 `adachi`，`tsunagarune` 除外） |
+| 一棟建築的取景 | `card.html` 的 `VIEWS`（`[放大倍數, 畫面中央在圖上的高度 0–1]`） | 自動算。自動的不好看才加一列，目前有 `studio`、`gardensbay`、`benesse`、`teshima`、`kushida`、`starbucks`、`karidono`、`kamado`、`shikaumi`、`uminonakamichi`、`mojiko`、`nisshin`、`akama`、`tochoji`、`hakata`、出雲那次的 13 棟（`bukeyashiki` 到 `adachi`，`tsunagarune` 除外）和京都那次的 27 棟（`hablamos` 到 `kaburenjo`） |
 | 顏色、字型 | `card.html` 的 `:root`、`.night` | 墨 `#1A1918`、象牙 `#F2ECE1`、強調色 `#E04F26`（晚上 `#E87442`）、晚上的線 `#9FB0C7` |
 
 在本機畫（存到 `scripts/og/out/`，不進 git）：
@@ -649,7 +649,7 @@ flowchart LR
 | `.iso-lights` | 窗戶、門燈、招牌的光。白天看不到 |
 | `.iso-strokes` | 墨線、招牌的字、會動的東西 |
 
-有些建築最上面還有 `.iso-by-night`、`.iso-by-day`（`only`）：各有自己的淡彩、光和墨線，跟著 `--dusk` 在黃昏時出現或消失。Timeline 中間和縮圖永遠是白天，所以只看得到白天的部分。
+有些建築最上面還有 `.iso-by-night`、`.iso-by-day`（`only`）：各有自己的淡彩、光和墨線，跟著 `--dusk` 在黃昏時出現或消失。Timeline 中間和縮圖永遠是白天，所以只看得到白天的部分。線稿跟著時間變；`.iso-by-day` 裡有 `stay` 的東西時，晚上的線稿也留著它。
 
 - **投影固定 30°**，所有模型用同一套座標：+x 往右下、+y 往左下、z 往上。看得到的是 +y 面（左、亮）、+x 面（右、暗）和頂面。
 - **被擋住的線不會寫進 SVG**（`hideLines`）。所以線稿不會透出後面的線，不用靠填色蓋住。
@@ -660,17 +660,18 @@ flowchart LR
 | 用途 | 函式 |
 |---|---|
 | 量體 | `isoBox`、`prism`（任意平面）、`cyl`、`loft`（一圈一圈疊起來的形狀；每一圈可以平移，`along: 'x'` 是躺著的，例如馬的身體）、`dome`、`gable`（斜屋頂）、`extrude`、`steps`、`beam`、`rock`（天然石） |
-| 立面 | `windowBand`、`curtain`（帷幕牆）、`archWindow`、`facet`（斜面牆上的窗，例如八角塔）、`columns`、`door`、`sign`、`rect`、`patch`、`formwork`（清水混凝土的板縫和螺栓孔） |
-| 屋頂 | `tileRoof`（有瓦線或金屬接縫的斜屋頂，兩端可以切角）、`hipRoof`（四面斜的屋頂；加上弧度和翹起的角就是寺廟的屋頂，也能切平成法式斜屋頂）、`karahafu`（神社門廊的唐破風）、`parapet`、`rail`、`rooftopTank`、`pergola`、`table` |
+| 立面 | `windowBand`、`curtain`（帷幕牆）、`archWindow`、`facet`（斜面牆上的窗，例如八角塔）、`columns`、`door`、`sign`、`rect`、`patch`、`formwork`（清水混凝土的板縫和螺栓孔）、`lattice`（格子窗）、`noren`（暖簾） |
+| 屋頂 | `tileRoof`（有瓦線或金屬接縫的斜屋頂，兩端可以切角）、`hipRoof`（四面斜的屋頂；加上弧度和翹起的角就是寺廟的屋頂，也能切平成法式斜屋頂）、`karahafu`（神社門廊的唐破風；`gold`：中間的金色飾物）、`gallery`（有屋頂的長廊，可以斜著往上走）、`parapet`、`rail`、`rooftopTank`、`pergola`、`table` |
 | 外牆設備 | `acUnit`、`fireEscape` |
-| 神社 | `torii`（鳥居）、`stoneLantern`（石燈籠）、`guardian`（狛犬）、`shimenawa`（大注連繩）、`shide`（紙垂）、`chigi`（屋脊上交叉的千木和鰹木） |
-| 植栽、街道 | `planter`、`hedge`、`bush`、`tree`、`lampPost`、`bench`、`scooter`、`bicycle`（停著的單車） |
+| 神社 | `torii`（鳥居）、`stoneLantern`（石燈籠）、`guardian`（狛犬）、`shimenawa`（大注連繩）、`shide`（紙垂）、`chigi`（屋脊上交叉的千木和鰹木）、`chochin`（紙燈籠，晚上會亮） |
+| 植栽、街道 | `planter`、`hedge`、`bush`、`tree`（`kind: 'bamboo'` 是竹子）、`lampPost`、`bench`、`scooter`、`bicycle`（停著的單車） |
 | 燈 | `light`、`lamp`、`glow`、`pool`、`beacon`、`lighthouse`（燈塔：每 20 秒閃兩次白、一次紅） |
 | 地面 | `slab`、`lot`、`grid`、`ripples`；`onto`（屋頂上也有影子）；`well`（往下挖的中庭） |
-| 會動的 | `walker`、`cyclist`（騎單車的人）、`animal`、`vehicle`、`flag`、`ferris`（摩天輪）、`birds`、`ripples`、`steam`、`fire`（篝火）、`cat`；不動的人：`sit`（坐著）、`stand`（站著；`robe`：穿長袍的神職） |
+| 會動的 | `walker`、`cyclist`（騎單車的人）、`animal`、`vehicle`、`flag`、`ferris`（摩天輪）、`birds`、`ripples`、`steam`、`fire`（篝火）、`cat`、`koi`（池子裡的錦鯉）；不動的人：`sit`（坐著）、`stand`（站著；`robe`：穿長袍的神職、`umbrella`：撐傘） |
+| 路上的人和車的選項 | `walker`：`umbrella`（撐傘）、`robe`、`hakama`、`hair`、`parasol`（葵祭的平安時代服裝）。`vehicle`：`car`、`bus`（`band`：車身的色帶）、`train`、`shinkansen`、`boat`、`palanquin`（腰輿）、`oxcart`（牛車）、`rider`（騎馬的使者）。共用：`once`（只往一個方向走）、`stay`（線稿和縮圖也看得到，只用在隊伍這種主角）。`vehicle` 的 `clip`、`behind`：只在一個範圍內看得到、被前面的東西擋住 |
 | 只在晚上或白天有的 | `only('night', n => …)`、`only('day', d => …)`：裡面用 `n`、`d` 畫，方法和 `m` 一樣。畫在其他東西的上面，所以前面不能有東西擋住它。例：`SCENES.inasa` 的神迎神事只在天黑後出現，白天是參拜的人 |
 
-範例：`SCENES.walkup` 用到大部分的屋頂和外牆元件，做新模型時可以參考。好幾個模型共用的小東西寫在 `scenes.js` 最上面，例如 `warm`（晚上仍然是暖色）、`planks`（木板）、`rubble`、`ashlar`（石牆）、`cloudPine`（庭園的松樹）。
+範例：`SCENES.walkup` 用到大部分的屋頂和外牆元件，做新模型時可以參考。好幾個模型共用的小東西寫在 `scenes.js` 最上面，例如 `warm`（晚上仍然是暖色）、`planks`（木板）、`rubble`、`ashlar`（石牆）、`cloudPine`（庭園的松樹）、`pent`（店面上方的窄屋簷）、`romon`（神社的樓門）、`kneeler`（跪坐的人）。
 
 **材質**（`MATS`）：`concrete`、`brick`、`glass`、`leaf`、`iron`、`steel`、`wood`… 每個都有頂、左、右三個顏色，白天和晚上各一組。也可以直接寫 `#rrggbb`，三面和晚上的顏色會自動算。
 
