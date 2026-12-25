@@ -337,6 +337,24 @@ const Iso = (() => {
       if (o.cast !== false) { const box = (d, lo, hi) => this.casts.push([[P(a0 + Math.min(d, g), b0 + d), P(a1 - Math.min(d, g), b0 + d), P(a1 - Math.min(d, g), b1 - d), P(a0 + Math.min(d, g), b1 - d)].map(q => [q[0], q[1]]), lo, hi]); box(0, z - .1, z + .1); box(R * .35, z, z + h * .5); if (!o.top) box(R * .75, z, z + h); else box(S, z, z + h); }
       return this;
     }
+    /* A roofed walk between two points of its floor, [x, y, z] each (it may climb): posts on both sides, a ridge along the middle.
+       o: w (its width), h (floor to eaves), r (eaves to ridge), over, gap (between two posts), deep (how far the floor's edge
+       goes down), post, floor, rail (its height), wall (a solid wall instead of posts), line (between two lines of tiles) */
+    gallery(p, q, mat, o = {}) {
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], N = d[0] >= d[1] ? [-d[1], d[0]] : [d[1], -d[0]], W = (o.w || .9) / 2, H = o.h || 1.2, r = o.r || .36, v = o.over || .22, deep = o.deep || .12, post = o.post || 'wood';
+      const at = (t, k, z) => [p[0] + (q[0] - p[0]) * t + N[0] * k, p[1] + (q[1] - p[1]) * t + N[1] * k, p[2] + (q[2] - p[2]) * t + z], e = .12 / L, far = d[0] + d[1] > 0 ? 1 : 0, ends = [...d.map(k => k * (far ? 1 : -1)), 0];
+      const quad = (P, m, out, w = 2, x = {}) => this.face(P, m, { out, w, ...x }), g = Math.max(1, Math.round(L / (o.gap || .8)));
+      quad([at(0, -W, 0), at(1, -W, 0), at(1, W, 0), at(0, W, 0)], o.floor || post, [0, 0, 1]); quad([at(0, W, 0), at(1, W, 0), at(1, W, -deep), at(0, W, -deep)], o.floor || post, [...N, 0]); quad([at(far, W, 0), at(far, -W, 0), at(far, -W, -deep), at(far, W, -deep)], o.floor || post, ends);
+      if (o.wall) quad([at(0, W, 0), at(1, W, 0), at(1, W, H), at(0, W, H)], o.wall, [...N, 0]);
+      for (let i = 0; i <= g; i++) for (const k of [-1, 1]) this.beam(at(i / g, k * W, -deep), at(i / g, k * W, H - .1), o.t || .09, post, { w: 2 });
+      if (o.rail) for (const k of [-1, 1]) this.rail([at(0, k * W, 0), at(1, k * W, 0)], o.rail, { gap: .4, mid: true });
+      const f = z => H - r / W * v + z; this.beam(at(0, W, H - .14), at(1, W, H - .14), .09, post, { w: 2 });
+      for (const k of [-1, 1]) { quad([at(-e, k * (W + v), f(0)), at(1 + e, k * (W + v), f(0)), at(1 + e, 0, H + r), at(-e, 0, H + r)], mat, [N[0] * k * r / W, N[1] * k * r / W, 1], 1); const c = Math.max(2, Math.round(L / (o.line || .26))); for (let i = 1; i < c; i++) this.edge(at(i / c, k * (W + v), f(0)), at(i / c, 0, H + r), 3, null, .01); }
+      quad([at(-e, W + v, f(0)), at(1 + e, W + v, f(0)), at(1 + e, W + v, f(-.08)), at(-e, W + v, f(-.08))], this.tone(mat, N[1] > N[0] ? 'l' : 'r'), [...N, 0]);
+      const E = far ? 1 + e : -e; quad([at(E, -W, H), at(E, W, H), at(E, 0, H + r - .02)], o.end || post, ends); this.beam(at(E, W + v, f(-.02)), at(E, 0, H + r), .1, mat, { w: 2 }); this.beam(at(E, -W - v, f(-.02)), at(E, 0, H + r), .1, mat, { w: 2 }); this.beam(at(-e, 0, H + r + .03), at(1 + e, 0, H + r + .03), .11, mat, { w: 2 });
+      const b = [at(0, -W - v, 0), at(1, -W - v, 0), at(1, W + v, 0), at(0, W + v, 0)].map(c => [c[0], c[1]]), z = Math.min(p[2], q[2]) + H; this.casts.push([b, z, Math.max(p[2], q[2]) + H + r * .6]);
+      return this;
+    }
     // a natural stone: r is half its width, h its height
     rock(x, y, z, r, h, mat = '#b8a88f', o = {}) {
       const plan = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2, k = r * (.8 + this.rnd() * .34); return [k * Math.cos(a), k * (o.deep || .78) * Math.sin(a)]; });
@@ -519,6 +537,35 @@ const Iso = (() => {
       if (o.lamp) this.lamp(side, c, (h0 + h1) / 2, z1 + .16, { r: o.lamp === true ? .9 : o.lamp });
       return this;
     }
+    // upright bars over an opening, `n` spaces wide. o: back (what is behind them), mat (its frame), rows, lit, late, soft
+    lattice(side, c, h0, z0, h1, z1, n, o = {}) {
+      this.rect(side, c, h0, z0, h1, z1, o.back || '#5a4a40', { w: 2 });
+      if (o.lit !== false) this.light(side, c, [[h0 + .02, z0 + .02], [h1 - .02, z0 + .02], [h1 - .02, z1 - .02], [h0 + .02, z1 - .02]], o.late == null ? this.rnd() * .5 : o.late, { soft: o.soft || .7 });
+      for (let k = 1; k < n; k++) { const h = h0 + (h1 - h0) * k / n; this.draw(side, c, [[h, z0], [h, z1]], o.pen || 2); }
+      for (let k = 1; k < (o.rows || 1); k++) { const z = z0 + (z1 - z0) * k / o.rows; this.draw(side, c, [[h0, z], [h1, z]], 2); }
+      return this;
+    }
+    // a cloth over a door (noren): `n` strips from a rod at z1 down to z0. o: gap (between two strips), lit (false: none), late, soft, rod
+    noren(side, c, h0, z0, h1, z1, n, mat = '#efe9dc', o = {}) {
+      const w = (h1 - h0) / n, g = o.gap == null ? .03 : o.gap, up = o.wave == null ? .03 : o.wave;
+      for (let k = 0; k < n; k++) { const a = h0 + k * w + g / 2, b = a + w - g, d = k % 2 ? up : 0; this.face([[a, z0 + d], [b, z0 + up - d], [b, z1], [a, z1]].map(p => this.at(side, c, ...p)), mat, { both: true, w: 2 }); if (o.lit !== false) this.light(side, c + .002, [[a, z0 + d], [b, z0 + up - d], [b, z1], [a, z1]], o.late || .1, { soft: o.soft || .45 }); }
+      if (o.rod !== false) this.beam(this.at(side, c, h0 - .08, z1), this.at(side, c, h1 + .08, z1), .06, o.rod || 'wood', { w: 1 });
+      return this;
+    }
+    /* A paper lantern hung with its foot at z, r half its width, h high, turned to us. It glows after dark. o: mat, cap (its two
+       rings), mark (small strokes of writing), crest (a round mark's colour), glow (how far its light reaches), late, soft */
+    chochin(x, y, z, r, h, o = {}) {
+      const c = proj([x, y, z + h / 2]), d = c.d + r, R = r * 1.2247, pw = (v, k) => Math.sign(v) * Math.abs(v) ** k, n = o.n || 16, P = Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * Math.PI * 2; return [c.u + R * pw(Math.cos(a), .62), c.v + h * .5 * pw(Math.sin(a), .85)]; });
+      this.sheet(P, d, flat(o.mat || '#f6f0e2'), o.w || 2);
+      for (const k of [-1, 1]) { const v = c.v + k * h * .5, t = h * .07; this.sheet([[c.u - R * .62, v - t], [c.u + R * .62, v - t], [c.u + R * .62, v + t], [c.u - R * .62, v + t]], d + .002, flat(o.cap || '#38332f'), 0); }
+      const ink = (a, b, e, f) => this.line2({ u: c.u + a * R, v: c.v + b * h, d: d + .01 }, { u: c.u + e * R, v: c.v + f * h, d: d + .01 }, 2, null);
+      if (o.crest) this.sheet(Array.from({ length: 8 }, (_, i) => [c.u - R * (o.mark ? .3 : 0) + R * .3 * Math.cos(i * Math.PI / 4), c.v - h * (o.mark ? .12 : 0) + R * .3 * Math.sin(i * Math.PI / 4)]), d + .004, flat(o.crest), 0);
+      if (o.mark) { ink(.12, -.26, .5, -.26); ink(.3, -.26, .26, .02); ink(.08, .06, .52, .04); ink(.32, .06, .3, .26); }
+      if (o.ribs) for (let k = 1; k <= o.ribs; k++) { const v = -.42 + .84 * k / (o.ribs + 1); this.line2({ u: c.u - R * .93, v: c.v + v * h, d: d + .008 }, { u: c.u + R * .93, v: c.v + v * h, d: d + .008 }, 3, null); }
+      this.lights.push({ poly: wind(P), plane: [0, 0, d + 1e-3 + this.lift()], late: o.late == null ? .15 : o.late, soft: o.soft || .8 });
+      if (o.glow) this.glow([x, y, z + h / 2], o.glow, .8, { core: false });
+      return this;
+    }
     // words on a wall. size: the height of a capital letter, in units. o.lit: they glow after dark; o.up: written up the wall, from its foot
     sign(side, c, h, z, size, text, o = {}) { this.signs.push({ side, at: proj(this.at(side, c, h, z)), size, text, mat: flat(o.mat || '#3a3a3c', o.night), lit: o.lit, font: o.font, anchor: o.anchor || 'middle', weight: o.weight || 700, gap: o.gap, fit: o.fit, up: o.up }); return this; }
 
@@ -555,12 +602,13 @@ const Iso = (() => {
     }
     /* A porch roof with the curved gable of a shrine (karahafu), which looks along +y: it runs from y0 out to y1, its middle at h,
        W wide; z: the height of its two ends, H: how far its middle rises over them. o: rim (its edge), wall (the board under
-       the curve), t (how thick it is), set (how far that board stands back), gap (between two lines on top) */
+       the curve), gold (an ornament under the middle of its edge), t (how thick it is), set (how far that board stands back), gap (between two lines on top) */
     karahafu(y0, y1, h, W, z, H, mat, o = {}) {
       const t = o.t || .15, rim = o.rim || mat, set = o.set == null ? .22 : o.set, f = q => { const a = Math.min(1, Math.abs(q) * 1.12); return H * (.5 + .5 * Math.cos(Math.PI * a)) ** .85 + H * .16 * Math.max(0, Math.abs(q) - .7) / .3; }, Q = Array.from({ length: 21 }, (_, i) => i / 10 - 1), top = Q.map(q => [h + q * W / 2, z + f(q)]);
       this.extrude('y', top.concat(Q.slice().reverse().map(q => [h + q * W / 2, z + f(q) - t])), y0, y1, { side: mat, end: rim }, { smooth: true });
       const n = Math.round(W / (o.gap || .26)); for (let i = 1; i < n; i++) { const q = i / n * 2 - 1; this.edge([h + q * W / 2, y0, z + f(q)], [h + q * W / 2, y1, z + f(q)], 3, null, .02); }
       if (o.wall) { const c = y1 - set, R = Q.filter(q => Math.abs(q) < .87).map(q => [h + q * W / 2, z + f(q) - t + .01]); for (const T of ears([[h + .86 * W / 2, z - t], [h - .86 * W / 2, z - t], ...R].reverse())) this.face(T.map(p => [p[0], c, p[1]]), o.wall, { both: true }); }
+      if (o.gold) this.patch('y', y1 + .01, [[-.08, 0], [.08, 0], [.025, .34], [-.025, .34]].map(([a, b]) => [h + a * W, z + H - t - b * H]), o.gold, { w: 2 });
       this.isoBox(h - .08, y0, z + H - .02, h + .08, y1 - .04, z + H + .11, rim, { w: 2, cast: false }); this.isoBox(h - .13, y1 - .12, z + H, h + .13, y1 + .02, z + H + .24, rim, { w: 2, cast: false });
       return this;
     }
@@ -858,7 +906,7 @@ const Iso = (() => {
       if (!o.plain) for (let k = Math.round(ru * rv * 14 + .6); k--;) { const u = c.u + (rnd() - .4) * ru * 1.1, v = c.v + (rnd() - .35) * rv * 1.1, r = leaf * .7, f = rnd() * 1.2; let q = null; for (let j = 0; j <= 4; j++) { const t = f + j / 4 * 2.2, p = [u + r * Math.cos(t), v + r * Math.sin(t)]; if (q) this.line2({ u: q[0], v: q[1], d: d + .01 }, { u: p[0], v: p[1], d: d + .01 }, 2, null); q = p; } }
       return this;
     }
-    // a tree. kind: round (default), cone, tall (a column), palm, bare; h: its height, r: half the width of its leaves
+    // a tree. kind: round (default), cone, tall (a column), palm, bamboo (o.n culms), bare; h: its height, r: half the width of its leaves
     tree(x, y, z, h = 1.6, r = .55, o = {}) {
       const kind = o.kind || 'round', t = o.trunk || Math.max(.05, r * .14), bark = o.bark || 'wood', o2 = { mat: o.mat, ...(o.o || {}) };
       if (kind === 'palm') {
@@ -870,6 +918,17 @@ const Iso = (() => {
           for (const s of [-1, 1]) { const e = [mid[0] + s * nx, mid[1] + s * ny]; this.line2({ u: c.u, v: c.v, d: d + .1 }, { u: e[0], v: e[1], d: d + .1 }, 2, null); this.line2({ u: e[0], v: e[1], d: d + .1 }, { u: tip[0], v: tip[1], d: d + .1 }, 2, null); }
         }
         this.casts.push([ring(x, y, r * .8, 8), z + h * .7, z + h * .8], [ring(x, y, t, 6), z, z + h * .8]);
+        return this;
+      }
+      if (kind === 'bamboo') {
+        // o.n culms, straight up, each with its joints; light clouds of leaves only at the top
+        const greens = ['#a9bf74', '#8fae62', '#bcc584'], leaves = ['#a5bf6b', '#b9cb80', '#93b05f'];
+        for (let k = 0, n = o.n || 5; k < n; k++) {
+          const a = k * 2.4 + this.rnd(), q = r * .85 * Math.sqrt((k + .5) / n), H = h * (.84 + this.rnd() * .18), lean = (this.rnd() - .5) * .08 * h, at = t => [x + q * Math.cos(a) + lean * t * t, y + q * Math.sin(a) - lean * .7 * t * t, z + H * t], t = o.trunk || .11, mat = o.mat || leaves[(k + Math.round(x * 3 + y * 5) + 60) % 3], S = Math.min(1, h * .16);
+          this.beam(at(0), at(.97), t, greens[k % 3], { w: 3 }); for (let j = 1; j < H; j++) { const p = at(j / H); this.edge([p[0] - t * .4, p[1] + t * .4, p[2]], [p[0] + t * .4, p[1] - t * .4, p[2]], 3, null, .05); }
+          this.bush(...at(.93), .62 * S, .4 * S, { mat, leaf: .15, plain: true, w: 3 }); if (k % 2 === 0) this.bush(...at(.76), .46 * S, .22 * S, { mat, leaf: .13, plain: true, w: 3 });
+        }
+        this.casts.push([ring(x, y, r, 10), z + h * .5, z + h * .95]);
         return this;
       }
       const low = kind === 'cone' ? .16 : kind === 'tall' ? .14 : .36, rv = h * (1 - low) / 2;
@@ -958,8 +1017,10 @@ const Iso = (() => {
     }
 
     /* ---- what moves (drawn over the building, left out of the line drawing) ---- */
-    // someone walking there and back along points in space; s: their height in units, secs: the whole way there
-    walker(pts, o = {}) { this.life.push({ kind: 'walker', pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), s: o.s || .62, secs: o.secs || 24, from: o.from || 0, coat: o.coat || '#b8735c', dog: o.dog }); return this; }
+    // someone walking there and back along points in space; s: their height in units, secs: the whole way there, umbrella: its colour.
+    // robe: the colour of a court robe, over trousers (hakama) and under a black hat with aoi leaves, or long hair (o.hair); parasol: they carry a
+    // great red one, with flowers of this colour on top. once: one way, then again from the start.
+    walker(pts, o = {}) { this.life.push({ kind: 'walker', pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), s: o.s || .62, secs: o.secs || 24, from: o.from || 0, coat: o.coat || '#b8735c', dog: o.dog, umbrella: o.umbrella, robe: o.robe, hakama: o.hakama || '#f3efe6', hair: o.hair, parasol: o.parasol, once: o.once, stay: o.stay }); return this; }
     animal(kind, pts, o = {}) { this.life.push({ kind, pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), s: o.s || .5, secs: o.secs || 26, from: o.from || 0 }); return this; }
     // someone on a bicycle
     cyclist(pts, o = {}) { this.life.push({ kind: 'cyclist', pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), s: o.s || .8, secs: o.secs || 14, from: o.from || 0, coat: o.coat || '#b8735c' }); return this; }
@@ -977,8 +1038,11 @@ const Iso = (() => {
     birds(x, y, z, n = 3, o = {}) { const c = proj([x, y, z]); this.life.push({ kind: 'birds', at: c, n, span: o.span || 5, secs: o.secs || 26 }); return this; }
     // small waves that slide on water
     ripples(x0, y0, x1, y1, z = 0, n = 8) { this.life.push({ kind: 'ripples', z, box: [x0, y0, x1, y1], n }); return this; }
-    // something that drives or floats along a line: a car, a bus, a train, a boat (o.draw gives its own drawing: a Model)
-    vehicle(kind, pts, o = {}) { this.life.push({ kind, pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), axis: Math.abs(pts[1][0] - pts[0][0]) > Math.abs(pts[1][1] - pts[0][1]) ? 'x' : 'y', back: pts[1][0] + pts[1][1] < pts[0][0] + pts[0][1], s: o.s || 1, secs: o.secs || 18, from: o.from || 0, mat: o.mat || '#c9574a', once: o.once }); return this; }
+    // something that drives or floats along a line: a car, a bus (o.band: its stripe), a train, a shinkansen (along x), a boat. a palanquin, an oxcart
+    // or a rider of the Aoi Matsuri (along x). o.clip: points in space round the part of the page it can be seen in (a train that comes out of a
+    // building). o.behind: outlines of what stands in front of it (the posts of a torii). o.stay: it belongs
+    // to the picture, so the line drawing and the small picture show it too, standing still
+    vehicle(kind, pts, o = {}) { this.life.push({ kind, band: o.band, stay: o.stay, clip: (o.clip || o.behind) && { id: 'iso~v' + this.life.length, polys: o.clip ? [o.clip.map(proj)] : o.behind.map(q => q.map(proj)), out: !o.clip }, pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), axis: Math.abs(pts[1][0] - pts[0][0]) > Math.abs(pts[1][1] - pts[0][1]) ? 'x' : 'y', back: pts[1][0] + pts[1][1] < pts[0][0] + pts[0][1], s: o.s || 1, secs: o.secs || 18, from: o.from || 0, mat: o.mat || '#c9574a', once: o.once }); return this; }
     // someone sitting on something z high, seen from behind (part of the picture: they do not walk off). front: they face us, legs: their colour
     sit(x, y, z, s = .56, coat = '#5f7a8c', o = {}) {
       const c = proj([x, y, z]), d = c.d + .25, k = matOf(coat), P = L => L.map(([a, b]) => [c.u + a * s, c.v - b * s]);
@@ -986,7 +1050,7 @@ const Iso = (() => {
       if (o.front) { const l = matOf(o.legs || '#4a4d57'); this.sheet(P([[-.19, .1], [.19, .1], [.17, -.36], [.03, -.36], [0, -.1], [-.03, -.36], [-.17, -.36]].filter((_, i) => i !== 4)), d + .01, paint(l.l, l.nl)); } this.raw(ring(c.u, c.v - .68 * s, .15 * s, 12), [0, 0, d + .02], o.front ? paint('#e9cdb4', '#6b6467') : paint('#7a6354', '#23272e')); if (o.front) this.raw(ring(c.u, c.v - .68 * s, .15 * s, 12).filter(q => q[1] < c.v - .7 * s), [0, 0, d + .025], paint('#3a322f', '#1c1f26')); const h = ring(c.u, c.v - .68 * s, .15 * s, 12); h.forEach((p, i) => { const q = h[(i + 1) % 12]; this.line2({ u: p[0], v: p[1], d: d + .03 }, { u: q[0], v: q[1], d: d + .03 }, 3, null); });
       return this;
     }
-    // someone standing, seen from behind (part of the picture: they stay). paper: they hold up a strip of white paper; robe: a priest
+    // someone standing, seen from behind (part of the picture: they stay). paper: they hold up a strip of white paper; umbrella: its colour; robe: a priest
     // in a long robe with wide sleeves (in the colour of the coat) and a black cap
     stand(x, y, z, s = .62, coat = '#5f7a8c', o = {}) {
       const c = proj([x, y, z]), d = c.d + .2, k = matOf(coat), P = L => L.map(([a, b]) => [c.u + a * s, c.v - b * s]), legs = matOf(o.legs || '#4a4d57');
@@ -997,6 +1061,7 @@ const Iso = (() => {
       }
       this.sheet(P([[-.11, .01], [.11, .01], [.12, .42], [-.12, .42]]), d, paint(legs.l, legs.nl), 3); this.sheet(P([[-.16, .34], [.16, .34], [.18, .66], [.1, .8], [-.1, .8], [-.18, .66]]), d + .01, paint(k.l, k.nl));
       const h = ring(c.u, c.v - .9 * s, .105 * s, 10); this.raw(h, [0, 0, d + .02], paint(o.hair || '#4d413b', '#23272e')); h.forEach((p, i) => { const q = h[(i + 1) % 10]; this.line2({ u: p[0], v: p[1], d: d + .03 }, { u: q[0], v: q[1], d: d + .03 }, 3, null); });
+      if (o.umbrella) { this.line2({ u: c.u + .1 * s, v: c.v - .6 * s, d: d + .04 }, { u: c.u + .06 * s, v: c.v - 1.1 * s, d: d + .04 }, 2, null); this.sheet(P([[-.46, .96], [-.38, 1.17], [-.2, 1.31], [.05, 1.36], [.3, 1.31], [.48, 1.17], [.56, .96], [.31, 1.01], [.05, .97], [-.21, 1.01]]), d + .05, flat(o.umbrella)); }
       if (o.paper) this.sheet(P([[.17, .74], [.27, .78], [.25, 1.16], [.15, 1.12]]), d + .04, paint('#faf7ef', '#a9a59b')); this.casts.push([ring(x, y, .14 * s, 6), z, z + .9 * s]);
       return this;
     }
@@ -1005,6 +1070,8 @@ const Iso = (() => {
       for (const [a, b] of [[-.42, -.1], [.42, .1], [-.1, .42], [.12, -.42]]) this.beam([x + a * s, y + b * s, z], [x - a * s * .25, y - b * s * .25, z + s * .42], s * .12, 'wood', { w: 2 });
       this.life.push({ kind: 'fire', at: proj([x + .05 * s, y + .05 * s, z + .1 * s]), s }); this.glow([x, y, z + s * .5], 1.8 * s, .8, { core: false }); return this.pool(x, y, 2.4 * s, .45);
     }
+    // a carp that swims along points in space, round and round or there and back; o: s, coat, secs, from
+    koi(pts, o = {}) { this.walker(pts, { s: .5, coat: '#e2703a', ...o }); this.life[this.life.length - 1].kind = 'koi'; return this; }
     // steam, smoke
     steam(x, y, z, s = 1) { this.life.push({ kind: 'steam', at: proj([x, y, z]), s }); return this; }
     cat(x, y, z, s = .4) { this.life.push({ kind: 'sitcat', at: proj([x, y, z]), s }); return this; }
@@ -1273,12 +1340,18 @@ const Iso = (() => {
   const P = (d, day, night, more = '') => `<path style="--d:${day};--n:${night}" d="${d}" ${more}/>`;
   const FIG = {
     // a person, one unit tall, standing at 0 0
-    walker: l => `<g class="iso-legs"><path class="ln a" d="M0-.42L-.07 0"/><path class="ln b" d="M0-.42L.09 0"/></g>${P('M-.13-.46C-.13-.74-.1-.8 0-.8S.13-.74.13-.46Z', l.coat, toHex(blend(hex('#26303D'), hex(l.coat), .35)))}${P('M-.09-.89a.09 .09 0 1 0 .18 0a.09 .09 0 1 0-.18 0Z', '#e9cdb4', '#6b6467')}`,
+    walker: l => `<g class="iso-legs"><path class="ln a" d="M0-.42L-.07 0"/><path class="ln b" d="M0-.42L.09 0"/></g>${P('M-.13-.46C-.13-.74-.1-.8 0-.8S.13-.74.13-.46Z', l.coat, toHex(blend(hex('#26303D'), hex(l.coat), .35)))}${P('M-.09-.89a.09 .09 0 1 0 .18 0a.09 .09 0 1 0-.18 0Z', '#e9cdb4', '#6b6467')}${l.umbrella ? '<path class="ln" d="M.1-.6L.06-1.1"/>' + P('M-.46-.96C-.36-1.26-.14-1.36.05-1.36S.46-1.26.56-.96Q.44-1.03.31-.96Q.18-1.03.05-.96Q-.08-1.03-.21-.96Q-.34-1.03-.46-.96Z', l.umbrella, toHex(blend(hex('#26303D'), hex(l.umbrella), .5))) : ''}`,
+    // the same in the dress of the old court
+    court: l => { const n = (c, k = .4) => toHex(blend(hex('#26303D'), hex(c), k)), dot = (x, y, q) => `M${x - q} ${y}a${q} ${q} 0 1 0 ${q * 2} 0a${q} ${q} 0 1 0 ${-q * 2} 0Z`;
+      return `<g class="iso-legs"><path class="ln a" d="M-.08-.1L-.12 0"/><path class="ln b" d="M.08-.1L.13 0"/></g>${P(l.hair ? 'M-.12-.46L-.19-.02H.19L.12-.46Z' : 'M-.12-.46L-.21-.06H-.03L0-.28L.03-.06H.21L.12-.46Z', l.hakama, n(l.hakama))}${P('M-.25-.36C-.24-.68-.13-.8 0-.8S.24-.68 .25-.36L.13-.31H-.13Z', l.robe, n(l.robe))}<path class="ln" d="M-.13-.31L-.12-.52M.13-.31L.12-.52"/>${P(dot(0, -.89, .09), '#eed8c4', '#6b6467')}` +
+        P(l.hair ? 'M-.12-.86C-.14-1.03 .14-1.03 .12-.86L.14-.56H.07V-.9H-.07V-.56H-.14Z' : 'M-.1-.93L-.07-1.12C-.03-1.16 .05-1.15 .07-1.1L.1-.93Z', '#2f2b2b', '#1c2028') + P('M.03-1C.1-1.1 .18-1.06 .16-.96C.11-.92 .05-.94 .03-1Z', '#7fa650', '#3f5145', 'stroke="none"') +
+        (l.parasol ? `<path class="ln" d="M.2-.5V-1.9"/>${P(dot(-.02, -1.98, .13) + dot(.16, -2.08, .15) + dot(.36, -2, .13) + dot(.24, -1.9, .13) + dot(.05, -1.88, .12), l.parasol, n(l.parasol))}${P('M-.52-1.52C-.32-1.78 .02-1.86 .2-1.86S.72-1.78 .92-1.52Q.2-1.38-.52-1.52Z', '#cc4433', '#5b3a38')}<path class="ln" d="M.2-1.86L-.16-1.47M.2-1.86L.2-1.45M.2-1.86L.56-1.47"/>` : ''); },
     shiba: () => `<g class="iso-legs"><path class="ln a" d="M-.3-.3L-.36 0M.24-.3L.18 0"/><path class="ln b" d="M-.22-.3L-.16 0M.32-.3L.38 0"/></g>${P('M-.42-.52C-.3-.62.16-.6.3-.62C.42-.6.44-.36.36-.26C.2-.2-.2-.2-.36-.26C-.46-.32-.46-.46-.42-.52Z', '#d59a62', '#5b4d49')}${P('M-.3-.24C-.1-.2.2-.2.34-.26C.28-.34-.2-.34-.3-.24Z', '#f3e7d6', '#75706f', 'stroke="none"')}` +
       P('M-.4-.5C-.6-.52-.62-.78-.46-.8C-.34-.8-.32-.66-.42-.64', '#d59a62', '#5b4d49') + P('M.26-.62L.3-.9L.4-.8L.52-.9L.56-.68C.64-.64.68-.58.66-.54C.6-.48.4-.44.3-.5Z', '#d59a62', '#5b4d49') + P('M.5-.62C.62-.64.68-.58.66-.54C.6-.48.5-.48.46-.52Z', '#f3e7d6', '#75706f', 'stroke="none"') + '<path class="ln" d="M.5-.7v.02M.66-.59v.02"/>',
     cat: () => `<g class="iso-legs"><path class="ln a" d="M-.24-.22L-.28 0M.2-.22L.16 0"/><path class="ln b" d="M-.18-.22L-.12 0M.26-.22L.3 0"/></g>${P('M-.34-.36C-.2-.46.14-.42.28-.44C.34-.4.34-.24.28-.2C.1-.16-.16-.16-.28-.2C-.38-.24-.38-.32-.34-.36Z', '#8b8885', '#474e58')}<path class="ln" d="M-.34-.32C-.5-.36-.5-.6-.42-.7"/>${P('M.2-.42L.22-.64L.31-.56L.42-.64L.46-.44C.44-.36.26-.34.2-.42Z', '#8b8885', '#474e58')}`,
     sitcat: () => P('M-.22 0C-.3-.3-.12-.5 0-.52C.14-.5.24-.24.2 0Z', '#8b8885', '#474e58') + P('M-.14-.5L-.14-.78L-.04-.7L.08-.7L.18-.78L.18-.5C.12-.4-.08-.4-.14-.5Z', '#8b8885', '#474e58') + '<path class="ln iso-tail" d="M.18-.04C.4-.02.44-.2.36-.3"/>',
     cyclist: l => `<path class="ln" d="M-.52-.17a.17 .17 0 1 0 .34 0a.17 .17 0 1 0-.34 0ZM.18-.17a.17 .17 0 1 0 .34 0a.17 .17 0 1 0-.34 0ZM-.35-.17L-.18-.46L.2-.46L.35-.17M-.18-.46L0-.17L.2-.46M-.35-.17H0M.2-.46L.17-.58H.28M-.21-.52H-.12"/><g class="iso-legs"><path class="ln a" d="M-.14-.54L.05-.38L-.02-.1"/><path class="ln b" d="M-.14-.54L.02-.32L.05-.2"/></g>${P('M-.24-.52C-.2-.8-.12-.9 .02-.92L.2-.62L.14-.6L-.02-.74L-.04-.5Z', l.coat, toHex(blend(hex('#26303D'), hex(l.coat), .35)))}${P('M-.02-1a.09 .09 0 1 0 .18 0a.09 .09 0 1 0-.18 0Z', '#e9cdb4', '#6b6467')}`,
+    koi: l => P('M.5 0C.4-.13 .1-.17-.2-.05L-.46-.17L-.4 0L-.46 .15L-.2 .05C.1 .15 .4 .11 .5 0Z', l.coat, toHex(blend(hex('#26303D'), hex(l.coat), .45))) + P('M.2-.12C.06-.15-.05-.12-.08-.08C0-.03 .14-.04 .2-.12Z', '#f6efe2', '#6b7078', 'stroke="none"'),
     bird: () => '<path class="ln" d="M-.2-.06Q-.09-.16 0 0Q.09-.16.2-.06"/>',
   };
   // a small car, bus or boat, drawn as a model of its own along x or y
@@ -1291,13 +1364,32 @@ const Iso = (() => {
       // two cars, white over their colour; its lamps go with its way
       for (const h of [-2.02, .02]) { b(h, -.3, .12, h + 2, .3, .5, l.mat); b(h, -.3, .5, h + 2, .3, .94, 'white'); b(h + .06, -.24, .94, h + 1.94, .24, 1, '#a9a8a4'); m.windowBand(side, .3, h + .16, .54, h + 1.84, .82, { n: 6, deep: 0, late: .1, shine: false }); for (const k of [.3, 1.7]) b(h + k - .2, -.2, .02, h + k + .2, .26, .12, '#4a4d50'); }
       m.windowBand(front, 2.02, -.22, .54, .22, .84, { n: 2, deep: 0, late: .1, shine: false });
+    } else if (l.kind === 'palanquin') {
+      // the Saio-dai's open palanquin: purple cloth below, black lacquer poles, a red robe under a flat roof with a band of black and gold
+      const BK = '#2f2a28', GO = '#e3b04c'; b(-.44, -.3, .06, .44, .3, .52, '#5d3f80'); for (const h of [-.26, -.08, .1, .28]) m.draw(side, .3, [[h, .08], [h, .5]], 2); for (const d of [-.33, .27]) b(-1.2, d, .5, 1.2, d + .06, .57, BK); b(-.52, -.36, .57, .52, .36, .65, BK); m.rect(side, .36, -.5, .59, .5, .62, GO); b(-.46, -.3, .65, .46, .3, .72, '#6f9a57');
+      m.loft(0, 0, ring(0, 0, .23, 14), [[.72, 1.1], [.82, 1], [1.04, .5]], '#d5574a', { smooth: true, w: 2 }); m.ball(0, 0, 1.13, .085, '#f1dfcf'); m.ball(-.03, -.03, 1.17, .08, BK); for (const [h, d] of [[-.44, -.28], [.44, -.28], [-.44, .28], [.44, .28]]) b(h - .02, d - .02, .65, h + .02, d + .02, 1.42, BK);
+      b(-.62, -.44, 1.42, .62, .44, 1.53, GO); for (let i = 0; i < 6; i++) m.rect(side, .44, -.62 + i * .207, 1.42, -.52 + i * .207, 1.53, BK); for (let i = 0; i < 4; i++) m.rect(front, .62, -.44 + i * .22, 1.42, -.33 + i * .22, 1.53, BK); m.loft(0, 0, [[-.62, -.44], [.62, -.44], [.62, .44], [-.62, .44]], [[1.53, 1], [1.7, .16]], '#4a403b', { w: 2 }); for (const [h, d] of [[-.5, .4], [.5, .4], [.5, -.3]]) { m.ball(h, d, 1.34, .06, '#e0793a'); m.ball(h, d, 1.25, .045, '#7fa650'); }
+    } else if (l.kind === 'oxcart') {
+      // the Gissha: black lacquer on two high wheels, wisteria hanging from its eaves, and the ox that pulls it
+      const BK = '#352e2c', GO = '#d9a94a', WI = ['#a58bd0', '#c0a9e0', '#8f74bf'], OX = '#6a5347'; b(-1.15, -.36, .5, .35, .36, .6, BK); b(-1.05, -.32, .6, .25, .32, 1.2, '#8c6a4a'); m.rect(side, .32, -.8, .72, .02, 1.12, '#93a968'); for (let i = 1; i < 6; i++) m.draw(side, .32, [[-.8, .72 + i * .067], [.02, .72 + i * .067]], 3); for (const h of [-1.05, -.4, .19]) m.rect(side, .32, h, .6, h + .06, 1.2, BK); m.rect(front, .25, -.24, .66, .24, 1.12, '#93a968');
+      m.extrude('x', ring(0, 0, 1, 16).slice(0, 9).map(([a, c]) => [a * .46, 1.2 + c * .34]), -1.25, .45, BK, { smooth: true }); m.rect(side, .46, -1.25, 1.2, .45, 1.25, GO); const wh = ring(-.42, .47, .47, 26); m.patch(side, .42, wh, BK); m.draw(side, .42, wh, 1, true); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, e = .19; m.patch(side, .43, [[-.42 + .13 * Math.cos(a), .47 + .13 * Math.sin(a)], [-.42 + .36 * Math.cos(a - e), .47 + .36 * Math.sin(a - e)], [-.42 + .36 * Math.cos(a + e), .47 + .36 * Math.sin(a + e)]], '#efe6d6'); } m.patch(side, .44, ring(-.42, .47, .1, 12), GO);
+      for (let i = 0; i < 13; i++) for (let k = 0; k < 2 + (i * 5) % 3; k++) m.ball(-1.22 + i * .137, .5, 1.14 - k * .1, .062 - k * .008, WI[(i + k) % 3]); for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) m.ball(.5, -.36 + i * .18, 1.16 - k * .1, .062 - k * .008, WI[(i + k) % 3]);
+      for (const d of [-.26, .22]) b(.35, d, .54, 1.75, d + .05, .6, BK); for (const [h, d] of [[1.02, -.14], [1.02, .08], [1.62, -.14], [1.62, .08]]) b(h, d, 0, h + .09, d + .08, .3, OX); m.loft(0, .46, [[-.18, -.18], [.18, -.18], [.18, .18], [-.18, .18]].flatMap(([a, c]) => [[a, c * .6], [a * .6, c]]).sort((p, q) => Math.atan2(p[1], p[0]) - Math.atan2(q[1], q[0])), [[.94, .8], [1.05, 1], [1.6, 1.05], [1.78, .8]], OX, { along: 'x', w: 2, smooth: true }); b(1.76, -.1, .42, 2, .1, .64, OX); m.beam([1.84, .08, .64], [1.88, .22, .78], .04, '#efe6d6'); m.beam([1.84, -.08, .64], [1.88, -.2, .78], .04, '#efe6d6'); m.rect(side, .19, 1.2, .4, 1.5, .62, '#d9603a');
+    } else if (l.kind === 'rider') {
+      // a messenger on horseback, his robe in l.mat
+      const HO = '#a9714c'; for (const [h, d] of [[-.36, -.1], [-.36, .05], [.26, -.1], [.26, .05]]) b(h, d, 0, h + .07, d + .06, .34, HO); m.loft(0, .46, ring(0, 0, .15, 12), [[-.44, .7], [-.34, 1], [.24, 1.02], [.4, .7]], HO, { along: 'x', smooth: true, w: 2 }); m.beam([.34, 0, .52], [.54, 0, .84], .16, HO, { w: 2 }); m.beam([.5, 0, .86], [.72, 0, .74], .12, HO, { w: 2 }); m.beam([-.42, 0, .52], [-.56, 0, .26], .06, '#3a302b'); m.rect(side, .16, -.16, .36, .14, .6, '#d9603a'); m.beam([0, .14, .62], [.06, .19, .3], .08, '#f3efe6', { w: 2 });
+      m.loft(-.02, 0, ring(0, 0, .19, 14), [[.58, 1.15], [.7, 1], [.98, .5]], l.mat, { smooth: true, w: 2 }); m.ball(-.02, 0, 1.08, .085, '#eed8c4'); m.cyl(-.03, 0, .07, 1.13, 1.27, '#2f2b2b', { n: 10, w: 2 }); m.ball(.05, .06, 1.17, .04, '#7fa650');
+    } else if (l.kind === 'shinkansen') {
+      // three cars and a long nose, white with a blue line, its nose towards us
+      const cars = [-3.3, -1.5, .3]; for (const h of cars) { b(h, -.28, .1, h + 1.76, .28, .86, l.mat); m.rect(side, .28, h, .3, h + 1.76, .38, '#2f5f9e'); m.windowBand(side, .28, h + .14, .5, h + 1.62, .66, { n: 7, deep: 0, late: .05, shine: false }); }
+      m.loft(0, .48, [[-.28, -.38], [.28, -.38], [.28, .38], [-.28, .38]], [[2.06, 1], [2.5, .86, 0, -.05], [2.95, .56, 0, -.16], [3.2, .22, 0, -.26]], l.mat, { along: 'x', w: 2 });
     } else if (l.kind === 'bus') {
-      b(-1, -.28, .08, 1, .28, .82, l.mat); m.windowBand(side, .28, -.9, .42, .9, .7, { n: 6, deep: 0, late: .1 }); m.windowBand(front, 1, -.22, .36, .22, .72, { deep: 0, late: .1 });
+      b(-1, -.28, .08, 1, .28, .82, l.mat); if (l.band) { m.rect(side, .28, -1, .2, 1, .32, l.band); m.rect(front, 1, -.28, .16, .28, .3, l.band); } m.windowBand(side, .28, -.9, .42, .9, .7, { n: 6, deep: 0, late: .1 }); m.windowBand(front, 1, -.22, .36, .22, .72, { deep: 0, late: .1 });
     } else {
       b(-.62, -.24, .08, .62, .24, .3, l.mat); b(-.36, -.2, .3, .3, .2, .5, l.mat); m.windowBand(side, .2, -.32, .33, .26, .47, { n: 2, deep: 0, lit: false }); m.windowBand(front, .3, -.16, .33, .16, .47, { deep: 0, lit: false });
     }
     if (l.kind === 'car' || l.kind === 'bus') for (const h of [-.6, .6].map(v => v * (l.kind === 'bus' ? 1 : .64))) { const w = ring(h, .1, .1, 12).map(p => p); m.patch(side, l.kind === 'bus' ? .28 : .24, w, '#4a4d50'); m.draw(side, l.kind === 'bus' ? .28 : .24, w, 2, true); }
-    if (l.kind !== 'boat') m.glow(m.at(front, l.kind === 'train' ? 2.02 : l.kind === 'bus' ? 1 : .62, .12, l.kind === 'train' ? .34 : .2), .4, .8);
+    if (['car', 'bus', 'train'].includes(l.kind)) m.glow(m.at(front, l.kind === 'train' ? 2.02 : l.kind === 'bus' ? 1 : .62, .12, l.kind === 'train' ? .34 : .2), .4, .8);
     return m;
   }
   function livesOf(m, X, Y, S) {
@@ -1323,11 +1415,14 @@ const Iso = (() => {
       if (l.kind === 'sitcat') { out += `<g transform="translate(${at(l.at)}) scale(${sc})">${FIG.sitcat()}</g>`; continue; }
       const way = l.pts.map(p => [X(p.u), Y(p.v)]);
       let body;
-      if (['car', 'bus', 'train', 'boat'].includes(l.kind)) {
+      if (['car', 'bus', 'train', 'shinkansen', 'boat', 'palanquin', 'oxcart', 'rider'].includes(l.kind)) {
         const r = rideOf(l), f = cutThrough(r, r.faces), ln = chain(hideLines(r, f), u => +(u * l.s * S).toFixed(1), v => +(v * l.s * S).toFixed(1)), pl = q => 'M' + q.map(p => `${(p[0] * l.s * S).toFixed(1)} ${(p[1] * l.s * S).toFixed(1)}`).join('L') + 'Z';
         body = `<g>${order(f).map(k => P(pl(k.poly), k.paint.d, k.paint.n, 'stroke="none"')).join('')}${clearLights(r, f).map(k => `<path class="iso-ride-lit" d="${k.parts.map(pl).join('')}"/>`).join('')}<path class="ln" d="${ln[1] + ln[2]}"/></g>`;
-      } else body = `<g class="iso-turn"><g transform="scale(${sc})">${(FIG[l.kind] || FIG.walker)(l)}</g></g>`;
-      out += `<g class="iso-go${l.kind === 'boat' ? ' iso-float' : ''}" data-way="${way.map(p => p.join(',')).join(' ')}" data-secs="${l.secs}" data-from="${l.from}" ${l.once ? 'data-once="1"' : ''} transform="translate(${way[0].join(' ')})">${body}</g>`;
+      } else body = `<g class="iso-turn"><g transform="scale(${sc})">${(l.robe ? FIG.court : FIG[l.kind] || FIG.walker)(l)}</g></g>`;
+      if (l.clip) out += `<clipPath id="${l.clip.id}"><path clip-rule="evenodd" d="${l.clip.out ? 'M-2e3-2e3H4e3V4e3H-2e3Z' : ''}${l.clip.polys.map(q => 'M' + q.map(p => at(p)).join('L') + 'Z').join('')}"/></clipPath><g clip-path="url(#${l.clip.id})">`;
+      // what goes one way starts where it is at that moment: a procession stands in line even when nothing may move
+      const goes = l.once && way.length === 2 ? way[0].map((v, i) => +(v + (way[1][i] - v) * l.from).toFixed(1)) : way[0];
+      out += `${l.stay ? '<g class="iso-stay">' : ''}<g class="iso-go${l.kind === 'boat' ? ' iso-float' : ''}" data-way="${way.map(p => p.join(',')).join(' ')}" data-secs="${l.secs}" data-from="${l.from}" ${l.once ? 'data-once="1"' : ''} transform="translate(${goes.join(' ')})">${body}</g>${l.stay ? '</g>' : ''}${l.clip ? '</g>' : ''}`;
     }
     if (m.fans) for (const [u, v, r, side] of m.fans) out += `<g transform="matrix(${C} ${side === 'y' ? .5 : -.5} 0 1 ${X(u)} ${Y(v)})"><path class="ln iso-fan" d="M${(-r * S).toFixed(1)} 0H${(r * S).toFixed(1)}M0 ${(-r * S).toFixed(1)}V${(r * S).toFixed(1)}"/></g>`;
     return out;

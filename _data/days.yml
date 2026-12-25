@@ -125,6 +125,282 @@
   did: walked through the giant gate of Hongmun Hall
   map: Hongik University, Seoul
 
+# Kyoto, Japan, May 2024, in the days of the Aoi Matsuri (dates from the photos, in the order they were taken)
+- date: "2024-05-12"
+  scene: hablamos
+  coords: [34.9838, 135.7592]
+  name: Hablamos
+  no_zh: true
+  place: Hachijo, Kyoto
+  did: had tapas under the string lights
+  with: TC
+  extra: It was Yen's first time in Kyoto.
+  map: Hablamos 京都 八条口
+- date: "2024-05-13"
+  scene: kiyomizu
+  coords: [34.9948, 135.7850]
+  name: Kiyomizu-dera
+  zh: 清水寺
+  place: Higashiyama, Kyoto
+  did: looked up at the great stage from below
+  with: TC
+  extra: It stands on wooden posts, about 13 m up.
+  map: 清水寺 京都
+- date: "2024-05-13"
+  scene: ryozen
+  coords: [34.9999, 135.7819]
+  name: Ryozen Kannon
+  zh: 靈山觀音
+  place: Higashiyama, Kyoto
+  did: looked up at the white Kannon over the wall
+  with: TC
+  extra: It is about 24 m tall and dates from 1955.
+  map: 霊山観音 京都
+- date: "2024-05-13"
+  scene: kodaiji
+  coords: [35.0008, 135.7811]
+  name: Kodai-ji
+  zh: 高台寺
+  place: Higashiyama, Kyoto
+  did: looked across the moss mounds to the founder's hall
+  with: TC
+  map: 高台寺 京都
+- date: "2024-05-13"
+  scene: yasaka
+  coords: [35.0036, 135.7786]
+  name: Yasaka Shrine
+  zh: 八坂神社
+  place: Gion, Kyoto
+  did: stood before the dance stage
+  with: TC
+  extra: Its paper lanterns are gifts from the teahouses and restaurants of Gion.
+  map: 八坂神社 京都
+- date: "2024-05-13"
+  scene: minamiza
+  coords: [35.0035, 135.7724]
+  name: Minamiza
+  zh: 南座
+  place: Gion, Kyoto
+  did: saw the kabuki theatre from across Shijo Street
+  with: TC
+  map: 南座 京都
+- date: "2024-05-13"
+  scene: kamoyuka
+  coords: [35.0045, 135.7712]
+  name: Kamogawa Noryo-yuka
+  zh: 鴨川納涼床
+  place: Pontocho, Kyoto
+  did: walked along the river past the summer decks
+  with: TC
+  extra: The restaurants put them up every year from May.
+  map: 鴨川納涼床 先斗町
+- date: "2024-05-13"
+  scene: shinpuhkan
+  coords: [35.0095, 135.7601]
+  name: Shinpuhkan
+  zh: 新風館
+  place: Karasuma Oike, Kyoto
+  did: walked through the courtyard
+  with: TC
+  extra: It lies between an old brick telephone office and Kengo Kuma's louvres.
+  map: 新風館 京都
+- date: "2024-05-13"
+  scene: hachijo
+  coords: [34.9841, 135.7577]
+  name: Kyoto Station, Hachijo Side
+  zh: 京都車站 八條口
+  place: Hachijo, Kyoto
+  did: came back past the station after dark
+  with: TC
+  map: 京都駅 八条口
+- date: "2024-05-14"
+  scene: sagano
+  coords: [35.0170, 135.6720]
+  name: Arashiyama Bamboo Grove
+  zh: 嵯峨野竹林小徑
+  place: Arashiyama, Kyoto
+  did: walked the path in the early light
+  with: TC
+  extra: The crowds had not come yet.
+  map: 竹林の小径 嵐山
+- date: "2024-05-14"
+  scene: otagi
+  coords: [35.0314, 135.6611]
+  name: Otagi Nenbutsu-ji
+  zh: 愛宕念佛寺
+  place: Saga Toriimoto, Kyoto
+  did: walked among the 1,200 mossy stone rakan
+  with: TC
+  extra: Visitors carved them, starting in 1981, and each has its own face.
+  map: 愛宕念仏寺
+- date: "2024-05-14"
+  scene: daikakuji
+  coords: [35.0282, 135.6777]
+  name: Daikaku-ji
+  zh: 大覺寺
+  place: Saga, Kyoto
+  did: walked the zigzag corridors between the halls
+  with: TC
+  map: 大覚寺 京都
+- date: "2024-05-14"
+  scene: kamenoo
+  coords: [35.0146, 135.6715]
+  name: Kameyama Riverside
+  zh: 龜山公園河岸
+  place: Arashiyama, Kyoto
+  did: followed the river path past an old hut
+  with: TC
+  extra: Pink lanterns hung along its eaves.
+  map: 嵐山公園 亀山地区
+- date: "2024-05-14"
+  scene: snowpeak
+  coords: [35.0166, 135.6810]
+  name: Snow Peak Land Station Kyoto Arashiyama
+  no_zh: true
+  place: Arashiyama, Kyoto
+  did: took a break under the tarp in the yard
+  with: TC
+  extra: It is in a former restaurant inn from 1926.
+  map: snow peak land station 京都嵐山
+- date: "2024-05-14"
+  scene: threehorses
+  coords: [35.0113, 135.7820]
+  name: Three HORSES
+  no_zh: true
+  place: Okazaki, Kyoto
+  did: had iced coffee in sight of the great torii
+  with: TC
+  extra: It is where the Shirakawa meets the canal.
+  map: Three HORSES 京都 岡崎
+- date: "2024-05-14"
+  scene: kyocera
+  coords: [35.0128, 135.7836]
+  name: Kyoto City KYOCERA Museum of Art
+  zh: 京都市京瓷美術館
+  place: Okazaki, Kyoto
+  did: saw Takashi Murakami's Mononoke Kyoto
+  with: TC
+  extra: His gold statue stood in the garden pond only for the show.
+  map: 京都市京セラ美術館
+- date: "2024-05-14"
+  scene: heianjingu
+  coords: [35.0160, 135.7822]
+  name: Heian Shrine
+  zh: 平安神宮
+  place: Okazaki, Kyoto
+  did: came in under the great torii and up to the red gate
+  with: TC
+  extra: The torii is 24.4 m high.
+  map: 平安神宮
+- date: "2024-05-15"
+  scene: ogawa
+  coords: [35.0056, 135.7632]
+  name: Ogawa Coffee, Sakaimachi Nishiki
+  zh: 小川珈琲 堺町錦店
+  place: Sakaimachi Nishiki, Kyoto
+  did: had the first coffee of the day
+  with: TC
+  extra: The shop is in a machiya over a hundred years old.
+  map: 小川珈琲 堺町錦店
+- date: "2024-05-15"
+  scene: ippodo
+  coords: [35.0148, 135.7674]
+  name: Ippodo Tea
+  zh: 一保堂茶舖 京都本店
+  place: Teramachi Nijo, Kyoto
+  did: stopped by in the season of new tea
+  with: TC
+  extra: The shop goes back to 1717.
+  map: 一保堂茶舗 京都本店
+- date: "2024-05-15"
+  scene: aoi
+  coords: [35.0176, 135.7655]
+  name: Aoi Matsuri
+  zh: 葵祭 路頭之儀
+  place: Sakaimachi Gate, Kyoto Gyoen
+  did: walked in the procession past the Imperial Palace gardens
+  with: TC
+  extra: It goes on to both Kamo shrines.
+  map: 京都御苑 堺町御門
+- date: "2024-05-15"
+  scene: kamigamo
+  coords: [35.0603, 135.7528]
+  name: Kamigamo Shrine
+  zh: 上賀茂神社
+  place: Kita, Kyoto
+  did: saw the two sand cones on the festival day
+  with: TC
+  extra: Men in white waited beside a covered chest.
+  map: 上賀茂神社
+- date: "2024-05-15"
+  scene: shimogamo
+  coords: [35.0389, 135.7725]
+  name: Shimogamo Shrine
+  zh: 下鴨神社
+  place: Sakyo, Kyoto
+  did: walked out through the Tadasu forest
+  with: TC
+  extra: The red gate was dressed for the festival.
+  map: 下鴨神社
+- date: "2024-05-15"
+  scene: kamiya
+  coords: [35.0125, 135.7709]
+  name: Kamiya
+  zh: 內儀家
+  place: Kiyamachi Nijo, Kyoto
+  did: had dinner
+  with: TC
+  extra: The kitchen cooks with sansho pepper from its own farm.
+  map: 内儀家 木屋町
+- date: "2024-05-16"
+  scene: bluebottle
+  coords: [35.0113, 135.7893]
+  name: Blue Bottle Coffee, Kyoto
+  zh: Blue Bottle Coffee 京都
+  place: Nanzenji, Kyoto
+  did: lined up for coffee
+  with: TC
+  extra: Jo Nagasaka turned a machiya over a hundred years old into the café.
+  map: ブルーボトルコーヒー 京都カフェ
+- date: "2024-05-16"
+  scene: nanzenji
+  coords: [35.0114, 135.7933]
+  name: Nanzen-ji
+  zh: 南禪寺
+  place: Nanzenji, Kyoto
+  did: stood under the great dark gate, then walked round the Dharma Hall
+  with: TC
+  map: 南禅寺 三門
+- date: "2024-05-16"
+  scene: suirokaku
+  coords: [35.0106, 135.7942]
+  name: Suirokaku Aqueduct
+  zh: 水路閣
+  place: Nanzenji, Kyoto
+  did: came across it in the middle of the temple grounds
+  with: TC
+  extra: It was built in 1888 to carry water from Lake Biwa.
+  map: 水路閣 南禅寺
+- date: "2024-05-16"
+  scene: junsei
+  coords: [35.0117, 135.7902]
+  name: Nanzen-ji Junsei
+  zh: 南禪寺 順正
+  place: Nanzenji, Kyoto
+  did: looked out over the pond garden
+  with: TC
+  map: 南禅寺 順正
+- date: "2024-05-16"
+  scene: kaburenjo
+  coords: [35.0080, 135.7712]
+  name: Pontocho Kaburenjo
+  zh: 先斗町歌舞練場
+  place: Pontocho, Kyoto
+  did: saw it from across the river
+  with: TC
+  extra: It was dressed for the Kamogawa Odori, the spring dances.
+  map: 先斗町歌舞練場
+
 # Izumo and Matsue, Japan, November 2024, the month when the gods gather there (dates from the photos, in the order they were taken)
 - date: "2024-11-09"
   scene: bukeyashiki
