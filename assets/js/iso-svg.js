@@ -125,9 +125,12 @@ const Iso = (() => {
      Walls are named by the way they look: 'y' is the left face (y = c, across it x), 'x' the right face (x = c, across it y). */
   class Model {
     constructor(seed = 7) {
-      this.faces = []; this.edges = new Map(); this.casts = []; this.catch = []; this.lights = []; this.glows = []; this.signs = []; this.life = [];
+      this.faces = []; this.edges = new Map(); this.casts = []; this.catch = []; this.lights = []; this.glows = []; this.signs = []; this.life = []; this.layers = [];
       this.rnd = dice(seed); this.seq = 0; this.foot = null; this.ground = null;
     }
+    /* what is there only after dark ('night') or only by day ('day'): a rite in the evening, people on a beach by day. fn draws it
+       with a Model of its own, which is laid over the rest: nothing of the rest may stand in front of it */
+    only(when, fn) { const l = new Model(this.layers.length * 17 + 5); fn(l); this.layers.push({ when, m: l }); return this; }
     // a little nearer than what it is laid on: windows on a wall, a rug on a floor, in the order they are drawn
     lift() { return ++this.seq * 1e-4; }
 
@@ -310,13 +313,13 @@ const Iso = (() => {
       for (const k of [-1, 1]) {
         for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < N; i++) { const [s, r] = [rows[j], rows[j + 1]], at = (s, t) => slope(k, A(s) + (B(s) - A(s)) * t, s); cell([at(s, T[i]), at(s, T[i + 1]), at(r, T[i + 1]), at(r, T[i])], paint(0, k), P(0, k, 1)); }
         if (o.gap !== 0) for (let i = 1; i < n; i++) { const a = a0 + (a1 - a0) * i / n, d = Math.min(a - a0, a1 - a); ink(upTo(d < g ? d : S).map(s => slope(k, a, s)), 3, .07); }
-        if (k > 0 || tilt < 1 - sag) ink(T.map(t => slope(k, a0 + (a1 - a0) * t, 0)), w);
+        if (k > 0 || tilt * (1 - sag) < 1) ink(T.map(t => slope(k, a0 + (a1 - a0) * t, 0)), w);
         for (const e of [-1, 1]) ink(rows.map(s => slope(k, e > 0 ? B(s) : A(s), s)), w);
       }
       if (g) for (const e of [-1, 1]) {
         for (let j = 0; rows[j] < g - 1e-6; j++) for (let i = 0; i < N; i++) { const [s, r] = [rows[j], rows[j + 1]], at = (s, t) => end(e, b0 + s + (b1 - b0 - 2 * s) * t, s); cell([at(s, T[i]), at(s, T[i + 1]), at(r, T[i + 1]), at(r, T[i])], paint(e, 0), P(e, 0, 1)); }
         if (o.gap !== 0) for (let i = 1; i < k2; i++) { const b = b0 + (b1 - b0) * i / k2; ink(upTo(Math.min(g, b - b0, b1 - b)).map(s => end(e, b, s)), 3, .07); }
-        if (e > 0 || tilt < 1 - sag) ink(T.map(t => end(e, b0 + (b1 - b0) * t, 0)), w); if (S - g > 1e-6) ink([end(e, b0 + g, g), end(e, b1 - g, g)], 2);
+        if (e > 0 || tilt * (1 - sag) < 1) ink(T.map(t => end(e, b0 + (b1 - b0) * t, 0)), w); if (S - g > 1e-6) ink([end(e, b0 + g, g), end(e, b1 - g, g)], 2);
       }
       // the gable over the hips that looks at us, its boards and its edge; the edge of the eaves
       if (S - g > 1e-6 && !o.top) {
@@ -549,6 +552,43 @@ const Iso = (() => {
       this.extrude(side, lintel(H * .87, t, W * .16, up), c - r * .85, c + r * .85, mat, { smooth: true }); this.extrude(side, lintel(H * .87 + t, t, W * .21, up * 1.15), c - r * 1.15, c + r * 1.15, o.top || mat, { smooth: true });
       return this;
     }
+    /* A porch roof with the curved gable of a shrine (karahafu), which looks along +y: it runs from y0 out to y1, its middle at h,
+       W wide; z: the height of its two ends, H: how far its middle rises over them. o: rim (its edge), wall (the board under
+       the curve), t (how thick it is), set (how far that board stands back), gap (between two lines on top) */
+    karahafu(y0, y1, h, W, z, H, mat, o = {}) {
+      const t = o.t || .15, rim = o.rim || mat, set = o.set == null ? .22 : o.set, f = q => { const a = Math.min(1, Math.abs(q) * 1.12); return H * (.5 + .5 * Math.cos(Math.PI * a)) ** .85 + H * .16 * Math.max(0, Math.abs(q) - .7) / .3; }, Q = Array.from({ length: 21 }, (_, i) => i / 10 - 1), top = Q.map(q => [h + q * W / 2, z + f(q)]);
+      this.extrude('y', top.concat(Q.slice().reverse().map(q => [h + q * W / 2, z + f(q) - t])), y0, y1, { side: mat, end: rim }, { smooth: true });
+      const n = Math.round(W / (o.gap || .26)); for (let i = 1; i < n; i++) { const q = i / n * 2 - 1; this.edge([h + q * W / 2, y0, z + f(q)], [h + q * W / 2, y1, z + f(q)], 3, null, .02); }
+      if (o.wall) { const c = y1 - set, R = Q.filter(q => Math.abs(q) < .87).map(q => [h + q * W / 2, z + f(q) - t + .01]); for (const T of ears([[h + .86 * W / 2, z - t], [h - .86 * W / 2, z - t], ...R].reverse())) this.face(T.map(p => [p[0], c, p[1]]), o.wall, { both: true }); }
+      this.isoBox(h - .08, y0, z + H - .02, h + .08, y1 - .04, z + H + .11, rim, { w: 2, cast: false }); this.isoBox(h - .13, y1 - .12, z + H, h + .13, y1 + .02, z + H + .24, rim, { w: 2, cast: false });
+      return this;
+    }
+    /* The great straw rope of a shrine (shimenawa), hung along x in front of a wall that looks along +y: c is its axis, h its
+       middle, z its height, W its length, r its greatest radius. Two strands twisted round each other, thin at both ends.
+       o: turns (how often they twist), lean (-1 to 1: which half is the thicker), sag (how far its middle hangs), tassels and
+       shide (straw tassels and strips of white paper: where along it, -1 to 1), pole (the height of the wooden pole that carries it), mat */
+    shimenawa(c, h, z, W, r, o = {}) {
+      const mat = o.mat || '#dccda9', turns = o.turns || 2.5, n = Math.round(turns * (r < .3 ? 6 : 9)), lean = o.lean || 0, sag = o.sag || 0, small = r < .16, T = t => t ** (1 + lean * .35), R = t => r * (.2 + .8 * Math.sin(Math.PI * T(t)) ** .6), up = t => z + sag * (2 * t - 1) ** 2, S = small ? 8 : 14;
+      for (const a of [.4, .4 + Math.PI]) this.loft(c, 0, ring(0, 0, 1, S), Array.from({ length: n + 1 }, (_, i) => { const t = i / n, q = a - t * turns * Math.PI * 2; return [h + (t - .5) * W, R(t) * .62, R(t) * .46 * Math.cos(q), up(t) + R(t) * .46 * Math.sin(q)]; }), mat, { along: 'x', smooth: true, w: 2, cast: false });
+      const at = k => (k + 1) / 2, dark = this.tone(mat, 'r');
+      for (const k of o.tassels || []) { const t = at(k), q = R(t), z1 = up(t) - q * .7, x = h + k * W / 2, H = q * 1.55; this.loft(x, c, ring(0, 0, q, S), [[z1 - H, .86], [z1 - H * .45, .7], [z1, .42]], mat, { smooth: true, ribs: small ? 0 : 2, w: 2, cast: false }); this.path(ring(x, c, q * .5, 8).map(p => [p[0], p[1], z1 - H * .16]), small ? 3 : 2, true); if (dark && !small) this.path(ring(x, c, q * .8, S).map(p => [...p, z1 - H * .86]), 3, true); }
+      for (const k of o.shide || []) { const t = at(k); this.shide(h + k * W / 2, c + R(t) * .9, up(t) - R(t) * .75, Math.max(.2, r * .95)); }
+      if (o.pole) { this.loft(c, o.pole, ring(0, 0, Math.max(.035, r * .16), 8), [[h - W * .53, 1], [h + W * .53, 1]], 'wood', { along: 'x', smooth: true, w: 2, cast: false }); for (const t of row01(small ? 3 : 5)) this.beam([h + (t - .5) * W, c + R(t) * .8, o.pole], [h + (t - .5) * W + r * .3, c + R(t), up(t) - R(t) * .5], small ? .03 : .07, mat, { w: 2 }); }
+      this.casts.push([[[h - W / 2, c - r * .6], [h + W / 2, c - r * .6], [h + W / 2, c + r * .6], [h - W / 2, c + r * .6]], z - r, z + r]);
+      return this;
+    }
+    // a strip of white paper folded in a zigzag, hung from (x, y, z), s long
+    shide(x, y, z, s = .3, side = 'y', mat = 'white') { for (const [k, a] of [[0, 0], [1, .3], [2, -.05], [3, .26]]) { const b = (h, v) => side === 'y' ? [x + h * s * .62, y, z + v * s] : [y, x - h * s * .62, z + v * s]; this.face([b(a - .2, -k * .24), b(a + .2, -k * .24 - .06), b(a + .16, -k * .24 - .34), b(a - .24, -k * .24 - .28)], mat, { both: true, w: 2, bias: .01 + k * .002 }); } return this; }
+    /* The crossed boards (chigi) and the round logs (katsuogi) on the ridge of an old shrine hall. The ridge runs along 'x' or
+       'y' over m, its top at z; a and b: where along it the two pairs of boards stand; s: how high they rise over it.
+       o: logs (how many), log (their radius), level (the tips cut level; else upright), t (how thick a board is) */
+    chigi(along, m, a, b, z, s, mat, o = {}) {
+      const side = along === 'x' ? 'x' : 'y', across = along === 'x' ? 'y' : 'x', t = o.t || s * .13, w = s * .24, g = o.log || s * .11, n = o.logs == null ? 3 : o.logs, H = { w: 2 };
+      this.isoBox(...(along === 'y' ? [m - s * .16, Math.min(a, b) - t, z - .06, m + s * .16, Math.max(a, b) + t * 3, z + s * .06] : [Math.min(a, b) - t, m - s * .16, z - .06, Math.max(a, b) + t * 3, m + s * .16, z + s * .06]), mat, H);
+      for (let k = 0; k < n; k++) { const q = a + (b - a) * (k + 1) / (n + 1) + t; this.extrude(across, ring(q, z + s * .06 + g, g, 14), m - s * .62, m + s * .62, mat, { smooth: true, w: 2 }); }
+      for (const c of [Math.min(a, b), Math.max(a, b)]) for (const k of [-1, 1]) { const p = [m - k * s * .42, z - s * .18], q = [m + k * s * .72, z + s], e = k < 0 ? c : c + t; this.extrude(side, o.level ? [[p[0] - w / 2, p[1]], [p[0] + w / 2, p[1]], [q[0] + w / 2, q[1]], [q[0] - w / 2, q[1]]] : [[p[0], p[1] - w / 2], [p[0], p[1] + w / 2], [q[0], q[1] + w / 2], [q[0], q[1] - w / 2]], e, e + t, mat, H); }
+      return this;
+    }
     // a stone lantern, h high; its lamp comes on after dark
     stoneLantern(x, y, z, h = 1.3, mat = '#c9c4b8') {
       const b = (r, a, c, m = mat, o = {}) => this.isoBox(x - r * h, y - r * h, z + a * h, x + r * h, y + r * h, z + c * h, m, { w: 2, cast: false, ...o });
@@ -756,11 +796,13 @@ const Iso = (() => {
       this.glow(this.at(side, c + .06, h, z), o.r || .9, o.a || .9);
       return this;
     }
-    glow(p, r = 1, a = .8, o = {}) { const c = proj(p); this.glows.push({ u: c.u, v: c.v, r, a, ry: o.ry || r, core: o.core !== false, blink: o.blink, red: o.red }); return this; }
+    glow(p, r = 1, a = .8, o = {}) { const c = proj(p); this.glows.push({ u: c.u, v: c.v, r, a, ry: o.ry || r, core: o.core !== false, blink: o.blink, red: o.red, flash: o.flash }); return this; }
     // light lying on the ground in front of a door
     pool(x, y, r, a = .5) { const c = proj([x, y, 0]); this.glows.push({ u: c.u, v: c.v, r: r * 1.2, ry: r * .7, a, core: false }); return this; }
     // a red light on a mast, slowly on and off
     beacon(x, y, z) { return this.glow([x, y, z], .34, 1, { red: true, blink: true }); }
+    // the light of a lighthouse: every 20 seconds two white flashes and a red one
+    lighthouse(x, y, z, r = 2.4) { this.glow([x, y, z], r * .5, .8, { core: false }); this.glow([x, y, z], r, 1, { flash: 'white' }); return this.glow([x, y, z], r, 1, { red: true, flash: 'red' }); }
 
     /* ---- the ground ---- */
     // the slab the building stands on: a thin plate with a thick edge, from (x0, y0) to (x1, y1), its top at z 0
@@ -811,12 +853,31 @@ const Iso = (() => {
     ripples(x0, y0, x1, y1, z = 0, n = 8) { this.life.push({ kind: 'ripples', z, box: [x0, y0, x1, y1], n }); return this; }
     // something that drives or floats along a line: a car, a bus, a train, a boat (o.draw gives its own drawing: a Model)
     vehicle(kind, pts, o = {}) { this.life.push({ kind, pts: pts.map(p => proj([p[0], p[1], p[2] || 0])), axis: Math.abs(pts[1][0] - pts[0][0]) > Math.abs(pts[1][1] - pts[0][1]) ? 'x' : 'y', back: pts[1][0] + pts[1][1] < pts[0][0] + pts[0][1], s: o.s || 1, secs: o.secs || 18, from: o.from || 0, mat: o.mat || '#c9574a', once: o.once }); return this; }
-    // someone sitting on something z high, seen from behind (part of the picture: they do not walk off)
-    sit(x, y, z, s = .56, coat = '#5f7a8c') {
+    // someone sitting on something z high, seen from behind (part of the picture: they do not walk off). front: they face us, legs: their colour
+    sit(x, y, z, s = .56, coat = '#5f7a8c', o = {}) {
       const c = proj([x, y, z]), d = c.d + .25, k = matOf(coat), P = L => L.map(([a, b]) => [c.u + a * s, c.v - b * s]);
       this.sheet(P([[-.2, -.02], [.2, -.02], [.19, .4], [.1, .52], [-.1, .52], [-.19, .4]]), d, paint(k.l, k.nl));
-      this.raw(ring(c.u, c.v - .68 * s, .15 * s, 12), [0, 0, d + .02], paint('#7a6354', '#23272e')); const h = ring(c.u, c.v - .68 * s, .15 * s, 12); h.forEach((p, i) => { const q = h[(i + 1) % 12]; this.line2({ u: p[0], v: p[1], d: d + .03 }, { u: q[0], v: q[1], d: d + .03 }, 3, null); });
+      if (o.front) { const l = matOf(o.legs || '#4a4d57'); this.sheet(P([[-.19, .1], [.19, .1], [.17, -.36], [.03, -.36], [0, -.1], [-.03, -.36], [-.17, -.36]].filter((_, i) => i !== 4)), d + .01, paint(l.l, l.nl)); } this.raw(ring(c.u, c.v - .68 * s, .15 * s, 12), [0, 0, d + .02], o.front ? paint('#e9cdb4', '#6b6467') : paint('#7a6354', '#23272e')); if (o.front) this.raw(ring(c.u, c.v - .68 * s, .15 * s, 12).filter(q => q[1] < c.v - .7 * s), [0, 0, d + .025], paint('#3a322f', '#1c1f26')); const h = ring(c.u, c.v - .68 * s, .15 * s, 12); h.forEach((p, i) => { const q = h[(i + 1) % 12]; this.line2({ u: p[0], v: p[1], d: d + .03 }, { u: q[0], v: q[1], d: d + .03 }, 3, null); });
       return this;
+    }
+    // someone standing, seen from behind (part of the picture: they stay). paper: they hold up a strip of white paper; robe: a priest
+    // in a long robe with wide sleeves (in the colour of the coat) and a black cap
+    stand(x, y, z, s = .62, coat = '#5f7a8c', o = {}) {
+      const c = proj([x, y, z]), d = c.d + .2, k = matOf(coat), P = L => L.map(([a, b]) => [c.u + a * s, c.v - b * s]), legs = matOf(o.legs || '#4a4d57');
+      if (o.robe) {
+        for (const s of [-1, 1]) this.sheet(P([[.1 * s, .76], [.17 * s, .72], [.33 * s, .4], [.3 * s, .2], [.12 * s, .32]]), d + (s < 0 ? .012 : 0), paint(s < 0 ? k.l : k.r, s < 0 ? k.nl : k.nr), 3);
+        this.sheet(P([[-.2, .02], [.2, .02], [.15, .5], [.13, .78], [-.13, .78], [-.15, .5]]), d + .006, paint(k.l, k.nl), 2); this.raw(ring(c.u, c.v - .88 * s, .1 * s, 10), [0, 0, d + .02], paint('#4d413b', '#23272e'));
+        this.sheet(P([[-.11, .88], [.11, .88], [.09, 1.02], [.04, 1.14], [-.06, 1.14], [-.1, 1.02]]), d + .025, paint('#2f3136', '#15181f'), 3); this.casts.push([ring(x, y, .2 * s, 6), z, z + s]); return this;
+      }
+      this.sheet(P([[-.11, .01], [.11, .01], [.12, .42], [-.12, .42]]), d, paint(legs.l, legs.nl), 3); this.sheet(P([[-.16, .34], [.16, .34], [.18, .66], [.1, .8], [-.1, .8], [-.18, .66]]), d + .01, paint(k.l, k.nl));
+      const h = ring(c.u, c.v - .9 * s, .105 * s, 10); this.raw(h, [0, 0, d + .02], paint(o.hair || '#4d413b', '#23272e')); h.forEach((p, i) => { const q = h[(i + 1) % 10]; this.line2({ u: p[0], v: p[1], d: d + .03 }, { u: q[0], v: q[1], d: d + .03 }, 3, null); });
+      if (o.paper) this.sheet(P([[.17, .74], [.27, .78], [.25, 1.16], [.15, 1.12]]), d + .04, paint('#faf7ef', '#a9a59b')); this.casts.push([ring(x, y, .14 * s, 6), z, z + .9 * s]);
+      return this;
+    }
+    // a fire of crossed logs on the ground, s high; its flames move, and light the place after dark
+    fire(x, y, z, s = .8) {
+      for (const [a, b] of [[-.42, -.1], [.42, .1], [-.1, .42], [.12, -.42]]) this.beam([x + a * s, y + b * s, z], [x - a * s * .25, y - b * s * .25, z + s * .42], s * .12, 'wood', { w: 2 });
+      this.life.push({ kind: 'fire', at: proj([x + .05 * s, y + .05 * s, z + .1 * s]), s }); this.glow([x, y, z + s * .5], 1.8 * s, .8, { core: false }); return this.pool(x, y, 2.4 * s, .45);
     }
     // steam, smoke
     steam(x, y, z, s = 1) { this.life.push({ kind: 'steam', at: proj([x, y, z]), s }); return this; }
@@ -824,6 +885,7 @@ const Iso = (() => {
   }
   // points round a circle, one of them exactly where a round wall turns away from us
   function ring(x, y, r, n = 32, ry = r) { const P = []; for (let i = 0; i < n; i++) { const a = -Math.PI / 4 + i / n * Math.PI * 2; P.push([x + r * Math.cos(a), y + ry * Math.sin(a)]); } return P; }
+  const row01 = n => Array.from({ length: n }, (_, i) => (i + .5) / n);
   const inPoly = (P, p) => { let s = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], c = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]); if (c === 0) continue; if (s && Math.sign(c) !== s) return false; s = Math.sign(c); } return true; };
   const isConvex = P => { let s = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], c = P[(i + 2) % P.length], k = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(k) < 1e-9) continue; if (s && Math.sign(k) !== s) return false; s = Math.sign(k); } return true; };
   // a plan cut into convex parts (ear clipping); wound like area() > 0
@@ -1007,7 +1069,10 @@ const Iso = (() => {
     const slabTop = G ? [[G.x0, G.y0], [G.x1, G.y0], [G.x1, G.y1], [G.x0, G.y1]].map(([x, y]) => { const p = proj([x, y, 0]); return [p.u, p.v]; }) : null;
     const horizon = G ? Y(V(G.x0, G.y0, 0)) : 0;
     const mid = G ? proj([(G.x0 + G.x1) / 2, (G.y0 + G.y1) / 2, 0]) : { u: (x0 + x1) / 2, v: y1 };
-    const strokes = chain(lines, X, Y);
+    const lightsOf = (m, lights) => `<g class="iso-lights">${lights.map(l => `<path style="--p:${l.late.toFixed(2)}" fill="url(#${id}w)" d="${l.parts.map(poly).join('')}"${l.soft ? ` opacity="${l.soft}"` : ''}/>`).join('')}` +
+      `${m.glows.map(g => glowOf(g, id, X, Y, S)).join('')}${m.signs.filter(s => s.lit).map(s => signOf(s, X, Y, S, true)).join('')}</g>`;
+    const inkOf = (m, lines) => { const strokes = chain(lines, X, Y); return `<g class="iso-strokes">${[1, 2, 3, 4].map(k => strokes[k] ? `<path class="w${k}" d="${strokes[k]}"/>` : '').join('')}${m.signs.map(s => signOf(s, X, Y, S)).join('')}<g class="iso-life">${livesOf(m, X, Y, S)}</g></g>`; };
+    const layerOf = ({ when, m }) => { const f = cutThrough(m, m.faces), o = order(f); return `<g class="iso-by-${when}"><g class="iso-fills">${washed(o.filter(g => g.base))}${washed(o.filter(g => !g.base))}</g>${lightsOf(m, clearLights(m, f))}${inkOf(m, hideLines(m, f))}</g>`; };
     const defs = `<defs><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4BC72"/><stop offset="1" stop-color="#E07E3C"/></linearGradient>` +
       `<radialGradient id="${id}g"><stop offset="0" stop-color="#FFD9A0" stop-opacity=".85"/><stop offset=".22" stop-color="#F4BC72" stop-opacity=".42"/><stop offset="1" stop-color="#E07E3C" stop-opacity="0"/></radialGradient>` +
       `<radialGradient id="${id}r"><stop offset="0" stop-color="#FF8A70"/><stop offset=".35" stop-color="#E5533C" stop-opacity=".6"/><stop offset="1" stop-color="#E5533C" stop-opacity="0"/></radialGradient>` +
@@ -1019,14 +1084,12 @@ const Iso = (() => {
     const svg = `<svg class="iso" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true" focusable="false">${defs}` +
       `<g class="iso-shadow"><ellipse class="iso-halo" cx="${X(mid.u)}" cy="${Y(mid.v)}" rx="${halo.toFixed(0)}" ry="${(halo * .62).toFixed(0)}" fill="url(#${id}h)"/><g clip-path="url(#${id}s)"><path class="iso-cast" data-on="ground"/></g></g>` +
       `<g class="iso-fills">${washed(base)}${slabTop ? `<path class="iso-cast" data-on="slab" clip-path="url(#${id}t)"/>` : ''}${chunks.join('')}</g>` +
-      `<g class="iso-lights">${lights.map(l => `<path style="--p:${l.late.toFixed(2)}" fill="url(#${id}w)" d="${l.parts.map(poly).join('')}"${l.soft ? ` opacity="${l.soft}"` : ''}/>`).join('')}` +
-        `${m.glows.map(g => glowOf(g, id, X, Y, S)).join('')}${m.signs.filter(s => s.lit).map(s => signOf(s, X, Y, S, true)).join('')}</g>` +
-      `<g class="iso-strokes">${[1, 2, 3, 4].map(k => strokes[k] ? `<path class="w${k}" d="${strokes[k]}"/>` : '').join('')}${m.signs.map(s => signOf(s, X, Y, S)).join('')}<g class="iso-life">${livesOf(m, X, Y, S)}</g></g></svg>`;
-    return { svg, w, h, scale: S, horizon, base: G ? Y(V(G.x1, G.y1, -G.D)) : h, middle: [X(mid.u), Y(mid.v)], shade: { casts: m.casts, drop: G ? G.D : 0, catch: m.catch, X, Y, hull: true } };
+      `${lightsOf(m, lights)}${inkOf(m, lines)}${m.layers.map(layerOf).join('')}</svg>`;
+    return { svg, w, h, scale: S, horizon, base: G ? Y(V(G.x1, G.y1, -G.D)) : h, middle: [X(mid.u), Y(mid.v)], shade: { casts: m.casts.concat(...m.layers.filter(l => l.when === 'day').map(l => l.m.casts)), drop: G ? G.D : 0, catch: m.catch, X, Y, hull: true } };
   }
   function glowOf(g, id, X, Y, S) {
     const x = X(g.u), y = Y(g.v), r = (g.r * S).toFixed(1), ry = (g.ry * S).toFixed(1);
-    return `<g${g.blink ? ' class="iso-blink"' : ''} opacity="${g.a}"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}" fill="url(#${id}${g.red ? 'r' : 'g'})"/>${g.core ? `<circle cx="${x}" cy="${y}" r="${(S * .055).toFixed(1)}" fill="${g.red ? '#FFB3A0' : '#FFEBC8'}"/>` : ''}</g>`;
+    return `<g${g.blink ? ' class="iso-blink"' : g.flash ? ` class="iso-flash ${g.flash}"` : ''} opacity="${g.a}"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}" fill="url(#${id}${g.red ? 'r' : 'g'})"/>${g.core ? `<circle cx="${x}" cy="${y}" r="${(S * .055).toFixed(1)}" fill="${g.red ? '#FFB3A0' : '#FFEBC8'}"/>` : ''}</g>`;
   }
   function signOf(s, X, Y, S, lit) {
     const m = s.side === 'y' ? [C, .5, 0, 1] : s.side === 'x' ? [C, -.5, 0, 1] : [C, -.5, C, .5], px = s.size * S / .72;
@@ -1130,6 +1193,7 @@ const Iso = (() => {
       if (l.kind === 'birds') { let b = ''; for (let i = 0; i < l.n; i++) b += `<g transform="translate(${(i * S * .5 * (i % 2 ? 1 : -.8)).toFixed(1)} ${(i * S * .24).toFixed(1)}) scale(${(S * .62).toFixed(1)})"><g class="iso-wing" style="animation-delay:${-i * .23}s">${FIG.bird()}</g></g>`; out += `<g class="iso-fly" style="--go:${(l.span * S).toFixed(0)}px;animation-duration:${l.secs}s" transform="translate(${at(l.at)})"><g>${b}</g></g>`; continue; }
       if (l.kind === 'ripples') { const [a, b, c, d] = l.box; let t = ''; for (let i = 0; i < l.n; i++) { const x = a + (c - a) * (.08 + .8 * m.rnd()), y = b + (d - b) * (.08 + .8 * m.rnd()), p = proj([x, y, l.z]), q = proj([Math.min(c, x + .5), y, l.z]); t += `<path class="ln iso-ripple" style="animation-delay:${(-m.rnd() * 5).toFixed(1)}s" d="M${at(p)}L${at(q)}"/>`; } out += t; continue; }
       if (l.kind === 'steam') { out += `<g transform="translate(${at(l.at)})">${[0, 1, 2].map(i => `<path class="ln iso-steam" style="animation-delay:${-i * 1.3}s" d="M${(i - 1) * 4 * l.s} 0c${-3 * l.s} ${-5 * l.s} ${3 * l.s} ${-7 * l.s} 0 ${-12 * l.s}"/>`).join('')}</g>`; continue; }
+      if (l.kind === 'fire') { out += `<g transform="translate(${at(l.at)}) scale(${sc})"><g class="iso-flame">${P('M-.3 0C-.42-.3-.2-.42-.2-.66C-.08-.58-.04-.48-.04-.4C.04-.62 0-.84 .1-1.02C.16-.74.36-.5.3-.22C.28-.1.22 0 .14 0Z', '#ec9450', '#f29a48')}</g><g class="iso-flame b">${P('M-.16 0C-.24-.2-.08-.28-.06-.44C.04-.34.02-.3.06-.24C.12-.32.1-.42.14-.5C.24-.3.24-.1.12 0Z', '#f7d27c', '#ffe6a4', 'stroke="none"')}</g></g>`; continue; }
       if (l.kind === 'sitcat') { out += `<g transform="translate(${at(l.at)}) scale(${sc})">${FIG.sitcat()}</g>`; continue; }
       const way = l.pts.map(p => [X(p.u), Y(p.v)]);
       let body;

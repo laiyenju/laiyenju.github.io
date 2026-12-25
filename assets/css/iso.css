@@ -38,6 +38,10 @@
 .iso-sign{stroke:none;font-family:"Inter",system-ui,sans-serif}
 .iso-strokes .iso-sign{fill:color-mix(in oklab,var(--n,#141922) calc(var(--dusk)*100%),var(--d,#1A1918))}
 
+/* 5 what is there only after dark or only by day (iso-svg.js only): it comes and goes with the dusk */
+.iso-by-night{opacity:clamp(0,calc(var(--dusk)*4 - 2),1)}
+.iso-by-day{opacity:clamp(0,calc(2 - var(--dusk)*4),1)}
+
 /* what moves (inside 4): people, animals, flags, water. Runs in CSS and iso-svg.js play(); none of it with reduced motion */
 .iso-life{stroke-width:var(--w2)}
 .iso-life .ln{fill:none}
@@ -60,10 +64,17 @@
 @keyframes iso-ripple{0%{transform:translateX(-5px);opacity:0}50%{opacity:calc(.8 - var(--dusk)*.5)}100%{transform:translateX(5px);opacity:0}}
 .iso-steam{opacity:0;animation:iso-steam 4s ease-out infinite}
 @keyframes iso-steam{0%{transform:translateY(3px);opacity:0}30%{opacity:.5}100%{transform:translateY(-14px);opacity:0}}
+.iso-flame{animation:iso-flame .55s ease-in-out infinite alternate;transform-origin:0 0}
+.iso-flame.b{animation-duration:.4s;animation-delay:-.2s}
+@keyframes iso-flame{from{transform:scale(1.06,.9) skewX(-3deg)}to{transform:scale(.92,1.12) skewX(5deg)}}
 .iso-float>g{animation:iso-float 3.4s ease-in-out infinite alternate}
 @keyframes iso-float{to{transform:translateY(1.6px)}}
 .iso-blink{animation:iso-blink 2.8s ease-in-out infinite}
 @keyframes iso-blink{0%,100%{opacity:1}50%{opacity:.15}}
+.iso-flash{animation:iso-flash-white 20s linear infinite}
+.iso-flash.red{opacity:0;animation-name:iso-flash-red}
+@keyframes iso-flash-white{0%,5%,29%,34%,59%,100%{opacity:.12}2%,31%{opacity:1}}
+@keyframes iso-flash-red{0%,59%,68%,100%{opacity:0}62%{opacity:1}}
 
 /* a specimen: always by day, nobody in it, and no shadow beyond its own ground */
 .is-print{--dusk:0;--lit:0;--sun:1}
