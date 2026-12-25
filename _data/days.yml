@@ -125,6 +125,145 @@
   did: walked through the giant gate of Hongmun Hall
   map: Hongik University, Seoul
 
+# Izumo and Matsue, Japan, November 2024, the month when the gods gather there (dates from the photos, in the order they were taken)
+- date: "2024-11-09"
+  scene: bukeyashiki
+  coords: [35.4788, 133.0507]
+  name: Buke Yashiki Samurai Residence
+  zh: 松江 武家屋敷
+  place: Shiomi Nawate, Matsue
+  did: went through the long gate of a samurai house
+  with: [詹, 蘋果, a younger brother]
+  map: 武家屋敷 松江市北堀町305
+- date: "2024-11-09"
+  scene: hearn
+  coords: [35.4793, 133.0491]
+  name: Lafcadio Hearn Memorial Museum
+  zh: 小泉八雲紀念館
+  place: Shiomi Nawate, Matsue
+  did: went looking for ghost stories
+  with: [詹, 蘋果, a younger brother]
+  extra: Hearn came to Matsue in 1890, and retold Japan's old tales in English.
+  map: 小泉八雲記念館 松江市
+- date: "2024-11-09"
+  scene: matsuejo
+  coords: [35.4751, 133.0507]
+  name: Matsue Castle
+  zh: 松江城
+  place: Tonomachi, Matsue
+  did: stood below the black castle
+  with: [詹, 蘋果, a younger brother]
+  extra: Its keep is one of only twelve originals left in Japan.
+  map: 松江城 松江市殿町
+- date: "2024-11-10"
+  scene: kaguraden
+  coords: [35.4012, 132.6838]
+  name: Izumo Taisha Kaguraden
+  zh: 出雲大社 神樂殿
+  place: Taisha, Izumo
+  did: stood under the great straw rope
+  with: [詹, 蘋果, a younger brother]
+  extra: It is 13.6 m long and weighs 5.2 tonnes.
+  map: 出雲大社 神楽殿
+- date: "2024-11-10"
+  scene: izumotaisha
+  coords: [35.4019, 132.6854]
+  name: Izumo Taisha
+  zh: 出雲大社
+  place: Taisha, Izumo
+  did: walked around the fence of the main hall
+  with: [詹, 蘋果, a younger brother]
+  extra: At 24 m, it is the tallest shrine hall in Japan.
+  map: 出雲大社 御本殿
+- date: "2024-11-10"
+  scene: hinomisaki
+  coords: [35.4339, 132.6292]
+  name: Izumo Hinomisaki Lighthouse
+  zh: 出雲日御碕燈塔
+  place: Hinomisaki, Izumo
+  did: sat on the steps for a group photo
+  with: [詹, 蘋果, a younger brother]
+  extra: At 43.65 m, it is the tallest stone lighthouse in Japan.
+  map: 出雲日御碕灯台
+- date: "2024-11-10"
+  scene: hinomisakijinja
+  coords: [35.4296, 132.6293]
+  name: Hinomisaki Shrine
+  zh: 日御碕神社
+  place: Hinomisaki, Izumo
+  did: prayed at the red hall among the pines
+  with: [詹, 蘋果, a younger brother]
+  map: 日御碕神社 出雲市
+- date: "2024-11-10"
+  scene: inasa
+  coords: [35.4008, 132.6721]
+  name: Inasa Beach
+  zh: 稻佐之濱
+  place: Taisha, Izumo
+  did: waited by the sea for the gods
+  with: [詹, 蘋果, a younger brother]
+  extra: On the tenth day of the tenth lunar month, they are welcomed ashore here from all over Japan.
+  map: 稲佐の浜 弁天島
+- date: "2024-11-11"
+  scene: yaegaki
+  coords: [35.4290, 133.0737]
+  name: Yaegaki Shrine
+  zh: 八重垣神社
+  place: Sakusa, Matsue
+  did: stood around the Mirror Pond
+  with: [詹, 蘋果, a younger brother]
+  extra: People float a paper fortune on it with a coin on top, and wait for it to sink.
+  map: 八重垣神社 松江市
+- date: "2024-11-11"
+  scene: kamosu
+  coords: [35.4255, 133.0843]
+  name: Kamosu Shrine
+  zh: 神魂神社
+  place: Oba, Matsue
+  did: saw the oldest hall in the Izumo style
+  with: [詹, 蘋果, a younger brother]
+  extra: It was the day of the shrine's own festival for the visiting gods.
+  map: 神魂神社 松江市
+- date: "2024-11-11"
+  scene: tsunagarune
+  coords: [35.4181, 133.0090]
+  name: Tsunagarune
+  zh: 繋がる根
+  place: Tamatsukuri, Matsue
+  did: had lunch at the counter
+  with: [詹, 蘋果, a younger brother]
+  extra: The doughnuts were delicious, and the owner is a great cook and very kind.
+  map: ほっこり食堂 繋がる根 松江市玉湯町玉造1221-8
+- date: "2024-11-11"
+  scene: tamatsukuriyu
+  coords: [35.4137, 133.0118]
+  name: Tamatsukuriyu Shrine
+  zh: 玉作湯神社
+  place: Tamatsukuri, Matsue
+  did: walked up through the hot-spring town
+  with: [詹, 蘋果, a younger brother]
+  extra: The stone torii stands at the end of it.
+  map: 玉作湯神社 松江市
+- date: "2024-11-11"
+  scene: yuushien
+  coords: [35.4906, 133.1753]
+  name: Yuushien Garden
+  zh: 由志園
+  place: Daikon Island, Matsue
+  did: walked under the lit-up maples
+  with: [詹, 蘋果, a younger brother]
+  map: 由志園 松江市八束町
+- date: "2024-11-12"
+  scene: adachi
+  coords: [35.3800, 133.1941]
+  name: Adachi Museum of Art
+  zh: 足立美術館
+  place: Furukawa, Yasugi
+  did: took pictures of the garden
+  with: [詹, 蘋果, a younger brother]
+  extra: Its founder said that a garden, too, is a painting.
+  map: 足立美術館 安来市
+
 # A family trip to Fukuoka, Japan, spring 2025 (dates from the photos, in the order they were taken)
 - date: "2025-04-27"
   scene: kihinkan
