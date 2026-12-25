@@ -126,13 +126,14 @@ const Iso = (() => {
   class Model {
     constructor(seed = 7) {
       this.faces = []; this.edges = new Map(); this.casts = []; this.catch = []; this.lights = []; this.glows = []; this.signs = []; this.life = []; this.layers = [];
-      this.rnd = dice(seed); this.seq = 0; this.foot = null; this.ground = null;
+      this.rnd = dice(seed); this.seq = 0; this.fine = 1e-4; this.foot = null; this.ground = null;
     }
     /* what is there only after dark ('night') or only by day ('day'): a rite in the evening, people on a beach by day. fn draws it
        with a Model of its own, which is laid over the rest: nothing of the rest may stand in front of it */
     only(when, fn) { const l = new Model(this.layers.length * 17 + 5); fn(l); this.layers.push({ when, m: l }); return this; }
     // a little nearer than what it is laid on: windows on a wall, a rug on a floor, in the order they are drawn
-    lift() { return ++this.seq * 1e-4; }
+    // (a model of thousands of parts sets `fine` to a smaller step: what it lays on a wall late would come through a roof before it)
+    lift() { return ++this.seq * this.fine; }
 
     /* ---- the two things everything is made of ---- */
     // a flat convex face from points in space. o: w (its outline: a number, or one for each side), on (laid on another face),
@@ -625,6 +626,84 @@ const Iso = (() => {
       this.casts.push([[[h - W / 2, c - r * .6], [h + W / 2, c - r * .6], [h + W / 2, c + r * .6], [h - W / 2, c + r * .6]], z - r, z + r]);
       return this;
     }
+    /* The great straw rope of Izumo: two strands of straw, thick as a person, twisted round each other; its ends run out thin and rise to
+       the log it hangs from. Along x, in front of a wall that looks along +y. c: its axis, h: its middle, z: the height of its
+       middle, W: its length, r: its greatest radius. o: n (how many turns of a strand are seen), sag (how much higher its ends
+       are), pole (the height of the log), cords, tassels, shide (where along it, 0 to 1), mat (straw), tuft (the tassels), cord, log */
+    greatRope(c, h, z, W, r, o = {}) {
+      const mat = o.mat || '#dcc79a', tuft = o.tuft || mat, cord = o.cord || mat, n = o.n || 4.6, g = W / n, a0 = 2.5, a1 = -.95, K = 12, S = 8, far = 1.75, L = h - W / 2, E = h + W / 2, turns = Math.ceil(n + far);
+      const F = x => Math.max(0, Math.min(1, (x - L) / W)), size = x => r * (.17 + .83 * Math.max(0, Math.sin(Math.PI * F(x) ** .92)) ** .62), axis = x => z + (o.sag || .5) * Math.abs(2 * F(x) - 1) ** 2.4;
+      const at = (i, u, v) => { const x = Math.max(L, Math.min(E, L + g * (i + u - far * (1 - v)))), a = a0 + (a1 - a0) * v, q = size(x) * (.86 + .2 * Math.sin(Math.PI * u) ** .8); return [x, c + q * Math.cos(a), axis(x) + q * Math.sin(a)]; };
+      const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 1e-5, inside = p => p[0] > L + 1e-3 && p[0] < E - 1e-3;
+      for (let i = 0; i < turns; i++) {
+        for (let j = 0; j < S; j++) for (let k = 0; k < K; k++) { const P = [at(i, j / S, k / K), at(i, (j + 1) / S, k / K), at(i, (j + 1) / S, (k + 1) / K), at(i, j / S, (k + 1) / K)], a = a0 + (a1 - a0) * (k + .5) / K, lean = Math.cos(Math.PI * (j + .5) / S) * -1.1; for (const T of [[P[0], P[1], P[2]], [P[0], P[2], P[3]]]) if (apart(T[0], T[1]) && apart(T[1], T[2]) && apart(T[0], T[2])) this.face(T, paintOf(mat, [lean, Math.cos(a), Math.sin(a)].map(v => v / Math.hypot(lean, 1))), { out: [0, Math.cos(a), Math.sin(a)] }); }
+        const line = (f, w, up) => { const Q = Array.from({ length: 13 }, (_, k) => f(k / 12)); for (let k = 0; k < 12; k++) if (inside(Q[k]) || inside(Q[k + 1])) this.edge(Q[k], Q[k + 1], w, null, up); };
+        line(v => at(i, 0, v), 1, .3); for (const u of [.25, .5, .75]) line(v => at(i, u, .04 + v * .92), 3, .04); for (const v of [.16, .33, .5, .67, .84]) line(u => at(i, .04 + u * .92, v), 3, .04);
+        line(u => at(i, u, .01), 1, .1); line(u => at(i, u, .99), 1, .1);
+      }
+      // its two ends: a tuft of loose straw
+      for (const [x, k] of [[L, -1], [E, 1]]) { const q = size(x); this.loft(c, axis(x), ring(0, 0, q, 10), (k < 0 ? [[x - r * .42, 1.25], [x - r * .12, .7], [x + r * .1, 1]] : [[x - r * .1, 1], [x + r * .12, .7], [x + r * .42, 1.2]]), mat, { along: 'x', smooth: true, w: 2, cast: false }); }
+      if (o.pole) {
+        this.loft(c, o.pole, ring(0, 0, r * .16, 12), [[L - r * .35, 1], [E + r * .5, .92]], o.log || 'wood', { along: 'x', smooth: true, w: 2, cast: false });
+        for (const t of o.cords || [.09, .19, .4, .6, .77, .9]) { const x = L + W * t, q = size(x) * 1.09, Q = [[x - .03, c + r * .17, o.pole + r * .06], ...Array.from({ length: 7 }, (_, i) => { const a = 1.2 - i * .32; return [x + i * r * .05, c + q * Math.cos(a), axis(x) + q * Math.sin(a)]; })]; for (let i = 0; i < 7; i++) this.beam([Q[i][0], Q[i][1] + .03, Q[i][2]], [Q[i + 1][0], Q[i + 1][1] + .03, Q[i + 1][2]], Math.max(.078, r * .2), cord, { w: 2, open: true }); }
+      }
+      for (const t of o.tassels || [.31, .52, .73]) {
+        const x = L + W * t, q = size(x), z1 = axis(x) - q * .6, b = r * .86, H = r * 1.24, z0 = z1 - H, Y = c + r * .04, rim = (s, v) => ring(x, Y, b * s, 24).map(p => [...p, v]);
+        this.loft(x, Y, ring(0, 0, b, 24), [[z0, 1], [z0 + H * .16, .93], [z0 + H * .6, .66], [z1, .4]], tuft, { smooth: true, w: 1, cast: false }); this.face(rim(.8, z0 + .004), this.tone(tuft, 'r'), { both: true });
+        const O = rim(.69, z0 + H * .56); for (let i = 0; i < 24; i++) this.edge(O[i], O[(i + 1) % 24], 2, null, .03);
+        for (let i = 0; i < 20; i++) { const a = -.8 + i / 19 * Math.PI, f = s => [x + b * s * Math.cos(a), Y + b * s * Math.sin(a)]; this.edge([...f(1.01), z0], [...f(.95), z0 + H * .14], 3, null, .03); this.edge([...f(.93), z0 + H * .2], [...f(.72), z0 + H * .5], 3, null, .03); if (i % 2) this.edge([...f(.64), z0 + H * .62], [...f(.45), z0 + H * .92], 3, null, .03); }
+      }
+      for (const t of o.shide || [.42, .63]) { const x = L + W * t; this.shide(x, c + size(x) * .72, axis(x) - size(x) * .86, r * .5, 'y', o.paper || 'white'); }
+      this.casts.push([[[L, c - r], [E, c - r], [E, c + r], [L, c + r]], z - r * 1.8, z + r]);
+      return this;
+    }
+    /* The gabled roof of a great shrine hall, its ridge along y, its gable to us (+y): hollow slopes, a thick edge in layers. c: the
+       middle, R: half its width, y0 to y1: its length, z: its eaves, H: how far the ridge rises over them. o: sag (how hollow), lift
+       (how far its eaves rise to both ends), drop (how far it bends down to its verge), bands: its edge on the gable, from the top:
+       [how deep, how far back, material]…, a material may change along it: [[up to t, material]…]; under: the boards below it,
+       wall: { y, mat, z } the gable wall and its foot; plates: the size of its copper plates; courses: lines along a roof of bark.
+       Gives back at(k, t, y, d): the point on side k (-1, 1), t of the way up from the eaves, d deep in it */
+    shrineRoof(c, R, y0, y1, z, H, mat, o = {}) {
+      const sag = o.sag == null ? .3 : o.sag, lift = o.lift || 0, drop = o.drop || 0, vg = o.verge || .45, mid = (y0 + y1) / 2, p = t => t * (1 - sag) + sag * t * t, span = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
+      const up = (t, y) => z + H * p(t) + lift * Math.abs((y - mid) / (y1 - mid)) ** 3 * (1 - t) ** 2 - drop * Math.max(0, 1 - Math.min(y1 - y, y - y0) / vg) ** 2;
+      const raw = (t, y, d) => { const s = H * (1 - sag + 2 * sag * t) / R, q = Math.hypot(1, s); return [R * (1 - t) - d * s / q, up(t, y) - d / q]; }, ends = new Map(), stop = d => { if (!ends.has(d)) { let a = 0, b = 1; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (raw(m, mid, d)[0] > 0) a = m; else b = m; } ends.set(d, a); } return ends.get(d); };
+      const at = (k, t, y, d = 0) => { const e = d ? stop(d) : 1, [x, h] = raw(Math.min(t, e), y, d); return [c + k * (t >= e ? 0 : x), y, h]; };
+      const T = o.T || [0, .08, .18, .3, .44, .58, .72, .86, 1], Y = [y0, y0 + vg * .5, ...span(y0 + vg, y1 - vg, 5), y1 - vg * .5, y1];
+      // on the flat pieces it is made of, so that a line on it is never behind them
+      const cell = (L, v) => { let i = 0; while (i < L.length - 2 && v > L[i + 1]) i++; return [L[i], L[i + 1], (v - L[i]) / (L[i + 1] - L[i])]; }, on = (k, t, y) => { const [ta, tb, s] = cell(T, t), [ya, yb, r] = cell(Y, y), A = at(k, ta, ya), B = at(k, ta, yb), D = at(k, tb, ya), E = at(k, tb, yb); return A.map((v, i) => (v * (1 - r) + B[i] * r) * (1 - s) + (D[i] * (1 - r) + E[i] * r) * s); };
+      const ink = (Q, w, b = .03) => Q.slice(1).forEach((q, i) => this.edge(Q[i], q, w, null, b)), along = (k, t, a, b) => [a, ...Y.filter(y => y > a + 1e-6 && y < b - 1e-6), b].map(y => on(k, t, y)), tilt = H / R, L = Math.hypot(tilt, 1);
+      for (const k of [-1, 1]) for (let i = 0; i + 1 < T.length; i++) for (let j = 0; j + 1 < Y.length; j++) { const P = [at(k, T[i], Y[j]), at(k, T[i], Y[j + 1]), at(k, T[i + 1], Y[j + 1]), at(k, T[i + 1], Y[j])]; for (const Q of [[P[0], P[1], P[2]], [P[0], P[2], P[3]]]) this.face(Q, paintOf(mat, [k * tilt / L, 0, 1 / L]), { out: [k * .2, 0, 1] }); }
+      if (o.plates) { const g = o.plates, n = Math.round(Math.hypot(R, H) / (g * .75)); for (const k of [-1, 1]) for (let i = 0; i < n; i++) { if (i) ink(along(k, i / n, y0 + .03, y1 - .03), 3, .04); if (k > 0) for (let y = y0 + g * (.6 + (i % 2) * .7); y < y1 - .1; y += g * 1.4) this.edge(on(k, i / n, y), on(k, (i + 1) / n, y), 3, null, .04); } }
+      for (const t of o.courses || []) for (const k of [-1, 1]) ink(along(k, t, y0 + .03, y1 - .03), 3, .04);
+      let d = 0;
+      for (const [w, back, mt] of o.bands || [[.2, 0, mat]]) {
+        const e = d + w, yb = y1 - back, parts = Array.isArray(mt) ? mt : [[1, mt]]; let a = 0;
+        for (const [to, q] of parts) { const V = [a, ...T.filter(t => t > a && t < to), to]; for (const k of [-1, 1]) for (let i = 0; i + 1 < V.length; i++) this.face([at(k, V[i], yb, d), at(k, V[i + 1], yb, d), at(k, V[i + 1], yb, e), at(k, V[i], yb, e)], q, { out: [0, 1, 0] }); a = to; }
+        for (const k of [-1, 1]) { ink(T.map(t => at(k, t, yb, e)), w > .1 ? 1 : 2, .01); this.edge(at(k, 0, yb, d), at(k, 0, yb, e), 1); for (const t of back < .08 ? o.joints || [] : []) this.edge(at(k, t, yb, d), at(k, t, yb, e), 3, null, .02); }
+        if (back < .08) for (let j = 0; j + 1 < Y.length; j++) { this.face([at(1, 0, Y[j], d), at(1, 0, Y[j + 1], d), at(1, 0, Y[j + 1], e), at(1, 0, Y[j], e)], parts[0][1], { out: [1, 0, 0] }); this.edge(at(1, 0, Y[j], e), at(1, 0, Y[j + 1], e), w > .1 ? 1 : 2); }
+        d = e;
+      }
+      const u = (o.bands || [[.2]])[0][0], yw = o.wall ? o.wall.y : y0;
+      if (o.under) for (let i = 0; i + 1 < T.length; i++) this.face([at(-1, T[i], yw, u), at(-1, T[i], y1 - .02, u), at(-1, T[i + 1], y1 - .02, u), at(-1, T[i + 1], yw, u)], o.under, { out: [1, 0, -.2] });
+      if (o.wall) { const z0 = o.wall.z, Q = T.map(t => at(1, t, yw, u)), half = v => { for (let i = 0; i + 1 < Q.length; i++) if (v <= Q[i + 1][2]) return Math.max(0, Q[i][0] + (Q[i + 1][0] - Q[i][0]) * Math.max(0, v - Q[i][2]) / (Q[i + 1][2] - Q[i][2]) - c); return 0; }, V = [z0, ...Q.map(q => q[2]).filter(v => v > z0)]; for (let i = 0; i + 1 < V.length; i++) { const a = half(V[i]), b = half(V[i + 1]); this.face(b > 1e-6 ? [[c - a, yw, V[i]], [c + a, yw, V[i]], [c + b, yw, V[i + 1]], [c - b, yw, V[i + 1]]] : [[c - a, yw, V[i]], [c + a, yw, V[i]], [c, yw, V[i + 1]]], o.wall.mat, { out: [0, 1, 0] }); } }
+      for (const k of [-1, 1]) { if (k > 0 || tilt * (1 - sag) < 1) ink(Y.map(y => at(k, 0, y)), 1); for (const y of [y0, y1]) ink(T.map(t => at(k, t, y)), 1); }
+      ink([at(1, 1, y0), at(1, 1, y1)], 2);
+      for (const [q, h] of [[1, .12], [.6, .5], [.15, 1]]) this.casts.push([[[c - R * q, y0], [c + R * q, y0], [c + R * q, y1], [c - R * q, y1]], z - .1, z + H * h]);
+      return at;
+    }
+    // the crest of Izumo Taisha on a wall, r its radius: a hexagon like a tortoise's shell with a flower in it; gold on dark (f on i)
+    crest(side, c, h, z, r, f = '#e2c26a', i = '#33403f') {
+      const hex = q => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 6 + k * Math.PI / 3; return [h + q * Math.cos(a), z + q * Math.sin(a)]; }), dot = (a, b, q) => this.patch(side, c, ring(a, b, q, 6), f);
+      this.patch(side, c, hex(r), f, { w: 2 }); if (r < .07) return this;
+      this.patch(side, c, hex(r * .8), i); if (r > .11) for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 2; dot(h + r * .36 * Math.cos(a), z + r * .36 * Math.sin(a), r * .2); } else dot(h, z, r * .42);
+      return this;
+    }
+    // the end of a shrine's ridge, which looks along +y at y: a block with the crest between curling clouds. z: the top of the roof there, s: how high it is, slope: how steep the roof falls beside it
+    ridgeEnd(c, y, z, s, mat, slope = .6, f, i) {
+      const curl = (x, h, r, k, e) => { const w = r > .12 ? 2 : 3; for (const [q, n] of [[.72, 7], [.42, 6]]) this.path(Array.from({ length: n }, (_, j) => { const a = -.5 + j * .68; return [x + k * r * q * Math.cos(a), e + .012, h + r * q * Math.sin(a)]; }), w); };
+      for (const k of [-1, 1]) for (const [j, [a, r, b]] of [[1.24, .14, .1], [1.02, .2, .13], [.76, .26, .2], [.47, .3, .32]].entries()) { const g = 1.15 / Math.hypot(1, slope), x = c + k * a * g * s, h = z - a * g * s * slope + b * s / g, e = y - .02 - j * .05; this.extrude('y', ring(x, h, r * s, 16), e - s * .26, e, mat, { smooth: true, w: 2, cast: false }); this.draw('y', e, ring(x, h, r * s, 16), 2, true); curl(x, h, r * s, k, e); }
+      const b = s * .34; this.extrude('y', [[c - b * 1.12, z - s * .24], [c + b * 1.12, z - s * .24], [c + b, z + s * .6], [c + b * .74, z + s * .78], [c - b * .74, z + s * .78], [c - b, z + s * .6]], y - s * .3, y + .012, mat, { cast: false }); return this.crest('y', y + .02, c, z + s * .3, s * .25, f, i);
+    }
     // a strip of white paper folded in a zigzag, hung from (x, y, z), s long
     shide(x, y, z, s = .3, side = 'y', mat = 'white') { for (const [k, a] of [[0, 0], [1, .3], [2, -.05], [3, .26]]) { const b = (h, v) => side === 'y' ? [x + h * s * .62, y, z + v * s] : [y, x - h * s * .62, z + v * s]; this.face([b(a - .2, -k * .24), b(a + .2, -k * .24 - .06), b(a + .16, -k * .24 - .34), b(a - .24, -k * .24 - .28)], mat, { both: true, w: 2, bias: .01 + k * .002 }); } return this; }
     /* The crossed boards (chigi) and the round logs (katsuogi) on the ridge of an old shrine hall. The ridge runs along 'x' or
@@ -635,6 +714,53 @@ const Iso = (() => {
       this.isoBox(...(along === 'y' ? [m - s * .16, Math.min(a, b) - t, z - .06, m + s * .16, Math.max(a, b) + t * 3, z + s * .06] : [Math.min(a, b) - t, m - s * .16, z - .06, Math.max(a, b) + t * 3, m + s * .16, z + s * .06]), mat, H);
       for (let k = 0; k < n; k++) { const q = a + (b - a) * (k + 1) / (n + 1) + t; this.extrude(across, ring(q, z + s * .06 + g, g, 14), m - s * .62, m + s * .62, mat, { smooth: true, w: 2 }); }
       for (const c of [Math.min(a, b), Math.max(a, b)]) for (const k of [-1, 1]) { const p = [m - k * s * .42, z - s * .18], q = [m + k * s * .72, z + s], e = k < 0 ? c : c + t; this.extrude(side, o.level ? [[p[0] - w / 2, p[1]], [p[0] + w / 2, p[1]], [q[0] + w / 2, q[1]], [q[0] - w / 2, q[1]]] : [[p[0], p[1] - w / 2], [p[0], p[1] + w / 2], [q[0], q[1] + w / 2], [q[0], q[1] - w / 2]], e, e + t, mat, H); }
+      return this;
+    }
+    /* The crossed boards of Izumo Taisha: long, clad in metal, each with two slots cut through it, their tips cut upright. They cross over
+       the ridge, which runs along y over m, its top at z; c: where along it, s: how high they rise over it, foot: how far down their feet reach */
+    longChigi(m, c, z, s, foot, mat) {
+      const w = s * .24, t = s * .1, run = .74;
+      for (const k of [-1, 1]) {
+        const y = k < 0 ? c : c + t * 1.1, P = v => [m - k * foot * run + k * (foot + s) * run * v, z - foot + (foot + s) * v], at = (v, e) => { const p = P(v); return [p[0], p[1] + e * w]; }, bar = (a, b, lo, hi) => this.extrude('y', [at(a, lo), at(b, lo), at(b, hi), at(a, hi)], y, y + t, mat, { w: 0, cast: false });
+        const S = [[.56, .7], [.77, .91]]; bar(0, S[0][0], -.5, .5); bar(S[0][1], S[1][0], -.5, .5); bar(S[1][1], 1, -.5, .5); for (const [a, b] of S) { bar(a, b, -.5, -.22); bar(a, b, .22, .5); this.draw('y', y + t, [at(a, -.22), at(b, -.22), at(b, .22), at(a, .22)], 2, true); }
+        const O = [at(0, -.5), at(1, -.5), at(1, .5), at(0, .5)]; this.draw('y', y + t, O, 2, true); for (const p of k > 0 ? [O[1], O[2], O[3]] : [O[2], O[3]]) this.path([[p[0], y, p[1]], [p[0], y + t, p[1]]], 2); this.path((k > 0 ? [O[1], O[2], O[3]] : [O[2], O[3]]).map(p => [p[0], y, p[1]]), 2);
+      }
+      this.casts.push([[[m - s * run, c], [m + s * run, c], [m + s * run, c + t * 2], [m - s * run, c + t * 2]], z, z + s]);
+      return this;
+    }
+    // a crooked trunk or bough through points in space, t0 thick at its foot and t1 at its tip
+    bough(pts, t0, t1, mat, o = {}) {
+      const n = pts.length - 1, at = i => pts[Math.max(0, Math.min(n, i))], N = n * 4, S = Array.from({ length: N + 1 }, (_, k) => { const i = Math.min(n - 1, Math.floor(k / 4)), f = k / 4 - i, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)]; return proj(b.map((v, j) => .5 * (2 * v + (c[j] - a[j]) * f + (2 * a[j] - 5 * v + 4 * c[j] - d[j]) * f * f + (3 * v - a[j] - 3 * c[j] + d[j]) * f ** 3))); });
+      const side = S.map((p, k) => { const a = S[Math.max(0, k - 1)], b = S[Math.min(N, k + 1)], L = Math.hypot(b.u - a.u, b.v - a.v) || 1, q = (t0 + (t1 - t0) * k / N) / 2; return [[p.u - (b.v - a.v) / L * q, p.v + (b.u - a.u) / L * q], [p.u + (b.v - a.v) / L * q, p.v - (b.u - a.u) / L * q]]; }), pt = paintOf(mat, [.4, .9, 0]);
+      for (let k = 0; k < N; k++) { const d = Math.max(S[k].d, S[k + 1].d) + .03; this.raw([side[k][0], side[k + 1][0], side[k + 1][1], side[k][1]], [0, 0, d], pt); for (const s of [0, 1]) this.line2({ u: side[k][s][0], v: side[k][s][1], d: d + .02 }, { u: side[k + 1][s][0], v: side[k + 1][s][1], d: d + .02 }, o.w || 2, null); }
+      return this;
+    }
+    // the ridge of a house in Matsue: a course of brown sandstone whose two ends curl up like horns. It lies along 'x' or 'y' on
+    // the line c, from a to b, at height z; s: how high it is
+    hornRidge(along, c, a, b, z, s = .1, mat = '#8d7661', o = {}) {
+      const e = o.e || s * 3, t = o.t || s * .6, P = [[a, z], [b, z], [b + s * .6, z + s * 2.3], [b - s * .3, z + s * 1.5], [b - e, z + s], [a + e, z + s], [a + s * .3, z + s * 1.5], [a - s * .6, z + s * 2.3]];
+      const X = along === 'x', q = t * .9, A = X ? [a, c - q, z] : [c - q, a, z], B = X ? [b, c + q, z + s * .97] : [c + q, b, z + s * .97]; this.isoBox(...A, ...B, mat, { w: 0, cast: false }); // solid inside: nothing shows between its triangles
+      return this.extrude(X ? 'y' : 'x', P, c - t, c + t, mat, { w: 2, cast: false, smooth: true });
+    }
+    // the pantiles of a slope: rows of short waves between its eave and its ridge. a → b: the eave, c → d: the ridge above it (points in space)
+    pantiles(a, b, c, d, rows, gap = .2) {
+      const mix = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t), L = Math.hypot(...a.map((v, i) => v - b[i]));
+      for (let j = 0; j < rows; j++) { const f = (j + .5) / rows, P = mix(a, c, f), Q = mix(b, d, f), n = Math.round(L / gap); for (let i = 0; i < n; i++) if ((i + j) % 2) this.edge(mix(P, Q, i / n), mix(P, Q, (i + 1) / n), 3, null, .02); }
+      return this;
+    }
+    // a gabled roof of the castle town: pantiles, a sandstone ridge with horns. rows: of tiles on a slope; cap: how high the ridge is;
+    // ridge: its stone; gutter: a copper pipe along the eave that looks at us, in this colour
+    matsueRoof(x0, y0, x1, y1, z, h, along, mat, o = {}) {
+      const v = o.over || 0, X = along === 'x', c = X ? (y0 + y1) / 2 : (x0 + x1) / 2, foot = z + .025 - h / ((X ? y1 - y0 : x1 - x0) / 2) * v, top = z + .025 + h, P = (a, b, k) => X ? [a, b, k] : [b, a, k], [a0, a1, e] = X ? [x0 - v, x1 + v, y1 + v] : [y0 - v, y1 + v, x1 + v];
+      this.tileRoof(x0, y0, x1, y1, z, h, along, mat, { over: v, gap: o.gap || .17, wall: o.wall, cap: false }); this.pantiles(P(a0, e, foot), P(a1, e, foot), P(a0, c, top), P(a1, c, top), o.rows || 6, o.gap || .17); this.hornRidge(along, c, a0 + v * .4, a1 - v * .4, top - .03, o.cap || .06, o.ridge);
+      if (o.gutter) { const [p, q] = [P(a0, e, foot - .13), P(a1, e + .07, foot - .05)]; this.isoBox(...p, ...q, o.gutter, { w: 2, cast: false }); }
+      return this;
+    }
+    // weatherboards on a wall with battens over them, n fields between a and b
+    boarding(side, c, a, b, z0, z1, n, mat, rows = 4) {
+      this.rect(side, c, a, z0, b, z1, mat, { w: 2 });
+      for (let i = 0; i <= n; i++) this.draw(side, c, [[a + (b - a) * i / n, z0], [a + (b - a) * i / n, z1]], 2);
+      for (let i = 1; i < rows; i++) this.draw(side, c, [[a, z0 + (z1 - z0) * i / rows], [b, z0 + (z1 - z0) * i / rows]], 3);
       return this;
     }
     // a stone lantern, h high; its lamp comes on after dark
