@@ -660,15 +660,17 @@ flowchart LR
 | 用途 | 函式 |
 |---|---|
 | 量體 | `isoBox`、`prism`（任意平面）、`cyl`、`loft`（一圈一圈疊起來的形狀；每一圈可以平移，`along: 'x'` 是躺著的，例如馬的身體）、`dome`、`gable`（斜屋頂）、`extrude`、`steps`、`beam`、`rock`（天然石） |
-| 立面 | `windowBand`、`curtain`（帷幕牆）、`archWindow`、`facet`（斜面牆上的窗，例如八角塔）、`columns`、`door`、`sign`、`rect`、`patch`、`formwork`（清水混凝土的板縫和螺栓孔） |
-| 屋頂 | `tileRoof`（有瓦線或金屬接縫的斜屋頂，兩端可以切角）、`hipRoof`（四面斜的屋頂；加上弧度和翹起的角就是寺廟的屋頂，也能切平成法式斜屋頂）、`karahafu`（神社門廊的唐破風）、`parapet`、`rail`、`rooftopTank`、`pergola`、`table` |
+| 立面 | `windowBand`、`curtain`（帷幕牆）、`archWindow`、`facet`（斜面牆上的窗，例如八角塔）、`columns`、`door`、`sign`、`rect`、`patch`、`formwork`（清水混凝土的板縫和螺栓孔）、`boarding`（釘著壓條的木板牆） |
+| 屋頂 | `tileRoof`（有瓦線或金屬接縫的斜屋頂，兩端可以切角）、`hipRoof`（四面斜的屋頂；加上弧度和翹起的角就是寺廟的屋頂，也能切平成法式斜屋頂）、`karahafu`（神社門廊的唐破風）、`matsueRoof`（松江老街的屋頂：交錯的瓦、兩端翹起的砂岩屋脊、銅雨槽；由 `tileRoof`、`pantiles`、`hornRidge` 組成）、`parapet`、`rail`、`rooftopTank`、`pergola`、`table` |
 | 外牆設備 | `acUnit`、`fireEscape` |
-| 神社 | `torii`（鳥居）、`stoneLantern`（石燈籠）、`guardian`（狛犬）、`shimenawa`（大注連繩）、`shide`（紙垂）、`chigi`（屋脊上交叉的千木和鰹木） |
-| 植栽、街道 | `planter`、`hedge`、`bush`、`tree`、`lampPost`、`bench`、`scooter`、`bicycle`（停著的單車） |
+| 神社 | `torii`（鳥居）、`stoneLantern`（石燈籠）、`guardian`（狛犬）、`shimenawa`（大注連繩）、`shide`（紙垂）、`chigi`（屋脊上交叉的千木和鰹木）；出雲大社用的：`greatRope`（神樂殿的大注連繩）、`shrineRoof`（檜皮或銅板的大屋頂，屋簷有弧度）、`ridgeEnd`（屋脊兩端的裝飾）、`crest`（神紋）、`longChigi`（很高的千木） |
+| 植栽、街道 | `planter`、`hedge`、`bush`、`tree`、`bough`（彎曲、越來越細的樹幹或樹枝）、`lampPost`、`bench`、`scooter`、`bicycle`（停著的單車） |
 | 燈 | `light`、`lamp`、`glow`、`pool`、`beacon`、`lighthouse`（燈塔：每 20 秒閃兩次白、一次紅） |
 | 地面 | `slab`、`lot`、`grid`、`ripples`；`onto`（屋頂上也有影子）；`well`（往下挖的中庭） |
 | 會動的 | `walker`、`cyclist`（騎單車的人）、`animal`、`vehicle`、`flag`、`ferris`（摩天輪）、`birds`、`ripples`、`steam`、`fire`（篝火）、`cat`；不動的人：`sit`（坐著）、`stand`（站著；`robe`：穿長袍的神職） |
 | 只在晚上或白天有的 | `only('night', n => …)`、`only('day', d => …)`：裡面用 `n`、`d` 畫，方法和 `m` 一樣。畫在其他東西的上面，所以前面不能有東西擋住它。例：`SCENES.inasa` 的神迎神事只在天黑後出現，白天是參拜的人 |
+
+零件很多的模型（幾千個面）在 `build` 的第一行寫 `m.fine = 1e-5`（預設 `1e-4`）：後畫的東西會往前浮一點點，零件太多時浮得太高，牆上的線會穿出屋頂。例：`SCENES.izumotaisha`。
 
 範例：`SCENES.walkup` 用到大部分的屋頂和外牆元件，做新模型時可以參考。好幾個模型共用的小東西寫在 `scenes.js` 最上面，例如 `warm`（晚上仍然是暖色）、`planks`（木板）、`rubble`、`ashlar`（石牆）、`cloudPine`（庭園的松樹）。
 
