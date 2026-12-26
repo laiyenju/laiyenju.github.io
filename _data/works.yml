@@ -7,7 +7,10 @@
 #   text above also says, or that Yen can show. Leave it out and the page is one column.
 # Optional, a drawing of the product's screen: panel (title, head, count, rows of kind and found, action, button, foot,
 #   caption). It is example data; the caption must say so.
+# Optional, wip: true while the text still needs work: the website shows only year, title and sub, with a link to Yen's
+#   GitHub. The rest is left out of the pages (this file is still public on GitHub). Delete the line to open the work.
 - slug: readwise-to-remarkable
+  wip: true
   year: "2026"
   title: Readwise → reMarkable
   sub: reMarkable Hack series
@@ -24,6 +27,7 @@
     - label: Stack
       value: Readwise Reader · GitHub Actions · EPUB and PDF · Google Drive · reMarkable 2
 - slug: design-lint
+  wip: true
   year: "2026"
   title: Design Lint
   sub: A Figma plugin that checks designs against the design system
@@ -54,6 +58,7 @@
     foot: Checked against the approved library
     caption: A drawing of the plugin, with example data. Not a screenshot.
 - slug: fubon-design-system
+  wip: true
   year: "2024–25"
   title: Fubon Digital Experience
   sub: A design system for one customer experience
@@ -71,6 +76,7 @@
       value: Designers and engineers.
   url: https://github.com/laiyenju/portfolio
 - slug: vibe-check
+  wip: true
   year: "2025"
   title: Vibe Check in Action
   sub: How well AI tools turn a design idea into a working interface
@@ -89,6 +95,7 @@
   url: https://www.figma.com/deck/vrzBeWCaFCrrbcEfoR7bUF
   url_label: open the presentation
 - slug: genie-ai
+  wip: true
   year: "2023–24"
   title: Genie AI
   sub: AI analytics for marketing teams
