@@ -16,6 +16,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 |---|---|
 | 發布一篇文章 | 3.1、2.2 |
 | 加一件作品 | 2.3.1 |
+| 開放一件施工中的作品（或先關起來） | 2.3.1 的 `wip` |
 | 分享一件作品、改分享卡片 | 3.2 |
 | 加一個去過的地方 | 2.3.2 |
 | 加一棟新的建築模型 | 3.6 |
@@ -147,6 +148,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 ```yaml
 - slug: design-lint          # 網址用，英文小寫和 -
+  wip: true                  # 選填。施工中：網站上只看得到 year、title、sub。刪掉這一行就開放
   year: "2026"               # 文字，可以寫 "2024–25"
   title: Design Lint
   sub: 一句話說明           # 分享卡片上也有
@@ -165,6 +167,10 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
   panel: …                   # 選填。畫出來的產品畫面，欄位照 design-lint 那一筆
 ```
 
+- **施工中**（`wip: true`）：內容還要打磨時用，一件一件開關。目前五件都是（第 4 節）。
+  - 網站只讓人知道有這件作品：清單和 `/works/<slug>/` 只有年份、標題、`sub`，加上一句 `Under construction. More on GitHub ↗`，連到 GitHub 個人頁。文字和連結在 `day.js` 的 `WIP`。
+  - 清單上那一列不能點。有其他作品開放時，它的標題變成灰色。
+  - 其他欄位不會寫進網頁（`home.html`）。但這個 repo 是公開的，`works.yml` 在 GitHub 上仍然讀得到：不能公開的內容不要寫進來。
 - **眉批**（`marginalia`）：第 1、2、3 則分別放在 The problem、What Yen did、The result 旁邊，多的都放在最後一段旁邊。編號 `[01]` 自動加。只寫上面的文字也說到的、或能證明的事實。
 - **產品畫面**（`panel`）：`title`、`head`、`count`、`rows`（每列 `kind`、`found`）、`action`、`button`、`foot`、`caption`。內容是範例，`caption` 要說清楚不是截圖。
 - 樣子見 2.5.3「作品頁」。
@@ -251,7 +257,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `Clear` | terminal 有輸出時才出現（`.has-log`） |
 | 輸出 | 出現在首頁的下面（`.term`），第一次執行指令才打開（`openTerm`） |
 | 執行指令 | 三拍：捲到頂部那條線下方 → 一個字一個字打出指令 → 輸出一列一列淡入（`run`、`focusLine`、`reveal`）。在作品、文章裡執行時，先回到首頁 |
-| 清單 | 點一列立刻打開，不打字。⌘／Ctrl 點或中鍵點：在新分頁打開文章頁 |
+| 清單 | 點一列立刻打開，不打字（施工中的作品不能點，2.3.1）。⌘／Ctrl 點或中鍵點：在新分頁打開文章頁 |
 | `clear` | 清空、捲回頂端、收起來（`clearTerm`）。從其他畫面回到首頁時也清空；回到清單（`← Work`、`← Notes`、上一頁）時保留清單 |
 
 #### 閱讀畫面
@@ -532,7 +538,7 @@ Timeline 的靜止版沒有柴犬和貓。
 
 - 900px 以上：左邊 68% 是主文，右邊 26% 是眉批，中間一條從頂部到底的細線。最寬 960px。
 - 900px 以下：每則眉批變成一小塊，放在它說的那一段後面。
-- 沒有 `marginalia`：單欄置中，680px。
+- 沒有 `marginalia`，或是施工中（`wip`，2.3.1）：單欄置中，680px。
 
 #### 2.5.4 文章頁
 
@@ -781,3 +787,4 @@ node scripts/check-days/check.js --all                   # 每一天，約 6 分
 | # | 項目 | 狀況 | 建議 |
 |---|------|------|------|
 | 1 | `published/2026-03-08-hello.md` | 範例文章。已加 `sitemap: false`（不在清單、sitemap，有 `noindex`），網址仍可直接打開 | 第一篇正式文章上線後刪除 |
+| 2 | 作品集的內容（`_data/works.yml`） | 五件都是 `wip: true`：網站上看不到詳細內容（2.3.1） | 打磨好一件，就刪掉那一件的 `wip: true`。全部開放後刪掉這一列 |

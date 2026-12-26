@@ -18,14 +18,15 @@
 </head>
 <body>
 {% comment %}Being in published/ is the publish signal (see README); `sitemap: false` keeps a page out of the list.
-  Notes, works, places and small things go to the page as JSON; assets/js/day.js draws everything from it.{% endcomment %}
+  Notes, works, places and small things go to the page as JSON; assets/js/day.js draws everything from it.
+  A work with `wip: true` goes in with its year, title and sub only, so its text is not in the page either.{% endcomment %}
 {% assign notes = site.pages | where_exp: "p", "p.path contains 'published/'" | where_exp: "p", "p.sitemap != false" | sort: "date" | reverse %}
 {% assign home = site.pages | where: "url", "/" | first %}
 <script type="application/json" id="site-data">
 {
   "title": {{ home.title | default: site.title | jsonify }},
   "notes": [{% for n in notes %}{ "date": {{ n.date | date: "%Y-%m-%d" | jsonify }}, "title": {{ n.title | jsonify }}, "sub": {{ n.subtitle | default: n.description | default: "" | jsonify }}, "lang": {{ n.lang | default: site.lang | jsonify }}, "url": {{ n.url | relative_url | jsonify }} }{% unless forloop.last %},{% endunless %}{% endfor %}],
-  "works": {{ site.data.works | jsonify }},
+  "works": [{% for w in site.data.works %}{% if w.wip %}{ "slug": {{ w.slug | jsonify }}, "year": {{ w.year | jsonify }}, "title": {{ w.title | jsonify }}, "sub": {{ w.sub | jsonify }}, "wip": true }{% else %}{{ w | jsonify }}{% endif %}{% unless forloop.last %},{% endunless %}{% endfor %}],
   "days": {{ site.data.days | jsonify }},
   "little": {{ site.data.little | jsonify }}
 }

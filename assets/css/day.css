@@ -294,11 +294,13 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 .case dd { margin: 0; }
 /* notes and works: one list. Date or year | title, a quieter line under the title, a hairline between rows */
 .ls { display: grid; border-top: 1px solid var(--rule); margin-top: 6px; }
-.ls a, .ls button { display: grid; grid-template-columns: 6.6em minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: baseline;
+.ls a, .ls button, .ls .wip { display: grid; grid-template-columns: 6.6em minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: baseline;
   width: 100%; padding: 14px 0; border-bottom: 1px solid var(--rule); text-align: left; text-decoration: none; }
 .ls .d { color: var(--accent-ink); font: 14px/1.7 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ls .t { font: 25px/1.25 var(--serif); letter-spacing: -.008em; }
 .ls .r { grid-column: 2; font-size: 16px; line-height: 1.5; color: var(--ink-soft); }
+/* a work that is not ready to read does not open (day.js workRow); once others do, its title is quieter than theirs */
+.ls:has(a) .wip .t { color: var(--ink-soft); }
 .ls :lang(zh) .t, .ls [lang|="zh"] .t { font-size: 22px; line-height: 1.5; letter-spacing: .02em; }
 .ls [lang|="zh"] .r { letter-spacing: .02em; }
 /* a picked row turns over, ink ground and paper words, the way a terminal marks a selection. The block reaches 10px past
@@ -311,7 +313,7 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 .ls .was .d, .ls .was .t, .ls .was .r { transition: color .9s ease; }
 /* phones: the date goes above the title, so the title gets the full width */
 @media (max-width: 520px) {
-  .ls a, .ls button { grid-template-columns: minmax(0, 1fr); }
+  .ls a, .ls button, .ls .wip { grid-template-columns: minmax(0, 1fr); }
   .ls .r { grid-column: 1; }
   .case { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
   .case dd { margin-bottom: 10px; }

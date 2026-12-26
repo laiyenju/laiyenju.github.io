@@ -9,7 +9,7 @@ const CITY = siteSky.CITY; // where Yen is: assets/js/sky.js
 // a note's slug is its file name without .html: /published/2026-10-29-markdown-styles.html → #note-2026-10-29-markdown-styles
 const NOTES = (SITE.notes || []).map(n => ({ ...n, slug: decodeURIComponent(n.url.split('/').pop()).replace(/\.html?$/, '') }));
 const WORKS = (SITE.works || []).map(w => ({ slug: w.slug, year: String(w.year || ''), title: w.title, sub: w.sub || '', role: w.role || '',
-  problem: w.problem || '', did: w.did || '', result: w.result || '', url: w.url || '', urlLabel: w.url_label || '', notes: w.marginalia || [], panel: w.panel || null }));
+  problem: w.problem || '', did: w.did || '', result: w.result || '', url: w.url || '', urlLabel: w.url_label || '', notes: w.marginalia || [], panel: w.panel || null, wip: !!w.wip }));
 // this page's address without the work it may have been opened on (works/<slug>.html), and a work's own address
 const HOME_URL = location.pathname.replace(/(works\/[^/]+\/)?(index\.html)?$/, ''), workUrl = slug => HOME_URL + 'works/' + slug + '/';
 const BIO = 'Yen decides what gets built, then builds some of it. Writes about how those decisions get made.';
@@ -316,10 +316,14 @@ const logEl = $('log');
 // Each row carries its language, so Chinese titles get Chinese line breaking and spacing.
 const lsRows = rows => `<div class="ls">${rows.map(r => `<a href="${r.url}" data-run="open notes/${esc(r.slug)}" lang="${esc(r.lang || 'zh-Hant')}"><span class="d">${r.date}</span><span class="t">${esc(r.title)}</span>${r.sub ? `<span class="r">${esc(r.sub)}</span>` : ''}</a>`).join('')}</div>`;
 const line = (t, cls = '') => `<div class="out-line ${cls}">${esc(t)}</div>`;
+// works that are not ready to read (works.yml wip) are only named: their rows do not open, and one line leads to GitHub
+const WIP = 'Under construction. More on <a href="https://github.com/laiyenju" target="_blank" rel="noopener">GitHub ↗</a>';
+const workRow = w => { const words = `<span class="d">${w.year}</span><span class="t">${esc(w.title)}</span><span class="r">${esc(w.sub)}</span>`;
+  return w.wip ? `<div class="wip" lang="en">${words}</div>` : `<a href="${workUrl(w.slug)}" data-run="open works/${w.slug}" lang="en">${words}</a>`; };
 const COMMANDS = {
   'whoami': () => line(BIO.replace(/^Yen /, 'Yen Lai, product manager, ')) + `<div class="out-line mono"><a href="https://github.com/laiyenju" target="_blank" rel="noopener">github</a> · <a href="https://www.linkedin.com/in/laiyenju/" target="_blank" rel="noopener">linkedin</a> · <a href="https://x.com/theYenLai" target="_blank" rel="noopener">x</a></div>`,
   'ls notes': () => NOTES.length ? lsRows(NOTES) : line('No notes yet.'),
-  'ls works': () => WORKS.length ? `<div class="ls">${WORKS.map(w => `<a href="${workUrl(w.slug)}" data-run="open works/${w.slug}" lang="en"><span class="d">${w.year}</span><span class="t">${esc(w.title)}</span><span class="r">${esc(w.sub)}</span></a>`).join('')}</div>` : line('Nothing here yet.'),
+  'ls works': () => WORKS.length ? (WORKS.some(w => w.wip) ? `<div class="out-line">${WIP}</div>` : '') + `<div class="ls">${WORKS.map(workRow).join('')}</div>` : line('Nothing here yet.'),
   'ls': () => line('notes/   works/', 'mono'),
   'whereis yen': () => line(whereNow()),
   'timeline': () => { go2('#timeline'); return line('Opened the timeline.'); },
@@ -332,9 +336,9 @@ const COMMANDS = {
 for (const n of NOTES) COMMANDS['open notes/' + n.slug] = () => { go2('#note-' + n.slug); return line(`Opened ${n.title}.`); };
 for (const w of WORKS) {
   COMMANDS['open works/' + w.slug] = () => { go2('#work-' + w.slug); return line(`Opened ${w.title}.`); };
-  COMMANDS['cat works/' + w.slug] = () => `<div class="out-line"><b>${esc(w.title)}</b> <span class="soft">· ${esc(w.sub)}</span></div><dl class="case">
+  COMMANDS['cat works/' + w.slug] = () => `<div class="out-line"><b>${esc(w.title)}</b> <span class="soft">· ${esc(w.sub)}</span></div>` + (w.wip ? `<div class="out-line">${WIP}</div>` : `<dl class="case">
     <dt>year</dt><dd>${w.year}</dd><dt>role</dt><dd>${esc(w.role)}</dd><dt>problem</dt><dd>${esc(w.problem)}</dd>
-    <dt>what Yen did</dt><dd>${esc(w.did)}</dd><dt>result</dt><dd>${esc(w.result)}</dd></dl>` + (w.url ? `<div class="out-line mono"><a href="${w.url}" target="_blank" rel="noopener">${w.urlLabel || 'open the portfolio'}</a></div>` : '');
+    <dt>what Yen did</dt><dd>${esc(w.did)}</dd><dt>result</dt><dd>${esc(w.result)}</dd></dl>` + (w.url ? `<div class="out-line mono"><a href="${w.url}" target="_blank" rel="noopener">${w.urlLabel || 'open the portfolio'}</a></div>` : ''));
 }
 const ALIASES = { 'ls notes/': 'ls notes', 'ls works/': 'ls works', 'whereis': 'whereis yen', 'cd': 'cd ~', 'cd ..': 'cd ~', 'notes': 'ls notes', 'works': 'ls works', 'about': 'whoami' };
 // plain-language labels on the buttons; the terminal still shows the real command being typed
@@ -512,7 +516,8 @@ function backToList() {
 }
 /* A work: three numbered parts, and in the margin what to take away from them (works.yml marginalia: label, value,
    highlight), each beside the part it stands next to, the ones left over beside the last. On a phone each margin note
-   comes between the parts, where it stands in the page. With no marginalia the page is one column. */
+   comes between the parts, where it stands in the page. With no marginalia the page is one column. A work that is not
+   ready (wip) has one line in their place. */
 const PARTS = [['The problem', 'problem'], ['What Yen did', 'did'], ['The result', 'result']];
 const two = n => String(n).padStart(2, '0');
 function marginFor(w, k) {
@@ -532,9 +537,9 @@ function openWork(slug) {
   if (!w) return;
   ownUrl(pageOf('works', slug));
   endNote();
-  const parts = PARTS.map(([title, key], k) => `<section class="part"><h2>${two(k + 1)} / ${title}</h2><p>${esc(w[key])}</p>${k === PARTS.length - 1 && w.url ? `<p class="out"><a href="${w.url}" target="_blank" rel="noopener">${esc(w.urlLabel || 'open the portfolio')} ↗</a></p>` : ''}</section>${marginFor(w, k)}`).join('');
+  const parts = w.wip ? `<section class="part"><p>${WIP}</p></section>` : PARTS.map(([title, key], k) => `<section class="part"><h2>${two(k + 1)} / ${title}</h2><p>${esc(w[key])}</p>${k === PARTS.length - 1 && w.url ? `<p class="out"><a href="${w.url}" target="_blank" rel="noopener">${esc(w.urlLabel || 'open the portfolio')} ↗</a></p>` : ''}</section>${marginFor(w, k)}`).join('');
   $('readerBody').classList.toggle('has-margin', w.notes.length > 0);
-  $('readerBody').innerHTML = `<header class="work-head"><p class="byline">${esc(w.year)} · ${esc(w.role)}</p><h1>${esc(w.title)}</h1><p class="sub">${esc(w.sub)}</p>${panelOf(w.panel)}</header>${parts}`;
+  $('readerBody').innerHTML = `<header class="work-head"><p class="byline">${[w.year, w.role].filter(Boolean).map(esc).join(' · ')}</p><h1>${esc(w.title)}</h1><p class="sub">${esc(w.sub)}</p>${panelOf(w.panel)}</header>${parts}`;
   // opened from the list in the terminal: going back (← Work) closes the page, and the list is still there underneath
   Object.assign(READ, { kind: 'works', slug: w.slug, fromList: !!logEl.querySelector(`.ls [data-run="open works/${w.slug}"]`) });
   showOverlay(reader);
