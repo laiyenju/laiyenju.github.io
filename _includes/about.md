@@ -1,13 +1,11 @@
 {% comment %}What `whoami` prints in the terminal, in Markdown (README 2.4). The first paragraph has to be enough on its own; the ones after it
 say more. A link to #past-YYYY-MM-DD opens that day's building on this site.{% endcomment %}
-I'm Yen, a product manager in Taipei. I decide what gets built, then I build some of it.
+I'm Yen. I work on AI at a financial group and make [small tools](https://github.com/laiyenju) for myself after work.
 
-I came to technology by way of politics. I studied international relations and political economy in Tainan, and one question from there still opens every project: who decides, and who has to live with it? Years later, in New York, I went to see [the building where countries argue about it](#past-2019-01-23).
+The book that shaped how I think about design is *A Pattern Language*, by Christopher Alexander and his colleagues. It's about towns and houses, and it's written for anyone, not only architects. It goes through problems that keep coming up wherever people live, and what tends to solve them. One of its answers is just a comfortable place to sit by a window. If you make one, people will use it, and nobody has to put up a sign. I'd like the software I make to work like that: you open it and you already know what to do.
 
-In 2018 I looked after the readers of two new Taiwanese newsletters, 科技島讀 and 區塊勢, and built the chatbot that helped them grow. Then I went back to school, for human–computer interaction. Since then I have done user research on the government's job site, design at Ogilvy, and growth at an AI company.
+That's also why this site is full of buildings. When I travel, I plan around the buildings and the history of a place. I'm not going to become a real architect, so software is where I try it out. The places I've been are on [the timeline](#timeline).
 
-Now I work inside a financial group. I brought six of its companies onto one design system, and these days I help the people there put generative AI to real use. The job is part strategy, part building, part talking people into it. I like moving things that don't move easily.
+I don't have a computer science degree. I was a humanities student and studied politics at university. What got me interested in computers was my uncle Danny, who built a PC for my two younger brothers and me and played Age of Empires and Return to Castle Wolfenstein with us. He had polio and walks with crutches and iron leg braces. He also taught himself to program, and wrote accounting software for relatives and friends. I thought that was really cool, and I still do.
 
-After hours I make [small tools](https://github.com/laiyenju) for myself: a Figma plugin that checks a design against its design system, and a nightly job that turns the articles I saved into an issue on my reMarkable, ready every morning.
-
-And I travel for buildings, which ask the same question: somebody decided each one, and other people live with it. I have been to Teshima for [a museum shaped like a drop of water](#past-2025-10-31), to Matsue [to look for ghost stories](#past-2024-11-09-2), and around northern Kyushu with my parents and both my brothers. This site draws the places I've been, and [the timeline](#timeline) has them all.
+So I did the same, later. I taught myself front-end development while I was working, then went to graduate school, where I first came across UI and UX design. I left before finishing the degree and started working as a UX designer. The rest is on [LinkedIn](https://www.linkedin.com/in/laiyenju/).

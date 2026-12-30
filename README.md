@@ -215,7 +215,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 |---|---|---|---|
 | 分頁標題 | `index.md` 的 `title` | `hey, I'm Yen` | |
 | 自我介紹：首頁 | `day.js` 的 `BIO` | `Yen decides what gets built, then builds some of it. Writes about how those decisions get made.`（標題下面，一句一行）。外出地點的那天和過去某天沒有 | `scripts/og/build.js`（首頁卡片，第一人稱）、`_config.yml` 的 `description`、`seo.html` 的 `jobTitle` |
-| 自我介紹：`whoami` | `_includes/about.md` | 第一人稱的六段：第一段自己就要說得清楚，後面是學過什麼、做過什麼、喜歡什麼。Markdown，空一行就是新的一段。連到去過的地方寫 `#past-YYYY-MM-DD`（那天第二棟加 `-2`） | 換工作時和上一列一起看 |
+| 自我介紹：`whoami` | `_includes/about.md` | 第一人稱的五段：第一段自己就要說得清楚，後面是一本書怎麼影響設計、為什麼網站都是建築、對電腦的興趣從哪裡來、怎麼變成 UX 設計師。Markdown，空一行就是新的一段。連到去過的地方寫 `#past-YYYY-MM-DD`（那天第二棟加 `-2`） | 換工作時和上一列一起看 |
 | 社群連結 | `day.js` 的 `COMMANDS.whoami` | github、linkedin、x | `seo.html` 的 `sameAs`、`_config.yml` 的 `author.twitter` |
 | 所在城市 | `sky.js` 的 `HOME`、`TRIPS` | `HOME`：台北（緯度、經度、時區 +8）。`TRIPS`：新加坡，2026-11-15 到 11-22 | 出國時只在 `TRIPS` 加一列：`from`、`to`（第一天和最後一天，當地日期）、`name`、`short`、`lat`、`lon`、`tz`。那幾天的時間、天空、影子、標題上方的城市和座標用那個城市，隔天自動回 `HOME`。分享卡片也跟著換；天色圖一律用 `HOME` |
 | 假日 | `scenes.js` 的 `HOLIDAYS` | 元旦、228、兒童節、勞動節、教師節、國慶、光復節、行憲紀念日 | 分享卡片也用它 |
