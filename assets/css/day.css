@@ -2,8 +2,8 @@
 /* The upper part is the sky over the city, at the real sun. At the horizon it stops in one line, and under it is the
    page: warm paper by day, a drafting table after dark. Every colour comes from the sun (sky.js: --bg --sheet --ink
    --ink-soft --accent --accent-ink --night), and the hairlines, edges and panels are mixed from those here.
-   Three typefaces, one job each: a serif for titles, a sans for what you read, and a monospace for the clock,
-   coordinates, years, numbers and commands. One accent, the signal orange, for what is live or chosen. */
+   The typefaces, the top line's frame and the sheet that notes and works are read on are in type.css, shared with a note's own
+   page. One accent, the signal orange, for what is live or chosen. */
 @property --bg { syntax: '<color>'; inherits: true; initial-value: #F4F1EA; }
 @property --sheet { syntax: '<color>'; inherits: true; initial-value: #FAF8F5; }
 @property --ink { syntax: '<color>'; inherits: true; initial-value: #1A1918; }
@@ -15,14 +15,8 @@
 :root {
   --accent: #E04F26;     /* marks and shapes */
   --accent-ink: #B33F1E; /* the same orange for words: as designed it is too light for small text on paper (3.5:1, 4.5 needed) */
-  --serif: "Instrument Serif", "Noto Serif TC", Georgia, serif;
-  --sans: Inter, "Noto Sans TC", system-ui, sans-serif;
-  --mono: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace;
-  --top-h: calc(61px + env(safe-area-inset-top, 0px)); /* the top line */
   --gap: 20px;           /* around the dock, and under the timeline's ruler */
   --dock-h: calc(58px + 2 * var(--gap) + env(safe-area-inset-bottom, 0px)); /* the dock and the room around it */
-  --side: max(18px, 3.4vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  --ease: cubic-bezier(.2, .8, .2, 1);
   /* the day going by: every colour takes its time, except under a finger (day.js wakeArc) */
   transition: --bg 1.2s ease, --sheet 1.2s ease, --ink 1.2s ease, --ink-soft 1.2s ease, --night 1.2s ease, --sky-top 1.2s ease, --sky-mid 1.2s ease, --sky-horizon 1.2s ease,
     --dusk 1.2s ease, --lit 1.2s ease, --sun 1.2s ease;
@@ -30,50 +24,23 @@
 :root:has(body.rewinding) { transition-duration: .12s; }
 @media (max-width: 700px) { :root { --gap: 12px; } }
 /* mixed from the ink where they are used, so the top line can take the sky's ink instead */
-:root, .top { --rule: color-mix(in srgb, var(--ink) 14%, transparent); --edge: color-mix(in srgb, var(--ink) 22%, transparent); --press-soft: color-mix(in srgb, var(--ink) 7%, transparent); }
-[hidden] { display: none !important; }
-*, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; }
+:root, .top { --edge: color-mix(in srgb, var(--ink) 22%, transparent); --press-soft: color-mix(in srgb, var(--ink) 7%, transparent); }
 html { background: var(--bg); scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
-body {
-  position: relative; background: var(--bg); color: var(--ink);
-  font: 17px/1.6 var(--sans);
-  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
-  /* a thin space between Chinese and English or numbers, where the browser supports it */
-  text-autospace: ideograph-alpha ideograph-numeric;
-}
-/* the grain of the paper, over everything, hardly there */
-body::after { content: ''; position: fixed; z-index: 20; inset: 0; background: url("../paper.png"); opacity: .03; pointer-events: none; }
-a { color: inherit; }
-b { font-weight: 600; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
-.wrap { padding-left: var(--side); padding-right: var(--side); }
+body { position: relative; overflow-x: clip; }
 .soft { color: var(--ink-soft); }
 
 /* ---------- the top line ---------- */
-.top {
-  position: fixed; z-index: 7; top: 0; left: 0; right: 0; height: var(--top-h);
-  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px;
-  padding: env(safe-area-inset-top, 0px) var(--side) 0; color: var(--ink); border-bottom: 1px solid var(--rule);
-  transition: background-color .3s ease;
-}
 /* over the sky: clear, in the ink that reads there; over the page: the page's own colour */
-.top:not(.on-ground) { --ink: var(--sky-ink); --ink-soft: var(--sky-soft); --accent-ink: var(--sky-accent); }
-.top.on-ground { background: var(--bg); }
-.brand, .back { grid-column: 1; justify-self: start; min-height: 44px; white-space: nowrap; }
-.brand { font-weight: 600; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
-.back { display: inline-flex; align-items: center; gap: 10px; font: 15px/1 var(--mono); }
-.back svg { width: 15px; height: 15px; }
-.brand.at-right { grid-column: 3; justify-self: end; }
-@media (hover: hover) { .brand:hover, .back:hover { color: var(--accent-ink); } }
+.top:not(.on-ground) { --bg: var(--sky-top); --ink: var(--sky-ink); --ink-soft: var(--sky-soft); --accent-ink: var(--sky-accent); }
+.brand { grid-column: 1; justify-self: start; min-height: 44px; white-space: nowrap; color: var(--ink-soft); font-weight: 600; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
+@media (hover: hover) { .top :is(.brand, .view):hover { color: var(--ink); } }
 /* the view you are in, in words only. Pointed at, it opens to the left and says where it leads: Today → Timeline, and
    back, Timeline → Today. No pointer to hover with: only the arrow, faint. Its column never grows (.top), so the time
    in the middle stays where it is. Today has a dot; rewound it says Now, in orange, and brings the time back */
-.view { grid-column: 3; justify-self: end; display: flex; align-items: center; min-height: 44px; font-size: 14.5px; white-space: nowrap; }
+.view { grid-column: 3; justify-self: end; display: flex; align-items: center; min-height: 44px; font-size: 14.5px; white-space: nowrap; color: var(--ink-soft); }
 .view:is(.is-today, .is-now)::before { content: ''; width: 7px; height: 7px; margin-right: 9px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 38%, transparent); }
-.view.is-now { color: var(--accent-ink); }
+.top .view.is-now { color: var(--accent-ink); }
 .view.is-now::before { background: var(--accent); }
 .view.is-now .view-go { display: none; }
 .view-go { display: grid; grid-template-columns: 0fr; color: var(--ink-soft); opacity: 0; transform: translateX(6px); transition: grid-template-columns .35s var(--ease), opacity .25s ease, transform .35s var(--ease); }
@@ -84,7 +51,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (hover: hover) { .view:hover .view-go { grid-template-columns: 1fr; opacity: 1; transform: none; } }
 @media (hover: none) { .view:not(:focus-visible) .view-go { grid-template-columns: 1fr; opacity: .5; transform: none; } .view:not(:focus-visible) .view-go b { display: none; } }
 /* the time in the middle of the line, the weekday on its right. Not in the timeline: there the date is on the ruler */
-.when { grid-column: 2; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 9px; align-items: center; min-height: 44px; font-family: var(--mono); font-variant-numeric: tabular-nums; transition: opacity .3s ease, visibility .3s; }
+.when { grid-column: 2; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 9px; align-items: center; min-height: 44px; color: var(--ink-soft); transition: opacity .3s ease, visibility .3s; }
 .when b { grid-column: 2; font-size: 16px; line-height: 1.35; font-weight: 400; white-space: nowrap; }
 .when > span { grid-column: 3; font-size: 16px; line-height: 1.35; text-transform: uppercase; white-space: nowrap; }
 #date, #clock { transition: color .3s ease; }
@@ -97,16 +64,10 @@ body:has(#tl:not([hidden], .clear)) .when { opacity: 0; visibility: hidden; }
 /* the colour change fades on the date and the line only; the digit strips inside keep their own roll
    (.roll .rs) and take the colour from them */
 .when b span { color: inherit; font-size: inherit; }
-/* the live time in the date card: HH:MM:SS, each digit rolls (sky.js rollClock) */
-.roll { display: inline-flex; font-variant-numeric: tabular-nums; vertical-align: bottom; }
-.roll .rg { display: inline-block; height: 1.35em; line-height: 1.35em; overflow: hidden; }
-.roll .rs { display: grid; transition: transform .42s cubic-bezier(.25, .9, .3, 1); }
-.roll .rs span, .roll > span { height: 1.35em; line-height: 1.35em; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body.reading #clock { display: none; }
 @media (max-width: 700px) {
   .top { gap: 6px; }
   .brand { font-size: 13.5px; letter-spacing: .06em; }
-  .back { font-size: 14px; gap: 7px; }
   .when { grid-template-columns: auto; align-content: center; justify-items: center; }
   .when b, .when > span { grid-column: 1; }
   .when b { font-size: 14px; }
@@ -116,7 +77,6 @@ body:has(#tl:not([hidden], .clear)) .when { opacity: 0; visibility: hidden; }
 }
 /* the narrowest phones: everything in the line a little tighter */
 @media (max-width: 360px) {
-  :root { --side: 14px; }
   .brand { font-size: 13px; letter-spacing: 0; }
   .when > span { font-size: 11px; }
   .view { font-size: 12.5px; }
@@ -191,24 +151,27 @@ body:has(#tl:not([hidden], .clear)) .when { opacity: 0; visibility: hidden; }
 }
 
 .caption { position: relative; z-index: 1; padding: clamp(8px, 2.2svh, 24px) 0 clamp(4px, 1.4svh, 16px); display: grid; justify-items: center; text-align: center; }
-.name { margin: 6px 0 0; font: 400 clamp(38px, min(4.6vw, 7.2svh), 66px)/1.04 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
+.name { margin: 6px 0 0; font: 400 clamp(36px, min(4.4vw, 7svh), 62px)/1.08 var(--serif); letter-spacing: -.012em; text-wrap: balance; }
 /* a place's Chinese name: a line of its own under the title, so the title is set as if it were not there */
-.zh { display: block; margin-top: .4em; font-size: clamp(16px, .42em, 21px); font-weight: 500; line-height: 1.3; letter-spacing: .08em; color: var(--ink-soft); }
+.zh { display: block; margin-top: .4em; font-family: var(--serif-zh); font-size: clamp(16px, .42em, 21px); font-weight: 500; line-height: 1.3; letter-spacing: .08em; color: var(--ink-soft); }
 .is-past .name { font-size: clamp(32px, 3.8vw, 52px); line-height: 1.1; max-width: 22em; }
-.caption .meta { margin-top: 8px; font-size: 15.5px; color: var(--ink-soft); }
+.caption .meta { margin-top: 10px; font: var(--note); color: var(--faint); }
+/* Yen's own words are read, in the serif; what is said about a place, and a small thing, stand like a note in a margin (.mnote) */
+.caption .note { margin-top: 10px; max-width: 33em; font: 400 18px/1.55 var(--serif); color: color-mix(in srgb, var(--ink) 82%, var(--bg)); text-wrap: balance; }
 .note span { display: inline-block; text-wrap: balance; }
-.caption .note { margin-top: 10px; font-size: 17px; line-height: 1.55; max-width: 33em; color: color-mix(in srgb, var(--ink) 40%, var(--ink-soft)); text-wrap: balance; }
-.caption a, .reader-inner p a { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; }
-@media (hover: hover) { .caption a:hover, .reader-inner p a:hover { text-decoration-color: var(--accent); } }
+.caption .note.mnote { margin-top: 6px; max-width: 38em; font: var(--note); color: var(--faint); }
+.caption .note .mnote { display: block; margin-top: 12px; }
+.caption a { text-decoration: underline; text-decoration-color: var(--hair); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (hover: hover) { .caption a:hover { text-decoration-color: var(--ink); } }
 /* above the title: the city and its point (day.js capGeo), or, on a past day, when */
 .geo-tag, .past-tag { font: 13.5px/1.5 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: .02em; text-transform: uppercase; }
 .geo-tag { color: var(--ink-soft); }
-.past-tag { color: var(--accent-ink); }
+.past-tag { color: var(--faint); }
 @media (max-width: 700px) {
   .geo-tag, .past-tag { font-size: 12.5px; }
   .name { margin-top: 4px; }
-  .caption .meta { margin-top: 5px; font-size: 15px; }
-  .caption .note { margin-top: 7px; font-size: 15.5px; } .note span { display: inline; }
+  .caption .meta { margin-top: 5px; }
+  .caption .note { margin-top: 7px; font-size: 16.5px; } .note span:not(.mnote) { display: inline; }
 }
 /* the timeline open: today's words step aside, and come back only after it has gone */
 .hero .caption, .hero .thumbs, .hero .arc { transition: opacity .25s ease; }
@@ -218,8 +181,8 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 .dock {
   position: fixed; z-index: 8; left: 50%; bottom: calc(var(--gap) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   width: max-content; max-width: calc(100% - 32px); height: 58px; padding: 0 12px 0 8px; display: flex; align-items: center; gap: 8px; cursor: text;
-  background: var(--sheet); border: 1px solid var(--edge); border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(26, 25, 24, .06), 0 14px 30px -16px rgba(26, 25, 24, .35);
+  background: var(--sheet); border: 1px solid var(--hair); border-radius: 14px;
+  box-shadow: 0 10px 24px -20px rgba(26, 25, 24, .3);
 }
 .bar-slot { flex: 1; min-width: 0; }
 .cmdbar { position: relative; display: flex; width: max-content; margin: 0 auto; }
@@ -229,7 +192,7 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 .cmdbar button:active { background: var(--press-soft); }
 .dock:not(.has-log) [data-cmd="clear"] { display: none; }
 /* the key that opens the line */
-.key { position: relative; z-index: 1; flex: none; min-width: 32px; height: 32px; padding: 0 8px; display: grid; place-items: center; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 7px; background: var(--bg); color: var(--ink-soft); font: 13px/1 var(--mono); cursor: pointer; }
+.key { position: relative; z-index: 1; flex: none; min-width: 32px; height: 32px; padding: 0 8px; display: grid; place-items: center; border: 1px solid var(--hair); border-radius: 7px; background: var(--bg); color: var(--ink-soft); font: 13px/1 var(--mono); cursor: pointer; }
 .key span { grid-area: 1 / 1; }
 .dock.typing .key { width: 42px; margin-left: -10px; } /* esc is wider than /: it takes the room to its left, so the dock keeps its width */
 .dock:not(.typing) .k-close, .dock.typing .k-open { display: none; }
@@ -258,13 +221,17 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 @media (max-width: 374px) { .cmdbar button { padding: 0 3px; font-size: 12.5px; } .has-log .cmdbar button { padding: 0 1px; } .dock { padding: 0 6px 0 2px; gap: 0; } .key { min-width: 28px; } }
 
 /* ---------- the terminal: what the commands print, under today's page ---------- */
-/* closed until a command opens it: no room below, so the first screen does not scroll (day.js openTerm / clearTerm) */
+/* closed until a command opens it: no room below, so the first screen does not scroll (day.js openTerm / clearTerm).
+   What the terminal says is in the mono, small and pale, its lines close together: commands, replies, records, errors, help. Only words to be
+   read are in the serif: Yen's own (.say) and the titles in a list */
 .term { position: relative; z-index: 1; padding-block: 5svh max(30svh, calc(var(--dock-h) + 24px)); }
 .term:not(.on) { display: none; }
-.log { display: grid; max-width: 680px; margin: 0 auto; }
+/* on plain paper: the drawing grid stays with the building */
+.term.on::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: linear-gradient(transparent, var(--bg) 5svh); }
+.log { display: grid; width: min(var(--measure), 100%); margin: 0 auto; font: var(--read)/1 var(--serif); } /* as wide as the text of a note, and where that will stand */
 .block { display: grid; gap: 4px; padding-bottom: 26px; }
-.prompt { font: 15px/1.7 var(--mono); }
-.prompt i { font-style: normal; color: var(--accent-ink); }
+.prompt { font: 14px/1.7 var(--mono); color: var(--faint); }
+.prompt i { font-style: normal; }
 .prompt b { font-weight: 400; }
 /* the typing cursor, and output that comes in a row at a time (day.js run / reveal) */
 .cur { display: inline-block; width: .55em; height: 1.1em; margin-left: 1px; vertical-align: -.2em; background: var(--accent); animation: cur-blink 1s steps(1) infinite; }
@@ -272,33 +239,37 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 .result { display: contents; }
 .rise { opacity: 0; transform: translateY(6px); transition: opacity .26s ease, transform .26s var(--ease); }
 .rise.in { opacity: 1; transform: none; }
-.out-line { white-space: pre-wrap; font-size: 17px; line-height: 1.65; }
-.out-line.mono { font: 15px/1.8 var(--mono); }
+.out-line { white-space: pre-wrap; font: 14px/1.7 var(--mono); color: var(--faint); }
+.out-line.mono { line-height: 1.9; }
 .out-line.err { color: var(--accent-ink); }
-/* notes and works: one list. Date or year | title, a quieter line under the title, a hairline between rows */
-.ls { display: grid; border-top: 1px solid var(--rule); margin-top: 6px; }
-.ls a, .ls button, .ls .wip { display: grid; grid-template-columns: 6.6em minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: baseline;
-  width: 100%; padding: 14px 0; border-bottom: 1px solid var(--rule); text-align: left; text-decoration: none; }
-.ls .d { color: var(--accent-ink); font: 14px/1.7 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ls .t { font: 25px/1.25 var(--serif); letter-spacing: -.008em; }
-.ls .r { grid-column: 2; font-size: 16px; line-height: 1.5; color: var(--ink-soft); }
+.out-line a { text-decoration: underline; text-decoration-color: var(--hair); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) { .out-line a:hover { color: var(--ink); text-decoration-color: currentColor; } }
+/* whoami: read like a page of a note */
+.out-line.say { margin: 0 0 1em; white-space: normal; font: 400 var(--read)/1.7 var(--serif); color: var(--ink); text-wrap: pretty; }
+.prompt + .result > .say:first-child { margin-top: .8em; }
+.out-line.say span[lang|="zh"] { white-space: nowrap; }
+.out-line.say a { text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+/* a page that was opened leaves a record: two close lines, the reply under the command, one record straight after another */
+.block.rec { gap: 0; padding-bottom: 6px; }
+.block.rec .prompt { line-height: 1.6; }
+.block.rec .out-line { padding-left: 2ch; line-height: 1.6; color: color-mix(in srgb, var(--ink) 80%, var(--bg)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* notes and works: one list, a bibliography. Date or year | title, a pale line under it; nothing between the entries but space */
+.ls { display: grid; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.ls a, .ls .wip { display: grid; grid-template-columns: 6.8em minmax(0, 1fr); column-gap: 20px; row-gap: 1px; align-items: baseline; padding: 10px 0; text-decoration: none; }
+.ls .d { font: 13px/1.6 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--faint); }
+.ls .t { font: 400 21.5px/1.4 var(--serif); letter-spacing: -.004em; }
+.ls [lang|="zh"] .t { font: 500 20px/1.5 var(--serif-zh); letter-spacing: .02em; }
+.ls .r { grid-column: 2; font: var(--note); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* a work that is not ready to read does not open (day.js workRow); once others do, its title is quieter than theirs */
-.ls:has(a) .wip .t { color: var(--ink-soft); }
-.ls :lang(zh) .t, .ls [lang|="zh"] .t { font-size: 22px; line-height: 1.5; letter-spacing: .02em; }
-.ls [lang|="zh"] .r { letter-spacing: .02em; }
-/* a picked row turns over, ink ground and paper words, the way a terminal marks a selection. The block reaches 10px past
-   the text on both sides (box-shadow, so nothing moves). .was lets it fade back: coming back to the list, it marks the
-   one you just read. Pointing at a row: the same block, faint. */
-.ls .lit { background: var(--ink); box-shadow: -10px 0 0 var(--ink), 10px 0 0 var(--ink); border-bottom-color: transparent; }
-.ls .lit .d, .ls .lit .t, .ls .lit .r { color: var(--bg); }
-@media (hover: hover) { .ls a:not(.lit):hover, .ls button:not(.lit):hover { background: var(--press-soft); box-shadow: -10px 0 0 var(--press-soft), 10px 0 0 var(--press-soft); } }
+.ls:has(a) .wip .t { color: var(--faint); }
+.ls .wip small { margin-left: .7em; font: 12.5px/1 var(--mono); letter-spacing: 0; color: var(--faint); }
+/* a picked row is marked for a beat, a faint block that reaches 14px past the text (box-shadow, so nothing moves). .was lets it fade:
+   coming back to the list, it marks the one you just read. Pointing at a row only underlines its title */
+.ls .lit { background: var(--press-soft); box-shadow: -14px 0 0 var(--press-soft), 14px 0 0 var(--press-soft); }
 .ls .was { transition: background-color .9s ease, box-shadow .9s ease; }
-.ls .was .d, .ls .was .t, .ls .was .r { transition: color .9s ease; }
+@media (hover: hover) { .ls a:hover .t { text-decoration: underline; text-decoration-color: var(--faint); text-decoration-thickness: 1px; text-underline-offset: 5px; } }
 /* phones: the date goes above the title, so the title gets the full width */
-@media (max-width: 520px) {
-  .ls a, .ls button, .ls .wip { grid-template-columns: minmax(0, 1fr); }
-  .ls .r { grid-column: 1; }
-}
+@media (max-width: 520px) { .ls a, .ls .wip { grid-template-columns: minmax(0, 1fr); } .ls .r { grid-column: 1; white-space: normal; } }
 
 /* ---------- over the page: the timeline, a work, a note ---------- */
 .reader { position: fixed; inset: 0; z-index: 5; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); transition: background-color .45s ease; }
@@ -306,54 +277,26 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 .reader:focus-visible { outline-offset: -4px; }
 .ghost { position: fixed; z-index: 6; pointer-events: none; transform-origin: 0 0; }
 
-/* a work: the text, and on a wide screen a margin beside it (day.js openWork), behind one line from top to bottom */
-.reader-inner { position: relative; max-width: 680px; min-height: 100%; margin: 0 auto; padding: calc(var(--top-h) + clamp(32px, 7svh, 72px)) 0 calc(var(--dock-h) + 8svh); }
-.reader-inner .byline { margin: 0 0 6px; font: 14px/1.6 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--accent-ink); }
-.reader-inner h1 { margin: 0 0 12px; font: 400 clamp(44px, 5.6vw, 74px)/1.02 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
-.reader-inner .sub { margin: 0; font-size: 19px; line-height: 1.5; color: var(--ink-soft); text-wrap: balance; }
-.part { margin-top: clamp(36px, 6svh, 56px); }
-.part h2 { margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); font: 500 15px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; }
-.part p { margin: 0 0 16px; font-size: 18px; line-height: 1.65; }
-.mg h3 { margin: 0; font: 500 13px/1.6 var(--mono); letter-spacing: .02em; text-transform: uppercase; }
-.mg p { margin: 4px 0 0; font: 13.5px/1.65 var(--mono); color: color-mix(in srgb, var(--ink) 40%, var(--ink-soft)); }
-.mg.hi p { font: 500 19px/1.35 var(--sans); letter-spacing: -.01em; color: var(--accent-ink); text-wrap: balance; }
-.mg + .mg { margin-top: 26px; }
-@media (min-width: 900px) {
-  .reader-inner.has-margin { max-width: 960px; display: grid; grid-template-columns: 68fr 26fr; column-gap: 6%; align-content: start; }
-  .has-margin > :is(.work-head, .part) { grid-column: 1; }
-  .has-margin > .margin { grid-column: 2; margin-top: clamp(36px, 6svh, 56px); padding-left: 2px; }
-  .has-margin::before { content: ''; position: absolute; top: var(--top-h); bottom: 0; right: calc(26% + 26px); border-left: 1px solid var(--rule); }
-}
-/* narrower: each margin note between the parts, a short block with its label beside it */
-@media (max-width: 899.98px) {
-  .margin { margin: 22px 0 0; padding: 14px 16px; border-left: 2px solid var(--accent); background: color-mix(in srgb, var(--ink) 3%, transparent); }
-  .mg { display: grid; grid-template-columns: minmax(8.5em, auto) 1fr; column-gap: 16px; align-items: baseline; }
-  .mg + .mg { margin-top: 12px; }
-  .mg p { margin: 0; } .mg.hi p { font-size: 17px; }
-}
-@media (max-width: 480px) { .mg { grid-template-columns: 1fr; row-gap: 2px; } }
-/* the product's screen, drawn (works.yml panel) */
-.panel { margin: 34px 0 0; }
-.panel figcaption { margin-top: 10px; font: 12.5px/1.5 var(--mono); color: var(--ink-soft); }
-.pn { padding: clamp(12px, 3.4%, 24px); border: 1px solid var(--rule); border-radius: 6px; background: color-mix(in srgb, var(--ink) 5%, var(--bg)); font-size: 14px; line-height: 1.4; }
-.pn > * { background: var(--sheet); border-inline: 1px solid var(--rule); }
-.pn-bar { display: flex; align-items: center; gap: 6px; padding: 9px 14px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--ink) 4%, var(--sheet)); }
+/* a note or a work: the whole screen is its paper (type.css). Nothing else is there, not the dock either */
+body.reading .reader { transition: none; }
+body.reading :is(.dock, .more) { opacity: 0; visibility: hidden; transition: none; }
+.wip-line::first-letter { text-transform: uppercase; } /* the same words as in the list (day.js WIP), here a sentence */
+#reader:focus-visible { outline: 0; } /* the page itself has the keys, there is nothing to point at */
+
+/* the product's screen, in lines (works.yml panel) */
+.panel { margin: 0 0 2.6em; }
+.pn { border: 1px solid var(--hair); font: 14px/1.45 var(--sans); }
+.pn-bar { display: flex; align-items: center; gap: 6px; padding: 9px 14px; border-bottom: 1px solid var(--hair); color: var(--faint); }
 .pn-bar i { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 18%, transparent); }
 .pn-bar span { margin-left: 8px; }
-.pn-row { display: grid; grid-template-columns: 8.2em 1fr auto; column-gap: 14px; align-items: center; min-height: 40px; padding: 6px 14px; border-bottom: 1px solid var(--rule); }
-.pn-row b { font-weight: 500; } .pn-row b::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 9px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }
-.pn-row em { padding: 4px 9px; border: 1px solid var(--rule); border-radius: 5px; font-style: normal; font-size: 12.5px; }
-.pn-row.head { grid-template-columns: 1fr auto; } .pn-row.head span:last-child, .pn-row.foot span { color: var(--ink-soft); }
-.pn-row.foot { grid-template-columns: auto 1fr; border-radius: 0 0 8px 8px; min-height: 50px; }
-.pn-row.foot strong { padding: 6px 12px; border-radius: 5px; background: var(--accent-ink); color: var(--bg); font-weight: 500; font-size: 13px; }
-@media (max-width: 560px) { .pn { font-size: 13px; } .pn-row { grid-template-columns: 1fr auto; } .pn-row b { grid-column: 1; } .pn-row:not(.head, .foot) span { grid-column: 1; color: var(--ink-soft); } .pn-row em { grid-area: 1 / 2 / 3 / 3; } }
+.pn-row { display: grid; grid-template-columns: 8.2em 1fr auto; column-gap: 14px; align-items: center; min-height: 40px; padding: 6px 14px; border-bottom: 1px solid var(--hair); }
+.pn-row b { font-weight: 500; } .pn-row b::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 9px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 45%, transparent); vertical-align: 2px; }
+.pn-row em { padding: 4px 9px; border: 1px solid var(--hair); border-radius: 3px; font-style: normal; font-size: 12.5px; color: var(--faint); }
+.pn-row.head { grid-template-columns: 1fr auto; } .pn-row.head span:last-child, .pn-row.foot span { color: var(--faint); }
+.pn-row.foot { grid-template-columns: auto 1fr; min-height: 50px; border-bottom: 0; }
+.pn-row.foot strong { padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 3px; font-weight: 500; font-size: 13px; }
+@media (max-width: 560px) { .pn { font-size: 13px; } .pn-row { grid-template-columns: 1fr auto; } .pn-row b { grid-column: 1; } .pn-row:not(.head, .foot) span { grid-column: 1; color: var(--faint); } .pn-row em { grid-area: 1 / 2 / 3 / 3; } }
 
-/* a note in the reader: its own page, framed whole (day.js openNote); it scrolls inside the frame, under the top line */
-.reader.is-note { overflow: hidden; padding: 0; }
-.reader.is-note .reader-inner { max-width: none; height: 100%; padding: 0; }
-.note-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
-/* a picture in the note opened large: the top line and the dock step aside */
-body.note-lb .top, body.note-lb .dock { visibility: hidden; }
 /* the timeline has no dock: the ruler is the last thing on the page */
 body.tl-in .dock { opacity: 0; visibility: hidden; }
 body.tl-in .more { height: 40px; }
@@ -390,8 +333,8 @@ body.tl-in .more { height: 40px; }
 /* the name and the place; they go as the building leaves the needle (--words). The height holds the longest of them */
 .tl-cap { position: relative; width: min(840px, 100% - 2 * var(--side)); margin: 20px auto 0; min-height: 132px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .tl-cap .n, .tl-cap .s { margin: 0; opacity: var(--words, 1); }
-.tl-cap .n { font: 400 clamp(32px, 3.2vw, 46px)/1.06 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
-.tl-cap .s { margin-top: 10px; font: 14.5px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; }
+.tl-cap .n { font: 400 clamp(30px, 3vw, 43px)/1.12 var(--serif); letter-spacing: -.012em; text-wrap: balance; }
+.tl-cap .s { margin-top: 10px; font: 14.5px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--faint); }
 
 /* the ruler: no frame. The squared paper fades out over it, and its two tracks fade into the paper at both ends */
 .ruler { position: relative; margin-top: auto; padding-bottom: calc(var(--gap) + env(safe-area-inset-bottom, 0px)); background: linear-gradient(color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 56px); }
@@ -420,7 +363,7 @@ body.tl-in .more { height: 40px; }
 .yr.on { background: var(--ink); } .yr.on b { color: var(--ink); }
 /* the needle: always in the middle, through both tracks */
 .needle { position: absolute; left: var(--mid, 50%); top: 36px; width: 2px; height: 31px; margin-left: -.5px; background: var(--accent); pointer-events: none; }
-.stats { margin: 0; padding: 0 var(--side); text-align: center; font: 12.5px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--ink-soft); }
+.stats { margin: 0; padding: 0 var(--side); text-align: center; font: 12.5px/1.5 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--faint); }
 .tl-cap, .ruler, .tlm::before { transition: opacity .35s ease; }
 #tl.clear :is(.tl-cap, .ruler, .tl-nb:not(.on)), #tl.clear .tlm::before { opacity: 0; }
 .tlm.drag .tl-stage, .tlm.drag .ruler-track { cursor: grabbing; }
@@ -436,6 +379,3 @@ body.tl-in .more { height: 40px; }
   .tl-cap .n { font-size: 26px; } .tl-cap .zh { margin-top: 0; } .tl-cap .s { margin-top: 2px; font-size: 13px; }
   .ruler { padding-bottom: 6px; } .ruler-track { height: 96px; } .stats { font-size: 11px; }
 }
-
-/* less motion asked for: everything goes straight to its result, here and whatever day.js sets on an element itself */
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

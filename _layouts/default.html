@@ -1,54 +1,34 @@
-<!DOCTYPE html>
-<html lang="{{ page.lang | default: site.lang | default: 'zh-Hant' }}">
+{% comment %}A note's own page. The home page takes the article (.read) out of it and shows it in its reader (day.js openNote), so a note
+  is written in one place and looks the same in both.{% endcomment %}<!DOCTYPE html>
+{% assign lang = page.lang | default: site.lang %}<html lang="{{ lang }}">
 <head>
-  {% include head.html %}
-  <script>
-    // Arrival: the page prints in from the top in a quarter second, like a work (site.css post-rise). Framed in the home
-    // page's reader (a note opened from the list, day.js openNote) it leaves out its own top line (post-embed).
-    (function () {
-      var root = document.documentElement, framed = false;
-      try { framed = window.self !== window.top && window.parent.location.origin === location.origin; } catch (e) {}
-      if (framed) root.classList.add("post-embed");
-      if (!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) root.classList.add("post-rise");
-    })();
-  </script>
+{% include head.html %}
 </head>
-<body class="post-body">
-  <script>
-    // Words of the interface (labels) in the reader's own language, before first paint: Chinese if the browser's first
-    // language is Chinese, else English. The notes stay as written. No switch: there is nothing to choose.
-    if (/^zh\b/i.test((navigator.languages || [])[0] || navigator.language || "")) document.documentElement.classList.add("ui-zh");
-  </script>
+<body class="reading">
+{% comment %}The same line as over the home page's reader: the way back on the left, the time where Yen is on the right.{% endcomment %}
+<header class="top on-ground">
+  <a class="back" href="{{ '/' | relative_url }}" lang="en" aria-label="Back to today">{% include arrow.html %}<span>Today</span></a>
+  <div class="when"><b><span class="roll" data-clock></span></b></div>
+</header>
 
-  {% assign chars = content | strip_html | strip_newlines | remove: " " | size %}
-
-  {% comment %}The same top line as the home page: ← Notes goes back to the list, then the time where Yen is, then whose page
-     it is, which leads to today. Framed in the home page (a note opened from the list), the home page's own line is used and this
-     one is left out (site.css html.post-embed).{% endcomment %}
-  <header class="post-top">
-    <a class="post-to-notes" href="{{ '/' | relative_url }}?view=notes" aria-label="Back to all notes"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6h-9M4.5 3 1.5 6l3 3"/></svg>Notes</a>
-    <div class="post-when"><b data-clock="time">&nbsp;</b><span data-clock="day">&nbsp;</span></div>
-    <a class="post-home" href="{{ '/' | relative_url }}" aria-label="Yen Lai. Back to today">Yen Lai</a>
+{% comment %}The next note is the one after this in the list (home.html notes: newest first), and after the last one the first.{% endcomment %}
+{% assign notes = site.pages | where_exp: "p", "p.path contains 'published/'" | where_exp: "p", "p.sitemap != false" | sort: "date" | reverse %}
+{% assign next = notes | first %}{% assign here = false %}
+{% for n in notes %}{% if here %}{% assign next = n %}{% break %}{% endif %}{% if n.url == page.url %}{% assign here = true %}{% endif %}{% endfor %}
+<main class="wrap fade">
+<article class="read" lang="{{ lang }}">
+  <header class="read-head">
+    <h1>{{ page.title | escape }}</h1>
+    {% assign sub = page.subtitle | default: page.description %}<p class="read-meta" data-minutes>{% if page.date %}<time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y-%m-%d" }}</time>{% endif %}{% if sub %} · {{ sub | escape }}{% endif %}</p>
   </header>
+  <div class="post-prose">
+{{ content }}
+  </div>
+  <footer class="read-foot" lang="en"><a href="{{ '/' | relative_url }}" data-back>← Today</a>{% if next and next.url != page.url %}<a href="{{ next.url | relative_url }}" lang="{{ next.lang | default: site.lang }}">Next: {{ next.title | escape }}</a>{% endif %}</footer>
+</article>
+</main>
 
-  <main>
-  <article class="post">
-    <header class="post-head">
-      <h1 class="post-title">{{ page.title }}</h1>
-      {% if page.subtitle %}<p class="post-subtitle">{{ page.subtitle }}</p>{% endif %}
-      <p class="post-meta">{% if page.date %}<time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y-%m-%d" }}</time> · {% endif %}{{ chars }} chars</p>
-    </header>
-
-    <div class="post-prose">
-      {{ content }}
-    </div>
-
-    <footer class="post-end">
-      <p class="post-eof">(END)</p>
-    </footer>
-  </article>
-  </main>
-
-  <script src="{{ '/assets/js/post.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+<script src="{{ '/assets/js/read.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+<script src="{{ '/assets/js/post.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>

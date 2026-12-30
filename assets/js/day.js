@@ -1,5 +1,6 @@
 /* Homepage: one building a day, the timeline, and the terminal (see README 1 and 2.4).
-   Needs assets/js/sky.js, iso-svg.js (how a building is drawn) and scenes.js (the buildings), loaded first. */
+   Needs assets/js/sky.js, iso-svg.js (how a building is drawn), scenes.js (the buildings) and read.js (the sheet a note or a
+   work is read on), loaded first. */
 'use strict';
 /* ================= data =================
    Written into the page by _layouts/home.html from published/ (notes), _data/works.yml,
@@ -8,8 +9,8 @@ const SITE = JSON.parse(document.getElementById('site-data').textContent);
 const CITY = siteSky.CITY; // where Yen is: assets/js/sky.js
 // a note's slug is its file name without .html: /published/2026-10-29-markdown-styles.html → #note-2026-10-29-markdown-styles
 const NOTES = (SITE.notes || []).map(n => ({ ...n, slug: decodeURIComponent(n.url.split('/').pop()).replace(/\.html?$/, '') }));
-const WORKS = (SITE.works || []).map(w => ({ slug: w.slug, year: String(w.year || ''), title: w.title, sub: w.sub || '', role: w.role || '',
-  problem: w.problem || '', did: w.did || '', result: w.result || '', url: w.url || '', urlLabel: w.url_label || '', notes: w.marginalia || [], panel: w.panel || null, wip: !!w.wip }));
+const WORKS = (SITE.works || []).map(w => ({ slug: w.slug, lang: w.lang || 'en', year: String(w.year || ''), title: w.title, sub: w.sub || '', role: w.role || '',
+  html: w.html || '', url: w.url || '', urlLabel: w.url_label || '', notes: w.marginalia || [], panel: w.panel || null, wip: !!w.wip }));
 // this page's address without the work it may have been opened on (works/<slug>.html), and a work's own address
 const HOME_URL = location.pathname.replace(/(works\/[^/]+\/)?(index\.html)?$/, ''), workUrl = slug => HOME_URL + 'works/' + slug + '/';
 const BIO = 'Yen decides what gets built, then builds some of it. Writes about how those decisions get made.';
@@ -93,7 +94,7 @@ function buildItems() {
     place: base === 'home' ? 'home' : 'the office',
     // the top line already says the weekday: only a holiday's name is news here
     meta: r.holiday ? escHtml(r.holiday) : '',
-    html: BIO_HTML + (extra ? ` <span>${escHtml(extra)}</span>` : ''),
+    html: BIO_HTML + (extra ? `<span class="mnote">${escHtml(extra)}</span>` : ''), bio: true,
   });
   state.items = items; state.index = items.length - 1;
 }
@@ -156,7 +157,7 @@ function placeSky() {
 function putWords(it) {
   $('capName').innerHTML = it.title || escHtml(it.name);
   $('capMeta').innerHTML = it.meta; $('capMeta').hidden = !it.meta;
-  $('capNote').innerHTML = it.html;
+  $('capNote').innerHTML = it.html; $('capNote').classList.toggle('mnote', !it.bio); // Yen's own words are read, a place's stand like a note in a margin (type.css)
   $('capTag').hidden = !it.pastView; if (it.pastView) $('capTag').textContent = it.tag;
   $('capGeo').hidden = !!it.pastView;
 }
@@ -239,14 +240,16 @@ function renderPast(date) {
 /* The top line. Right: one button, with the view you are in; pointed at, it says where it leads (day.css .view). Today →
    Timeline; Timeline → Today; a past day: Past → Today. Rewound, it says Now and brings the time back. On a work or a
    note it is not there.
-   Left: the name, which leads to today; on a work or a note the way back to its list, and the name is on the right. */
+   Left: the name, which leads to today; on a work or a note one way back, to the list it was opened from or else to
+   today, and the time stands on the right (type.css body.reading). */
 function setView(view) {
   const inTl = view === 'Timeline', read = view === 'Work' || view === 'Notes', today = view === 'Today' && !state.pastDate, now = today && AT.min != null;
   const v = $('viewBtn');
   $('brand').hidden = read; $('backBtn').hidden = !read;
-  $('backText').textContent = view;
-  $('backBtn').setAttribute('aria-label', view === 'Work' ? 'Back to all work' : 'Back to all notes');
-  v.hidden = read; $('homeBtn').hidden = !read;
+  document.body.classList.toggle('reading', read); siteSky.setReading(read);
+  $('backText').textContent = READ.fromList ? view : 'Today';
+  $('backBtn').setAttribute('aria-label', !READ.fromList ? 'Back to today' : view === 'Work' ? 'Back to all work' : 'Back to all notes');
+  v.hidden = read;
   v.classList.toggle('is-today', today && !now); v.classList.toggle('is-now', now);
   $('viewAt').textContent = now ? 'Now' : today ? 'Today' : inTl ? 'Timeline' : 'Past';
   $('viewTo').textContent = today ? 'Timeline' : 'Today';
@@ -311,29 +314,38 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const logEl = $('log');
 // notes and works share one list: date or year | title, then a short line under it (subtitle or description).
 // Each row carries its language, so Chinese titles get Chinese line breaking and spacing.
-const lsRows = rows => `<div class="ls">${rows.map(r => `<a href="${r.url}" data-run="open notes/${esc(r.slug)}" lang="${esc(r.lang || 'zh-Hant')}"><span class="d">${r.date}</span><span class="t">${esc(r.title)}</span>${r.sub ? `<span class="r">${esc(r.sub)}</span>` : ''}</a>`).join('')}</div>`;
+const lsRows = rows => `<div class="ls">${rows.map(r => `<a href="${r.url}" data-run="open notes/${esc(r.slug)}" lang="${esc(r.lang || 'zh-Hant')}"><span class="d">${r.date}</span><span class="t">${titleOf(r)}</span>${r.sub ? `<span class="r">${esc(r.sub)}</span>` : ''}</a>`).join('')}</div>`;
+// a title for the page: a few Chinese words in an English one get the Chinese typeface
+const titleOf = x => x.lang === 'en' ? Read.mixed(esc(x.title)) : esc(x.title);
 const line = (t, cls = '') => `<div class="out-line ${cls}">${esc(t)}</div>`;
-// works that are not ready to read (works.yml wip) are only named: their rows do not open, and one line leads to GitHub
-const WIP = 'Under construction. More on <a href="https://github.com/laiyenju" target="_blank" rel="noopener">GitHub ↗</a>';
-const workRow = w => { const words = `<span class="d">${w.year}</span><span class="t">${esc(w.title)}</span><span class="r">${esc(w.sub)}</span>`;
-  return w.wip ? `<div class="wip" lang="en">${words}</div>` : `<a href="${workUrl(w.slug)}" data-run="open works/${w.slug}" lang="en">${words}</a>`; };
+// works that are not ready to read (works.yml wip) are only named: their rows do not open and say wip, and one line leads to GitHub
+const WIP = 'under construction. More on <a href="https://github.com/laiyenju" target="_blank" rel="noopener">GitHub ↗</a>';
+const workRow = w => { const words = `<span class="d">${w.year}</span><span class="t">${titleOf(w)}${w.wip ? '<small>wip</small>' : ''}</span><span class="r">${esc(w.sub)}</span>`;
+  return w.wip ? `<div class="wip" lang="${w.lang}">${words}</div>` : `<a href="${workUrl(w.slug)}" data-run="open works/${w.slug}" lang="${w.lang}">${words}</a>`; };
+function aboutHtml() {
+  const box = document.createElement('div');
+  box.append(document.getElementById('about').content.cloneNode(true));
+  for (const el of box.children) { el.classList.add('out-line', 'say'); el.innerHTML = Read.mixed(el.innerHTML); } // a Chinese name gets its typeface, and stays on one line
+  for (const a of box.querySelectorAll('a[href^="http"]')) { a.target = '_blank'; a.rel = 'noopener'; }
+  return box.innerHTML;
+}
 const COMMANDS = {
-  // the home page already says the bio, unless today's building is a place (its words are the place's)
-  'whoami': () => line('Yen Lai, product manager in Taiwan.' + (todayPlace() ? ' ' + BIO : '')) + `<div class="out-line mono"><a href="https://github.com/laiyenju" target="_blank" rel="noopener">github</a> · <a href="https://www.linkedin.com/in/laiyenju/" target="_blank" rel="noopener">linkedin</a> · <a href="https://x.com/theYenLai" target="_blank" rel="noopener">x</a></div>`,
+  // the words are in _includes/about.md. Here they are read, not printed: the serif, a paragraph at a time
+  'whoami': () => aboutHtml() + `<div class="out-line mono"><a href="https://github.com/laiyenju" target="_blank" rel="noopener">github</a> · <a href="https://www.linkedin.com/in/laiyenju/" target="_blank" rel="noopener">linkedin</a> · <a href="https://x.com/theYenLai" target="_blank" rel="noopener">x</a></div>`,
   'ls notes': () => NOTES.length ? lsRows(NOTES) : line('No notes yet.'),
-  'ls works': () => WORKS.length ? (WORKS.some(w => w.wip) ? `<div class="out-line">${WIP}</div>` : '') + `<div class="ls">${WORKS.map(workRow).join('')}</div>` : line('Nothing here yet.'),
+  'ls works': () => WORKS.length ? (WORKS.some(w => w.wip) ? `<div class="out-line">Marked wip: ${WIP}</div>` : '') + `<div class="ls">${WORKS.map(workRow).join('')}</div>` : line('Nothing here yet.'),
   'ls': () => line('notes/   works/', 'mono'),
   'whereis yen': () => line(whereNow()),
-  'timeline': () => { go2('#timeline'); return line('Opened the timeline.'); },
+  'timeline': () => { go2('#timeline'); return line('opened the timeline'); },
   'cd ~': () => { scrollTo({ top: 0, behavior: 'smooth' }); return ''; },
   'help': () => `<div class="out-line mono">${[
     ['whoami', 'about Yen'], ['ls notes', 'read the notes'], ['ls works', 'see the work'], ['whereis yen', 'where Yen is today'],
     ['clear', 'clear the screen'],
   ].map(([c, d]) => `${c.padEnd(12, '\u00a0')}${d}`).join('<br>')}</div>`,
 };
-for (const n of NOTES) COMMANDS['open notes/' + n.slug] = () => { go2('#note-' + n.slug); return line(`Opened ${n.title}.`); };
+for (const n of NOTES) COMMANDS['open notes/' + n.slug] = () => { go2('#note-' + n.slug); return line(`opened ${n.title}`); };
 for (const w of WORKS) {
-  COMMANDS['open works/' + w.slug] = () => { go2('#work-' + w.slug); return line(`Opened ${w.title}.`); };
+  COMMANDS['open works/' + w.slug] = () => { go2('#work-' + w.slug); return line(`opened ${w.title}`); };
 }
 const ALIASES = { 'ls notes/': 'ls notes', 'ls works/': 'ls works', 'whereis': 'whereis yen', 'cd': 'cd ~', 'cd ..': 'cd ~', 'notes': 'ls notes', 'works': 'ls works', 'about': 'whoami' };
 // plain-language labels on the buttons; the terminal still shows the real command being typed
@@ -343,7 +355,7 @@ let typing = false;
 function prompt(cmd) { return `<span class="prompt"><i>&gt;</i> <b>${esc(cmd)}</b></span>`; }
 async function run(raw, typed) {
   const cmd = raw.trim().toLowerCase().replace(/\s+/g, ' ');
-  if (!cmd || typing) return;
+  if (!cmd || (typing && !cmd.startsWith('open '))) return; // a row picked while its list is still coming in opens too
   const key = ALIASES[cmd] || cmd;
   // clear = close the terminal: empty it and go back to the top, where the page started
   if (key === 'clear') {
@@ -368,6 +380,8 @@ async function run(raw, typed) {
     const quick = key.startsWith('open ');
     const block = document.createElement('div'); block.className = 'block';
     block.innerHTML = prompt(typed && !quick ? '' : raw.trim());
+    // a page that was opened leaves a record, two close lines (day.css .rec); the same page twice in a row leaves one
+    if (quick) { const last = logEl.lastElementChild; if (last && last.dataset.cmd === key) last.remove(); block.classList.add('rec'); block.dataset.cmd = key; }
     logEl.append(block);
     if (key !== 'cd ~' && !quick) focusLine(block);
     const b = block.querySelector('b');
@@ -382,7 +396,7 @@ async function run(raw, typed) {
     const out = document.createElement('div'); out.className = 'result';
     out.innerHTML = fn ? fn() : line(`No command called “${raw.trim()}”. Try one of the buttons below, or help.`, 'err');
     block.append(out);
-    if (key !== 'cd ~' && !openOverlay()) roomBelow(FOCUS.at, true);
+    if (key !== 'cd ~' && !(quick && fn) && !openOverlay()) roomBelow(FOCUS.at, true);
     if (!still() && !quick) await reveal(out);
   } finally { typing = false; }
 }
@@ -497,33 +511,47 @@ function showOverlay(el) {
 }
 function closeOverlays(keep) {
   if (!keep) clearTerm();
-  reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; setView('Today'); document.body.classList.remove('tl-in');
+  reader.hidden = true; tl.hidden = true; endSheet(); document.body.style.overflow = ''; setView('Today'); document.body.classList.remove('tl-in');
   if (state.pastDate) exitPast(); else renderText();
   if (shown()) { try { history.pushState(null, '', HOME_URL); } catch (e) { location.hash = ''; } }
   updateMore();
 }
 // what the reader shows: a work (works) or a note (notes), and whether it was opened from a list in the terminal
 const READ = { kind: 'works', slug: '', fromList: false };
-// back to the list: the one it was opened from (it is still there under the page), or a fresh `ls` when it came from a link
-function backToList() {
+// back to where it was opened from: the list, which is still there under the page, or today
+function goBack() {
   const list = READ.fromList && [...logEl.querySelectorAll('.block')].reverse().find(b => b.querySelector(`.ls [data-run^="open ${READ.kind}/"]`));
   closeOverlays(!!list);
   if (list) { focusLine(list); lightRow(list.querySelector(`.ls [data-run="open ${READ.kind}/${READ.slug}"]`), true); }
-  else setTimeout(() => run('ls ' + READ.kind, true), 60);
 }
-/* A work: three numbered parts, and in the margin what to take away from them (works.yml marginalia: label, value,
-   highlight), each beside the part it stands next to, the ones left over beside the last. On a phone each margin note
-   comes between the parts, where it stands in the page. With no marginalia the page is one column. A work that is not
-   ready (wip) has one line in their place. */
-const PARTS = [['The problem', 'problem'], ['What Yen did', 'did'], ['The result', 'result']];
-const two = n => String(n).padStart(2, '0');
-function marginFor(w, k) {
-  const mine = w.notes.map((n, i) => ({ ...n, i })).filter(n => k === PARTS.length - 1 ? n.i >= k : n.i === k);
-  if (!mine.length) return '';
-  return `<aside class="margin">${mine.map(n => `<div class="mg${n.highlight ? ' hi' : ''}"><h3>[${two(n.i + 1)}] ${esc(n.label)}</h3><p>${esc(n.value)}</p></div>`).join('')}</aside>`;
+/* Notes and Works are read on one sheet (.read, type.css): the title, one line about it, the text, and one line at the foot with
+   the way back and the next one. A note's sheet is taken out of the note's own page; a work's is made here, the same shape. */
+function openSheet(kind, slug, read) {
+  const from = !!logEl.querySelector(`.ls [data-run="open ${kind}/${slug}"]`), wasOpen = !reader.hidden;
+  endSheet();
+  Object.assign(READ, { kind, slug, fromList: from });
+  read.querySelector('[data-back]').textContent = '← ' + (!from ? 'Today' : kind === 'works' ? 'Work' : 'Notes');
+  reader.replaceChildren(read);
+  showOverlay(reader);
+  reader.classList.toggle('fade', !wasOpen); // it comes up out of the page; from one to the next there is nothing to come out of
+  Read.set(read);
+  reader.focus({ preventScroll: true }); // the space bar and the arrows scroll it at once
 }
-// a drawing of the product's own screen, from works.yml panel (its rows are example data, and the caption says so)
-const panelOf = p => !p ? '' : `<figure class="panel"><div class="pn" lang="en">
+function endSheet() { Read.end(); reader.classList.remove('fade'); reader.replaceChildren(); }
+// a link on the sheet: back, a place on the sheet itself, or a work or a note, which opens here too
+reader.addEventListener('click', ev => {
+  const a = ev.target.closest('a[href]');
+  if (!a || a.target || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button) return;
+  const href = a.getAttribute('href'), to = new URL(a.href), page = PAGES.find(p => p.url === to.pathname);
+  if (a.matches('[data-back]')) { ev.preventDefault(); goBack(); }
+  else if (href[0] === '#') { ev.preventDefault(); const at = reader.querySelector('#' + CSS.escape(SHEET_ID + decodeURIComponent(href.slice(1)))); if (at) at.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); }
+  else if (page && to.origin === location.origin) { ev.preventDefault(); go2(page.hash); }
+});
+
+/* A work (works.yml): its three parts come as one page of text (home.html), under a drawing of the product's own screen (panel: its
+   rows are example data, and the caption says so). The first margin note stands beside the first part, and so on; the ones left over beside
+   the last (marginalia: label, value, highlight). A work that is not ready (wip) has one line in their place. */
+const panelOf = p => !p ? '' : `<figure class="panel"><div class="pn">
     <div class="pn-bar"><i></i><i></i><i></i><span>${esc(p.title)}</span></div>
     <div class="pn-row head"><span>${esc(p.head)}</span><span>${esc(p.count)}</span></div>
     ${p.rows.map(r => `<div class="pn-row"><b>${esc(r.kind)}</b><span>${esc(r.found)}</span><em>${esc(p.action)}</em></div>`).join('')}
@@ -533,44 +561,41 @@ function openWork(slug) {
   const w = WORKS.find(x => x.slug === slug);
   if (!w) return;
   ownUrl(pageOf('works', slug));
-  endNote();
-  const parts = w.wip ? `<section class="part"><p>${WIP}</p></section>` : PARTS.map(([title, key], k) => `<section class="part"><h2>${two(k + 1)} / ${title}</h2><p>${esc(w[key])}</p>${k === PARTS.length - 1 && w.url ? `<p class="out"><a href="${w.url}" target="_blank" rel="noopener">${esc(w.urlLabel || 'open the portfolio')} ↗</a></p>` : ''}</section>${marginFor(w, k)}`).join('');
-  $('readerBody').classList.toggle('has-margin', w.notes.length > 0);
-  $('readerBody').innerHTML = `<header class="work-head"><p class="byline">${[w.year, w.role].filter(Boolean).map(esc).join(' · ')}</p><h1>${esc(w.title)}</h1><p class="sub">${esc(w.sub)}</p>${panelOf(w.panel)}</header>${parts}`;
-  // opened from the list in the terminal: going back (← Work) closes the page, and the list is still there underneath
-  Object.assign(READ, { kind: 'works', slug: w.slug, fromList: !!logEl.querySelector(`.ls [data-run="open works/${w.slug}"]`) });
-  showOverlay(reader);
-  if (!still()) reveal($('readerBody'), 260); // the page prints in from the top, like cat, in about a quarter second
+  const ready = WORKS.filter(x => !x.wip), next = ready[(ready.indexOf(w) + 1) % ready.length], read = document.createElement('article');
+  const about = [w.year, w.role].filter(Boolean).map(esc), out = w.url ? [`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.urlLabel || 'open the portfolio')} ↗</a>`] : [];
+  read.className = 'read'; read.lang = w.lang;
+  read.innerHTML = `<header class="read-head"><h1>${esc(w.title)}</h1><p class="read-meta">${[...about, ...out].join(' · ')}</p></header>
+    <div class="post-prose"><p class="lede">${esc(w.sub)}${w.lang === 'en' ? '.' : '。'}</p>${w.wip ? `<p class="wip-line">${WIP}</p>` : panelOf(w.panel) + w.html}</div>
+    <footer class="read-foot" lang="en"><a href="${HOME_URL}" data-back></a>${next && next !== w ? `<a href="${workUrl(next.slug)}" lang="${next.lang}">Next: ${esc(next.title)}</a>` : ''}</footer>`;
+  w.notes.forEach((n, i) => {
+    const head = read.querySelector(`[data-part="${Math.min(i, 2)}"]`), mn = document.createElement('aside');
+    if (!head) return;
+    mn.className = 'mn' + (n.highlight ? ' strong' : ''); mn._for = head.nextElementSibling;
+    mn.innerHTML = `<b>${esc(n.label)}</b>${esc(n.value)}`;
+    let at = mn._for; while (at.nextElementSibling && at.nextElementSibling.matches('.mn')) at = at.nextElementSibling;
+    at.after(mn);
+  });
+  openSheet('works', slug, read);
 }
-/* A note opens the way a work does: the same reader, the same top line (← Notes), the same way back.
-   Its words are the note's own page (published/…), framed whole in the reader, so a note has one look to keep up,
-   the one in site.css. Framed, that page leaves out its own top line and prints in from the top like a work
-   (default.html, post.js: embedded). */
-function openNote(slug) {
+// A note: its own page (published/…, _layouts/default.html), fetched once. Its headings' ids get a prefix, so that none is the same
+// as one of this page's. No network: the browser goes to the page itself, and says so if it cannot
+const SHEETS = {}, SHEET_ID = 'n-';
+async function openNote(slug) {
   const n = NOTES.find(x => x.slug === slug);
   if (!n) return;
   ownUrl(n);
-  Object.assign(READ, { kind: 'notes', slug, fromList: !!logEl.querySelector(`.ls [data-run="open notes/${slug}"]`) });
-  const f = document.createElement('iframe');
-  f.className = 'note-frame'; f.title = n.title;
-  f.src = n.url + '?framed'; // a browser leaves a frame empty when its address is the page's own, as it now is
-  // keys go to the note at once (space and arrows scroll it)
-  f.addEventListener('load', () => { try { f.contentWindow.focus({ preventScroll: true }); } catch (e) {} });
-  reader.classList.add('is-note');
-  $('readerBody').replaceChildren(f);
-  showOverlay(reader);
+  if (!SHEETS[slug]) {
+    try {
+      const r = await fetch(n.url), read = r.ok && new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('.read');
+      if (!read) throw 0;
+      read.querySelectorAll('.post-prose [id]').forEach(el => { el.id = SHEET_ID + el.id; });
+      read.querySelectorAll('.post-prose a.footnote').forEach(a => { a.setAttribute('href', '#' + SHEET_ID + a.getAttribute('href').slice(1)); });
+      SHEETS[slug] = read;
+    } catch (e) { location.href = n.url; return; }
+    if (shown() !== '#note-' + slug) return; // the reader went elsewhere while it came
+  }
+  openSheet('notes', slug, document.importNode(SHEETS[slug], true));
 }
-function endNote() {
-  document.body.classList.remove('note-lb');
-  if (!reader.classList.contains('is-note')) return;
-  reader.classList.remove('is-note'); $('readerBody').replaceChildren();
-}
-// the framed note tells the page when Esc is pressed in it, and when a picture is opened large (the top line and the dock step aside)
-addEventListener('message', ev => {
-  if (ev.origin !== location.origin || !ev.data || typeof ev.data !== 'object') return;
-  if (ev.data.note === 'escape' && !reader.hidden) backToList();
-  if (ev.data.note === 'lightbox') document.body.classList.toggle('note-lb', !!ev.data.open);
-});
 const LONG_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 // the card's line under the time: today's weekday where Yen is ("Fri")
@@ -1037,10 +1062,10 @@ function route() {
   else if ((m = h.match(/^#note-(.+)$/))) openNote(decodeURIComponent(m[1]));
   else if (h === '#timeline') { if (state.pastDate) { state.pastDate = null; document.body.classList.remove('is-past'); renderDay(); } if (tl.hidden) openTl(todayId()); else showTlDay(TL.list.length - 1); }
   else if ((m = h.match(/^#day-(\d{4}-\d{2}-\d{2}(?:-\d+)?)$/))) { if (state.pastDate) { state.pastDate = null; document.body.classList.remove('is-past'); renderDay(); } if (tl.hidden) openTl(m[1]); }
-  else if ((m = h.match(/^#past-(\d{4}-\d{2}-\d{2}(?:-\d+)?)$/))) { reader.hidden = true; tl.hidden = true; document.body.style.overflow = ''; endNote(); renderPast(m[1]); updateMore(); }
+  else if ((m = h.match(/^#past-(\d{4}-\d{2}-\d{2}(?:-\d+)?)$/))) { reader.hidden = true; tl.hidden = true; document.body.style.overflow = ''; endSheet(); renderPast(m[1]); updateMore(); }
   else {
     if (openOverlay() || state.pastDate) { if (reader.hidden || !READ.fromList) clearTerm(); }
-    if (openOverlay()) { reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; }
+    if (openOverlay()) { reader.hidden = true; tl.hidden = true; endSheet(); document.body.style.overflow = ''; }
     if (state.pastDate) exitPast(); else { setView('Today'); renderText(); }
     updateMore();
   }
@@ -1053,7 +1078,8 @@ for (const o of [reader, tl]) {
 }
 addEventListener('keydown', ev => {
   if (ev.target.closest('.dock input')) { if (ev.key === 'Escape') ev.target.blur(); return; } // typing: the keys are the line's
-  if (ev.key === 'Escape' && !tl.hidden) leaveToToday(); else if (ev.key === 'Escape' && !reader.hidden) backToList(); // as ← does
+  if (ev.target.closest('.lb')) return; // a picture opened large (read.js)
+  if (ev.key === 'Escape' && !tl.hidden) leaveToToday(); else if (ev.key === 'Escape' && !reader.hidden) goBack(); // as ← does
   if (!tl.hidden && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) { ev.stopImmediatePropagation(); stepTl(ev.key === 'ArrowRight' ? 1 : -1); }
 }, true);
 
@@ -1068,6 +1094,7 @@ function updateMore() {
   $('more').classList.toggle('off', top + view >= el.scrollHeight - 24);
   // the top line is clear over the sky, and takes the page's own colour once the page is under it
   const line = document.querySelector('.top');
+  line.classList.toggle('moved', !!o && top > 8);
   line.classList.toggle('on-ground', !!o || (HORIZON > 0 && scrollY + line.offsetHeight > HORIZON));
 }
 addEventListener('scroll', updateMore, { passive: true });
@@ -1114,7 +1141,7 @@ addEventListener('wheel', ev => {
 }, { passive: true });
 addEventListener('keydown', ev => {
   if (ev.target.closest('input')) return;
-  if (ev.key === '/') { if (tl.hidden) { ev.preventDefault(); openDock(); } return; } // the timeline has no dock
+  if (ev.key === '/') { if (!openOverlay()) { ev.preventDefault(); openDock(); } return; } // the timeline, a work and a note have no dock
   if (ev.key === 'ArrowRight') go(state.index + 1);
   if (ev.key === 'ArrowLeft') go(state.index - 1);
 });
@@ -1124,9 +1151,9 @@ function goToday() {
   else if (!tl.hidden) leaveToToday();
   else { if (openOverlay() || state.pastDate) closeOverlays(); scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }); }
 }
-for (const b of ['brand', 'homeBtn']) $(b).addEventListener('click', goToday);
+$('brand').addEventListener('click', goToday);
 $('viewBtn').addEventListener('click', () => { if (AT.min == null && tl.hidden && !state.pastDate) openTimeline(); else goToday(); });
-$('backBtn').addEventListener('click', backToList);
+$('backBtn').addEventListener('click', goBack);
 
 
 /* ================= rewind: drag the building, or along the arc under it, back through today (README 2.5.3 "倒轉今天") =================

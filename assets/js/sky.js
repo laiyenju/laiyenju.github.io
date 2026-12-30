@@ -128,8 +128,11 @@
   // the stars come out between −6° and −12°
   function starsAt(alt) { return Math.max(0, Math.min(1, (-6 - alt) / 6)); }
 
-  // the browser's own bar takes the colour at the top of the page
-  function tint(colour) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = colour; }
+  // the browser's own bar takes the colour at the top of the page: the sky or the page, and on a note or a work its paper
+  var barTop = '', barPaper = '', reading = false;
+  function paintBar() { var m = document.querySelector('meta[name="theme-color"]'), c = reading ? barPaper : barTop; if (m && c) m.content = c; }
+  function tint(colour) { barTop = colour; paintBar(); }
+  function setReading(on) { reading = on; paintBar(); }
 
   // The tab's icon: the roof of assets/favicon.svg (the same shapes: change both) in the colours of this sun, on every page:
   // the sky from the zenith, as shown, to the horizon, the wall in the page's colour, the lines in its ink, and two
@@ -157,6 +160,17 @@
     if (wait > 0) iconT = setTimeout(drawIcon, wait); else drawIcon();
   }
 
+  // Notes and Works: a paper of their own (type.css body.reading). Warm by day, and after dark an ink-dark paper with warm grey
+  // words, each with 6% of the sky in it. It turns when the page's words turn (colours().dark), so dusk's plum never shows.
+  var READING = { day: { paper: [246, 242, 233], ink: [35, 32, 29] }, night: { paper: [28, 27, 29], ink: [205, 197, 184] }, sky: .06 };
+  function paintReading(sun, dark) {
+    var P = dark ? READING.night : READING.day, s = skyFor(sun.alt, sun.az), root = document.documentElement.style;
+    var paper = P.paper.map(function (v, j) { return mix(v, (dark ? s.top : s.horizon)[j], READING.sky); });
+    root.setProperty('--read-bg', hex(paper));
+    root.setProperty('--read-ink', hex(P.ink));
+    root.setProperty('--read-soft', hex(P.ink.map(function (v, j) { return mix(paper[j], v, .66); })));
+    barPaper = hex(paper); paintBar();
+  }
   // The page's colours for this sun (sunAt), as CSS variables. Everything else (hairlines, edges, panels) is mixed from
   // these in the stylesheets. --night goes from 0 at sunset to 1 in the dark (−8°): the grid and the glow come out with it.
   // The notes paint themselves with this too (head.html, post.js).
@@ -172,6 +186,7 @@
     root.setProperty('--dark', c.dark ? 1 : 0); // light words on a dark page, or the other way round
     root.colorScheme = c.dark ? 'dark' : 'light';
     tint(c.bg);
+    paintReading(sun, c.dark);
     paintIcon(sun);
     return (window.siteSky.page = c); // read by day.js for what it draws in the page's own ink
   }
@@ -198,7 +213,7 @@
     root.setProperty('--stars', starsAt(sun.alt).toFixed(3));
   }
   // The live time in the date card, HH:MM:SS in the city, each digit on a strip 0–9 that rolls to its number
-  // (home page and notes alike; styles .roll in day.css and site.css). Each strip ends in a second 0, so 9 → 0
+  // (home page and notes alike; styles .roll in type.css). Each strip ends in a second 0, so 9 → 0
   // keeps rolling forward instead of running back through every digit; it then snaps to the first 0 unseen.
   // back (the home page's rewind, day.js): the digits roll the other way, and 0 → 9 jumps to the last 0 unseen first.
   function rollClock(el, ms, back) {
@@ -234,5 +249,5 @@
       } else { strip.style.transform = 'translateY(' + -to * 1.35 + 'em)'; strip._snap = null; }
     });
   }
-  window.siteSky = { CITY: CITY, HOME: HOME, sunAt: sunAt, bgFor: bgFor, colours: colours, hex: hex, skyFor: skyFor, paintPage: paintPage, paintSky: paintSky, SKY_STOPS: SKY_STOPS, contrast: contrast, rollClock: rollClock };
+  window.siteSky = { CITY: CITY, HOME: HOME, sunAt: sunAt, bgFor: bgFor, colours: colours, hex: hex, skyFor: skyFor, paintPage: paintPage, paintSky: paintSky, setReading: setReading, SKY_STOPS: SKY_STOPS, contrast: contrast, rollClock: rollClock };
 })();
