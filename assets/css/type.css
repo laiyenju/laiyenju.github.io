@@ -190,7 +190,7 @@ body.reading .roll > :nth-last-child(-n+3) { display: none; }
   z-index: 100;
   display: grid;
   grid-template-columns: 64px 192px 64px 1fr;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "close . . stage"
     "cap cap cap stage"
@@ -248,6 +248,7 @@ body.reading .roll > :nth-last-child(-n+3) { display: none; }
 .lb-stage {
   grid-area: stage;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); /* a tall picture stays inside too */
   place-items: center;
   min-width: 0;
   min-height: 0;
@@ -266,7 +267,7 @@ body.reading .roll > :nth-last-child(-n+3) { display: none; }
 @media (max-width: 767px) {
   .lb {
     grid-template-columns: 56px 1fr 56px 56px;
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
       "close . prev next"
       "stage stage stage stage"

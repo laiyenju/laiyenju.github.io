@@ -59,9 +59,9 @@ const Read = (() => {
   /* ---------- pictures ----------
      A paragraph of images becomes figures: one as wide as the text, a tall one narrower, two or more side by side. The image's title is
      its caption, ![alt](src "caption"): in the margin for a picture on its own, else under it. */
-  let pictures = [];
+  let pictures = []; // those of the page whose picture is open
   function setPictures(prose) {
-    pictures = [];
+    const all = [];
     prose.querySelectorAll(':scope > p').forEach(p => {
       const imgs = [...p.querySelectorAll(':scope > img')];
       if (!imgs.length || p.textContent.trim()) return;
@@ -71,14 +71,13 @@ const Read = (() => {
         if (cap) { const c = document.createElement('figcaption'); c.textContent = cap; fig.append(c); }
         const measure = () => { if (imgs.length === 1 && img.naturalHeight > img.naturalWidth * 1.1) fig.classList.add('is-tall'); place(); };
         if (img.complete) measure(); else img.addEventListener('load', measure);
-        img.addEventListener('click', () => openLarge(pictures.findIndex(x => x.img === img)));
-        pictures.push({ img, cap });
+        img.addEventListener('click', () => openLarge(all, all.findIndex(x => x.img === img)));
+        all.push({ img, cap });
         return fig;
       });
       if (figs.length === 1) { p.replaceWith(figs[0]); return; }
       const row = document.createElement('div'); row.className = 'post-gallery'; row.append(...figs); p.replaceWith(row);
     });
-    prose.querySelectorAll(':scope > figure > figcaption').forEach(c => { c.className = 'mn cap'; c._for = c.parentNode; });
   }
 
   /* ---------- margin notes ----------
@@ -133,8 +132,6 @@ const Read = (() => {
   let lb = null, at = 0, back = null;
   function buildLarge() {
     if (lb) lb.remove();
-    lb = null;
-    if (!pictures.length) return;
     const button = (name, label) => `<button type="button" class="lb-${name}" aria-label="${label}"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="${ICON[name]}"/></svg></button>`;
     lb = document.createElement('div');
     lb.className = 'lb' + (pictures.length < 2 ? ' is-single' : ''); lb.hidden = true; lb.tabIndex = -1;
@@ -171,8 +168,9 @@ const Read = (() => {
     lb.querySelector('.lb-cap').textContent = cap;
     lb.querySelector('.lb-count').textContent = `${at + 1} / ${pictures.length}`;
   }
-  function openLarge(i) {
+  function openLarge(all, i) {
     back = document.activeElement;
+    pictures = all; buildLarge();
     show(i);
     lb.hidden = false; document.documentElement.classList.add('lb-lock');
     requestAnimationFrame(() => lb.classList.add('is-open'));
@@ -187,12 +185,14 @@ const Read = (() => {
   function set(article) {
     read = article;
     const prose = read.querySelector('.post-prose');
-    setMinutes(); setPictures(prose); setFootnotes(prose); setScripts(); buildLarge();
+    setMinutes(); setPictures(prose);
+    prose.querySelectorAll(':scope > figure > figcaption').forEach(c => { c.className = 'mn cap'; c._for = c.parentNode; }); // beside its picture
+    setFootnotes(prose); setScripts();
     place();
     document.fonts.ready.then(place);
     watch.disconnect(); watch.observe(prose);
   }
   // leaving the page: a picture left open goes with it (the browser's Back)
   const end = () => { if (lb && !lb.hidden) closeLarge(); };
-  return { set, end, mixed };
+  return { set, end, mixed, pictures: setPictures };
 })();

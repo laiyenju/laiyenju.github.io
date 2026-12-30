@@ -249,6 +249,10 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 .prompt + .result > .say:first-child { margin-top: .8em; }
 .out-line.say span[lang|="zh"] { white-space: nowrap; }
 .out-line.say a { text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+.out-line.links { margin: -4px 0 20px; }
+/* its pictures: side by side on a phone too, cut to one height. A click opens the whole picture (read.js) */
+.result .post-gallery { grid-template-columns: 1fr 1fr; gap: clamp(12px, 2.5vw, 20px); margin: 1.2em 0 .4em; }
+.result .post-gallery img { aspect-ratio: 3 / 4; object-fit: cover; }
 /* a page that was opened leaves a record: two close lines, the reply under the command, one record straight after another */
 .block.rec { gap: 0; padding-bottom: 6px; }
 .block.rec .prompt { line-height: 1.6; }

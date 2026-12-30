@@ -322,16 +322,19 @@ const line = (t, cls = '') => `<div class="out-line ${cls}">${esc(t)}</div>`;
 const WIP = 'under construction. More on <a href="https://github.com/laiyenju" target="_blank" rel="noopener">GitHub ↗</a>';
 const workRow = w => { const words = `<span class="d">${w.year}</span><span class="t">${titleOf(w)}${w.wip ? '<small>wip</small>' : ''}</span><span class="r">${esc(w.sub)}</span>`;
   return w.wip ? `<div class="wip" lang="${w.lang}">${words}</div>` : `<a href="${workUrl(w.slug)}" data-run="open works/${w.slug}" lang="${w.lang}">${words}</a>`; };
+// after the first paragraph of whoami, before the story
+const LINKS = [['github', 'https://github.com/laiyenju'], ['linkedin', 'https://www.linkedin.com/in/laiyenju/'], ['x', 'https://x.com/theYenLai']];
 function aboutHtml() {
   const box = document.createElement('div');
   box.append(document.getElementById('about').content.cloneNode(true));
   for (const el of box.children) { el.classList.add('out-line', 'say'); el.innerHTML = Read.mixed(el.innerHTML); } // a Chinese name gets its typeface, and stays on one line
+  box.firstElementChild.insertAdjacentHTML('afterend', `<div class="out-line mono links">${LINKS.map(([name, url]) => `<a href="${url}">${name}</a>`).join(' · ')}</div>`);
   for (const a of box.querySelectorAll('a[href^="http"]')) { a.target = '_blank'; a.rel = 'noopener'; }
   return box.innerHTML;
 }
 const COMMANDS = {
   // the words are in _includes/about.md. Here they are read, not printed: the serif, a paragraph at a time
-  'whoami': () => aboutHtml() + `<div class="out-line mono"><a href="https://github.com/laiyenju" target="_blank" rel="noopener">github</a> · <a href="https://www.linkedin.com/in/laiyenju/" target="_blank" rel="noopener">linkedin</a> · <a href="https://x.com/theYenLai" target="_blank" rel="noopener">x</a></div>`,
+  'whoami': aboutHtml,
   'ls notes': () => NOTES.length ? lsRows(NOTES) : line('No notes yet.'),
   'ls works': () => WORKS.length ? (WORKS.some(w => w.wip) ? `<div class="out-line">Marked wip: ${WIP}</div>` : '') + `<div class="ls">${WORKS.map(workRow).join('')}</div>` : line('Nothing here yet.'),
   'ls': () => line('notes/   works/', 'mono'),
@@ -396,6 +399,7 @@ async function run(raw, typed) {
     const out = document.createElement('div'); out.className = 'result';
     out.innerHTML = fn ? fn() : line(`No command called “${raw.trim()}”. Try one of the buttons below, or help.`, 'err');
     block.append(out);
+    Read.pictures(out); // whoami's: side by side, and a click opens one large, as in a note
     if (key !== 'cd ~' && !(quick && fn) && !openOverlay()) roomBelow(FOCUS.at, true);
     if (!still() && !quick) await reveal(out);
   } finally { typing = false; }
