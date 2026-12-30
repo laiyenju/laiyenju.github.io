@@ -66,9 +66,9 @@ const Read = (() => {
       const imgs = [...p.querySelectorAll(':scope > img')];
       if (!imgs.length || p.textContent.trim()) return;
       const figs = imgs.map(img => {
-        const fig = document.createElement('figure'), cap = img.title;
-        fig.className = 'post-fig'; img.removeAttribute('title'); fig.append(img);
-        if (cap) { const c = document.createElement('figcaption'); c.textContent = cap; fig.append(c); }
+        const fig = document.createElement('figure'), cap = img.title && document.createElement('figcaption');
+        if (cap) cap.textContent = img.title;
+        fig.className = 'post-fig'; img.removeAttribute('title'); fig.append(img, ...(cap ? [cap] : []));
         const measure = () => { if (imgs.length === 1 && img.naturalHeight > img.naturalWidth * 1.1) fig.classList.add('is-tall'); place(); };
         if (img.complete) measure(); else img.addEventListener('load', measure);
         img.addEventListener('click', () => openLarge(all, all.findIndex(x => x.img === img)));
@@ -127,59 +127,115 @@ const Read = (() => {
   const watch = new ResizeObserver(place); // a picture or a typeface that arrives late, a note that opens
 
   /* ---------- a picture opened large ----------
-     Click a picture. Esc or a click on it closes; the arrows, the buttons or a swipe go to the others of the page. */
-  const ICON = { close: 'M2 2 42 42M42 2 2 42', prev: 'M42 22H2M22 2 2 22l20 20', next: 'M2 22h40M22 2l20 20-20 20' };
-  let lb = null, at = 0, back = null;
+     Click a picture: it comes forward from its place in the page, and goes back there when it closes. The top line stays, with one
+     way back. The caption and the count stand beside the picture, as a note stands beside its paragraph, or under it where there is
+     no room. Beside, all the pictures of a page have one frame, so the arrows stay where they are from one to the next.
+     Esc, ← Back or a click closes; the arrow keys, the arrows or a swipe go to the others. */
+  const BESIDE = matchMedia('(min-width: 900px), (min-width: 640px) and (orientation: landscape)'); // room for the caption beside it
+  const ARROW = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6h-9M4.5 3 1.5 6l3 3"/></svg>'; // _includes/arrow.html
+  let lb = null, at = 0, back = null, land = null; // land: ends a flight that is under way
+  const $lb = name => lb.querySelector('.lb-' + name);
   function buildLarge() {
+    if (land) land();
     if (lb) lb.remove();
-    const button = (name, label) => `<button type="button" class="lb-${name}" aria-label="${label}"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="${ICON[name]}"/></svg></button>`;
     lb = document.createElement('div');
-    lb.className = 'lb' + (pictures.length < 2 ? ' is-single' : ''); lb.hidden = true; lb.tabIndex = -1;
+    lb.className = 'lb'; lb.hidden = true; lb.tabIndex = -1;
     lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', t('Image', '圖片'));
-    lb.innerHTML = button('close', t('Close', '關閉')) + '<p class="lb-cap"></p>' + button('prev', t('Previous image', '上一張'))
-      + '<p class="lb-count" aria-live="polite"></p>' + button('next', t('Next image', '下一張')) + '<div class="lb-stage"><img class="lb-img" alt=""></div>';
+    lb.innerHTML = `<div class="lb-top"><button type="button" class="back lb-close">${ARROW}<span>Back</span></button></div>
+      <div class="lb-area"><figure class="lb-fig"><div class="lb-frame"><img class="lb-img" alt=""></div><figcaption class="lb-side"><p class="lb-cap"></p>
+      <div class="lb-step"><button type="button" class="lb-prev" aria-label="${t('Previous image', '上一張')}">${ARROW}</button><span class="lb-count" aria-live="polite"></span><button type="button" class="lb-next" aria-label="${t('Next image', '下一張')}">${ARROW}</button></div></figcaption></figure></div>`;
+    $lb('step').hidden = pictures.length < 2;
+    $lb('side').hidden = pictures.length < 2 && !pictures[0].cap;
     document.body.append(lb);
-    const $ = name => lb.querySelector('.lb-' + name), stage = $('stage');
-    $('close').addEventListener('click', closeLarge); stage.addEventListener('click', closeLarge);
-    $('prev').addEventListener('click', () => show(at - 1)); $('next').addEventListener('click', () => show(at + 1));
+    const area = $lb('area');
+    $lb('close').addEventListener('click', () => closeLarge());
+    area.addEventListener('click', ev => { if (!ev.target.closest('.lb-side')) closeLarge(); });
+    $lb('prev').addEventListener('click', () => show(at - 1)); $lb('next').addEventListener('click', () => show(at + 1));
+    $lb('img').addEventListener('load', fit);
     lb.addEventListener('keydown', ev => {
       ev.stopPropagation(); // the page under it has keys of its own
       if (ev.key === 'Escape') closeLarge();
       else if (ev.key === 'ArrowLeft') show(at - 1);
       else if (ev.key === 'ArrowRight') show(at + 1);
       else if (ev.key === 'Tab') { // the focus stays inside
-        const all = [...lb.querySelectorAll('button')].filter(b => getComputedStyle(b).visibility !== 'hidden'), i = all.indexOf(document.activeElement);
-        all[(i + (ev.shiftKey ? all.length - 1 : 1)) % all.length].focus();
+        const all = [...lb.querySelectorAll('button')].filter(b => b.offsetParent), i = all.indexOf(document.activeElement);
+        all[(i + (ev.shiftKey ? (i < 0 ? 0 : -1) : 1) + all.length) % all.length].focus();
       } else return;
       ev.preventDefault();
     });
     let x0 = null;
-    stage.addEventListener('touchstart', ev => { x0 = ev.touches.length === 1 ? ev.touches[0].clientX : null; }, { passive: true });
-    stage.addEventListener('touchend', ev => {
+    area.addEventListener('touchstart', ev => { x0 = ev.touches.length === 1 ? ev.touches[0].clientX : null; }, { passive: true });
+    area.addEventListener('touchend', ev => {
       const dx = x0 === null ? 0 : ev.changedTouches[0].clientX - x0;
       x0 = null;
       if (Math.abs(dx) > 50 && pictures.length > 1) { ev.preventDefault(); show(at + (dx < 0 ? 1 : -1)); }
     });
   }
+  function say({ cap }) { const p = $lb('cap'); p.innerHTML = cap ? cap.innerHTML : ''; p.lang = cap ? cap.closest('[lang]').lang : ''; }
+  // the frame: beside, the widest and the highest that these pictures come to in the room there is, and the longest of their
+  // captions. Under, each picture has its own, in the middle of the screen: there a swipe goes on, not the arrows
+  function fit() {
+    if (!lb || lb.hidden) return;
+    const area = $lb('area'), side = $lb('side'), cap = $lb('cap'), pad = getComputedStyle(area), px = parseFloat, beside = BESIDE.matches;
+    lb.classList.toggle('is-beside', beside);
+    const frame = beside ? pictures : [pictures[at]];
+    cap.style.minHeight = '';
+    const longest = Math.max(...frame.map(p => { say(p); return cap.offsetHeight; }));
+    say(pictures[at]); cap.style.minHeight = longest + 'px';
+    const gap = side.hidden ? 0 : px(getComputedStyle($lb('fig')).gap);
+    const w = area.clientWidth - px(pad.paddingLeft) - px(pad.paddingRight) - (beside ? side.offsetWidth + gap : 0);
+    const h = area.clientHeight - px(pad.paddingTop) - px(pad.paddingBottom) - (beside ? 0 : side.offsetHeight + gap);
+    const sizes = frame.map(({ img }) => {
+      const nw = img.naturalWidth || w, nh = img.naturalHeight || h, k = Math.min(w / nw, h / nh, 1); // never larger than the file
+      return [nw * k, nh * k];
+    });
+    const size = (el, x, y) => { el.style.width = x + 'px'; el.style.height = y + 'px'; };
+    size($lb('frame'), Math.max(...sizes.map(s => s[0])), Math.max(...sizes.map(s => s[1])));
+    size($lb('img'), ...sizes[beside ? at : 0]);
+  }
+  addEventListener('resize', fit);
   function show(i) {
+    if (land) land();
     at = (i + pictures.length) % pictures.length;
-    const { img, cap } = pictures[at], big = lb.querySelector('.lb-img');
+    const { img } = pictures[at], big = $lb('img');
     big.src = img.currentSrc || img.src; big.alt = img.alt;
-    lb.querySelector('.lb-cap').textContent = cap;
-    lb.querySelector('.lb-count').textContent = `${at + 1} / ${pictures.length}`;
+    $lb('count').textContent = `${at + 1} / ${pictures.length}`;
+    fit();
+  }
+  // between its place in the page and its place here. In the page it may be cut (whoami): what is cut opens on the way
+  function fly(coming, then) {
+    const small = pictures[at].img, big = $lb('img'), a = big.getBoundingClientRect(), b = small.getBoundingClientRect();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { then(); return; }
+    const seen = b.width && b.bottom > 0 && b.top < innerHeight, k = Math.max(b.width / a.width, b.height / a.height);
+    const there = seen ? {
+      transform: `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - a.height / 2}px) scale(${k})`,
+      clipPath: `inset(${(a.height - b.height / k) / 2}px ${(a.width - b.width / k) / 2}px)`,
+    } : { opacity: 0 };
+    const here = seen ? { transform: 'none', clipPath: 'inset(0)' } : { opacity: 1 };
+    const move = big.animate(coming ? [there, here] : [here, there], { duration: coming ? 420 : 300, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'both' });
+    if (seen) small.style.visibility = 'hidden';
+    land = () => { land = null; then(); move.cancel(); small.style.visibility = ''; };
+    move.onfinish = () => { if (land) land(); };
   }
   function openLarge(all, i) {
     back = document.activeElement;
     pictures = all; buildLarge();
-    show(i);
     lb.hidden = false; document.documentElement.classList.add('lb-lock');
-    requestAnimationFrame(() => lb.classList.add('is-open'));
+    show(i);
+    lb.offsetWidth; // the paper under it comes in from nothing
+    lb.classList.add('is-open');
+    fly(true, () => {});
     lb.focus(); // the dialog itself: the keys work at once, and no ring stands around a button
   }
-  function closeLarge() {
-    lb.classList.remove('is-open'); document.documentElement.classList.remove('lb-lock');
-    lb.hidden = true;
+  function closeLarge(now) {
+    const shut = () => { lb.hidden = true; document.documentElement.classList.remove('lb-lock'); };
+    if (now) { if (land) land(); shut(); return; }
+    if (!lb.classList.contains('is-open')) return; // on its way back
+    if (land) land();
+    lb.classList.remove('is-open');
+    document.activeElement.blur();
     if (back && back.focus) back.focus({ preventScroll: true });
+    fly(false, shut);
   }
 
   function set(article) {
@@ -193,6 +249,7 @@ const Read = (() => {
     watch.disconnect(); watch.observe(prose);
   }
   // leaving the page: a picture left open goes with it (the browser's Back)
-  const end = () => { if (lb && !lb.hidden) closeLarge(); };
+  const end = () => { if (lb && !lb.hidden) closeLarge(true); };
+  for (const e of ['popstate', 'hashchange']) addEventListener(e, end);
   return { set, end, mixed, pictures: setPictures };
 })();
