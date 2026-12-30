@@ -69,10 +69,8 @@ const LITTLE = (SITE.little || []).map(l => { const [y, m, d] = String(l.date).s
 
 /* ================= day ================= */
 const state = { day: REAL_DAY, minute: REAL.h * 60 + REAL.min, followNow: true, items: [], index: 0 };
-// the rewind (drag the building, or the time in the top line): min is the minute shown when it is not now (null = now). state.minute stays the real time.
-const AT = { min: null, mark: null, drag: null, marks: null, anim: 0, raf: 0, want: 0, idle: 0, wm: null, wheelT: 0, keyT: 0, teaseT: 0, user: false, teasing: false };
-// rewound earlier in this tab (here, or before going to a note: sky.js shownMs): the sky starts at that minute
-{ const m = Math.floor((siteSky.shownMs() - (state.day - CITY.tz * 3600e3)) / 60e3); if (m >= 0 && m < state.minute) { AT.min = m; LIGHT = lightFor(minuteMs()); } }
+// the rewind (drag the building, or along the arc under it): min is the minute shown when it is not now (null = now). state.minute stays the real time.
+const AT = { min: null, mark: null, drag: null, marks: null, anim: 0, raf: 0, want: 0, idle: 0, keyT: 0 };
 function isRestDay(dd) { const md = pad(dd.m) + '-' + pad(dd.d); return { rest: dd.wd === 0 || dd.wd === 6 || !!HOLIDAYS[md], holiday: HOLIDAYS[md] }; }
 // left → right: oldest year → today
 function buildItems() {
@@ -240,14 +238,14 @@ function renderPast(date) {
 }
 /* The top line. Right: one button, with the view you are in; pointed at, it says where it leads (day.css .view). Today →
    Timeline; Timeline → Today; a past day: Past → Today. Rewound, it says Now and brings the time back. On a work or a
-   note there is only Home.
-   Left: the name, or the way back: from the timeline to Home, from a work or a note to its list. */
+   note it is not there.
+   Left: the name, which leads to today; on a work or a note the way back to its list, and the name is on the right. */
 function setView(view) {
   const inTl = view === 'Timeline', read = view === 'Work' || view === 'Notes', today = view === 'Today' && !state.pastDate, now = today && AT.min != null;
   const v = $('viewBtn');
-  $('brand').hidden = read || inTl; $('backBtn').hidden = !(read || inTl);
-  $('backText').textContent = inTl ? 'Home' : view;
-  $('backBtn').setAttribute('aria-label', inTl ? 'Home' : view === 'Work' ? 'Back to all work' : 'Back to all notes');
+  $('brand').hidden = read; $('backBtn').hidden = !read;
+  $('backText').textContent = view;
+  $('backBtn').setAttribute('aria-label', view === 'Work' ? 'Back to all work' : 'Back to all notes');
   v.hidden = read; $('homeBtn').hidden = !read;
   v.classList.toggle('is-today', today && !now); v.classList.toggle('is-now', now);
   $('viewAt').textContent = now ? 'Now' : today ? 'Today' : inTl ? 'Timeline' : 'Past';
@@ -320,7 +318,8 @@ const WIP = 'Under construction. More on <a href="https://github.com/laiyenju" t
 const workRow = w => { const words = `<span class="d">${w.year}</span><span class="t">${esc(w.title)}</span><span class="r">${esc(w.sub)}</span>`;
   return w.wip ? `<div class="wip" lang="en">${words}</div>` : `<a href="${workUrl(w.slug)}" data-run="open works/${w.slug}" lang="en">${words}</a>`; };
 const COMMANDS = {
-  'whoami': () => line(BIO.replace(/^Yen /, 'Yen Lai, product manager, ')) + `<div class="out-line mono"><a href="https://github.com/laiyenju" target="_blank" rel="noopener">github</a> · <a href="https://www.linkedin.com/in/laiyenju/" target="_blank" rel="noopener">linkedin</a> · <a href="https://x.com/theYenLai" target="_blank" rel="noopener">x</a></div>`,
+  // the home page already says the bio, unless today's building is a place (its words are the place's)
+  'whoami': () => line('Yen Lai, product manager in Taiwan.' + (todayPlace() ? ' ' + BIO : '')) + `<div class="out-line mono"><a href="https://github.com/laiyenju" target="_blank" rel="noopener">github</a> · <a href="https://www.linkedin.com/in/laiyenju/" target="_blank" rel="noopener">linkedin</a> · <a href="https://x.com/theYenLai" target="_blank" rel="noopener">x</a></div>`,
   'ls notes': () => NOTES.length ? lsRows(NOTES) : line('No notes yet.'),
   'ls works': () => WORKS.length ? (WORKS.some(w => w.wip) ? `<div class="out-line">${WIP}</div>` : '') + `<div class="ls">${WORKS.map(workRow).join('')}</div>` : line('Nothing here yet.'),
   'ls': () => line('notes/   works/', 'mono'),
@@ -329,15 +328,12 @@ const COMMANDS = {
   'cd ~': () => { scrollTo({ top: 0, behavior: 'smooth' }); return ''; },
   'help': () => `<div class="out-line mono">${[
     ['whoami', 'about Yen'], ['ls notes', 'read the notes'], ['ls works', 'see the work'], ['whereis yen', 'where Yen is today'],
-    ['timeline', 'every day kept so far'], ['cd ~', 'back to the top'], ['clear', 'clear the screen'],
+    ['clear', 'clear the screen'],
   ].map(([c, d]) => `${c.padEnd(12, '\u00a0')}${d}`).join('<br>')}</div>`,
 };
 for (const n of NOTES) COMMANDS['open notes/' + n.slug] = () => { go2('#note-' + n.slug); return line(`Opened ${n.title}.`); };
 for (const w of WORKS) {
   COMMANDS['open works/' + w.slug] = () => { go2('#work-' + w.slug); return line(`Opened ${w.title}.`); };
-  COMMANDS['cat works/' + w.slug] = () => `<div class="out-line"><b>${esc(w.title)}</b> <span class="soft">· ${esc(w.sub)}</span></div>` + (w.wip ? `<div class="out-line">${WIP}</div>` : `<dl class="case">
-    <dt>year</dt><dd>${w.year}</dd><dt>role</dt><dd>${esc(w.role)}</dd><dt>problem</dt><dd>${esc(w.problem)}</dd>
-    <dt>what Yen did</dt><dd>${esc(w.did)}</dd><dt>result</dt><dd>${esc(w.result)}</dd></dl>` + (w.url ? `<div class="out-line mono"><a href="${w.url}" target="_blank" rel="noopener">${w.urlLabel || 'open the portfolio'}</a></div>` : ''));
 }
 const ALIASES = { 'ls notes/': 'ls notes', 'ls works/': 'ls works', 'whereis': 'whereis yen', 'cd': 'cd ~', 'cd ..': 'cd ~', 'notes': 'ls notes', 'works': 'ls works', 'about': 'whoami' };
 // plain-language labels on the buttons; the terminal still shows the real command being typed
@@ -401,10 +397,10 @@ function settled() {
     addEventListener('scrollend', fin); setTimeout(fin, 700);
   });
 }
-// output a row at a time: list rows and label/value pairs one by one, other output line by line; at most ~0.6s in all
+// output a row at a time: list rows one by one, other output line by line; at most ~0.6s in all
 async function reveal(out, total = 600) {
   const units = [];
-  for (const el of out.children) { if (el.matches('.ls, dl.case')) units.push(...el.children); else units.push(el); }
+  for (const el of out.children) { if (el.matches('.ls')) units.push(...el.children); else units.push(el); }
   if (!units.length) return;
   const step = Math.min(70, total / units.length);
   units.forEach(u => u.classList.add('rise'));
@@ -504,7 +500,7 @@ function closeOverlays(keep) {
   reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; setView('Today'); document.body.classList.remove('tl-in');
   if (state.pastDate) exitPast(); else renderText();
   if (shown()) { try { history.pushState(null, '', HOME_URL); } catch (e) { location.hash = ''; } }
-  updateMore(); resumeAt();
+  updateMore();
 }
 // what the reader shows: a work (works) or a note (notes), and whether it was opened from a list in the terminal
 const READ = { kind: 'works', slug: '', fromList: false };
@@ -572,7 +568,7 @@ function endNote() {
 // the framed note tells the page when Esc is pressed in it, and when a picture is opened large (the top line and the dock step aside)
 addEventListener('message', ev => {
   if (ev.origin !== location.origin || !ev.data || typeof ev.data !== 'object') return;
-  if (ev.data.note === 'escape' && !reader.hidden) closeOverlays();
+  if (ev.data.note === 'escape' && !reader.hidden) backToList();
   if (ev.data.note === 'lightbox') document.body.classList.toggle('note-lb', !!ev.data.open);
 });
 const LONG_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -599,7 +595,7 @@ function timelineEntries() {
 // beside it cross-fade when they change: two slots, the new words in the other (.face, day.css). In the timeline the
 // top line says no time: the date there is the one over the ruler's needle (turnDate).
 function headerNow() {
-  syncCardRole();
+  stageLabel();
   if (!$('clockRoll')) { $('date').innerHTML = '<span class="roll" id="clockRoll"></span>'; siteSky.rollClock($('clockRoll')); }
   const c = $('clock'), sub = cardSub();
   if (c._key === sub) return;
@@ -946,7 +942,7 @@ function openTl(date) {
   const fly = TL.from && TL.from.id === TL.list[k].id && !still() ? TL.from : null;
   TL.from = null;
   if (fly) tl.classList.add('clear');
-  showOverlay(tl); syncCardRole();
+  showOverlay(tl); stageLabel();
   const kept = TL.list.filter(x => x.m);
   const nPlaces = new Set(kept.map(x => x.m.name)).size, nCountries = new Set(kept.map(countryOf).concat(['Taiwan'])).size;
   $('tlStats').textContent = `${new Set(TL.list.map(x => x.date)).size} days kept · ${nPlaces} places · ${nCountries} countries`;
@@ -1002,7 +998,7 @@ function leaveTl(setup, hash) {
   clearTerm();
   setup();
   scrollTo(0, 0);
-  if (!ink || still()) { tl.hidden = true; document.body.style.overflow = ''; document.body.classList.remove('tl-in'); renderText(); updateMore(); resumeAt(); return; }
+  if (!ink || still()) { tl.hidden = true; document.body.style.overflow = ''; document.body.classList.remove('tl-in'); renderText(); updateMore(); return; }
   // the home page's building comes from where this one stands, and this one goes with it, fading into its light
   const g = ghostOf(ink, disp.getBoundingClientRect());
   nb.style.visibility = 'hidden';
@@ -1014,7 +1010,7 @@ function leaveTl(setup, hash) {
   setTimeout(() => {
     tl.hidden = true; tl.classList.remove('clear'); document.body.style.overflow = ''; document.body.classList.remove('tl-in');
     g.remove();
-    updateMore(); resumeAt();
+    updateMore();
   }, MOVE + 20);
 }
 function homeToday() { if (state.pastDate) { state.pastDate = null; document.body.classList.remove('is-past'); renderDay(); } setView('Today'); }
@@ -1036,7 +1032,7 @@ function leaveToToday() { leaveTl(() => { homeToday(); renderText(); }); }
 function route() {
   const h = shown();
   let m;
-  if (h && h !== '#') resetAt(); // the rewind's controls are for today's home page only (the sky stays)
+  if (h && h !== '#') resetAt(); // the rewind is today's home page's only
   if ((m = h.match(/^#work-(.+)$/))) openWork(m[1]);
   else if ((m = h.match(/^#note-(.+)$/))) openNote(decodeURIComponent(m[1]));
   else if (h === '#timeline') { if (state.pastDate) { state.pastDate = null; document.body.classList.remove('is-past'); renderDay(); } if (tl.hidden) openTl(todayId()); else showTlDay(TL.list.length - 1); }
@@ -1046,18 +1042,18 @@ function route() {
     if (openOverlay() || state.pastDate) { if (reader.hidden || !READ.fromList) clearTerm(); }
     if (openOverlay()) { reader.hidden = true; tl.hidden = true; endNote(); document.body.style.overflow = ''; }
     if (state.pastDate) exitPast(); else { setView('Today'); renderText(); }
-    updateMore(); resumeAt();
+    updateMore();
   }
 }
 addEventListener('hashchange', route);
 addEventListener('popstate', route);
-for (const e of ['hashchange', 'popstate']) addEventListener(e, () => setTimeout(syncCardRole, 0)); // after the view has changed
+for (const e of ['hashchange', 'popstate']) addEventListener(e, () => setTimeout(stageLabel, 0)); // after the view has changed
 for (const o of [reader, tl]) {
   o.addEventListener('scroll', () => updateMore(), { passive: true });
 }
 addEventListener('keydown', ev => {
   if (ev.target.closest('.dock input')) { if (ev.key === 'Escape') ev.target.blur(); return; } // typing: the keys are the line's
-  if (ev.key === 'Escape' && !tl.hidden) leaveToToday(); else if (ev.key === 'Escape' && openOverlay()) closeOverlays();
+  if (ev.key === 'Escape' && !tl.hidden) leaveToToday(); else if (ev.key === 'Escape' && !reader.hidden) backToList(); // as ← does
   if (!tl.hidden && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) { ev.stopImmediatePropagation(); stepTl(ev.key === 'ArrowRight' ? 1 : -1); }
 }, true);
 
@@ -1079,24 +1075,14 @@ addEventListener('scroll', updateMore, { passive: true });
 /* the building: tap = timeline. Sideways: on today's page the time (the rewind: the sun moves over the building and its
    shadow turns under the finger); on a past day's page, other years (left = newer). Up and down is left to the page. */
 let drag = null;
-// A long press (HOLD ms, still) on today's building wakes the day's arc under it at once, with a small buzz: then slide.
-// Let go without sliding and it goes away again (not a tap: the timeline stays shut).
-const HOLD = 350;
 stage.addEventListener('pointerdown', ev => {
   drag = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, mode: null };
   rwStart(ev);
-  if (AT.drag) drag.holdT = setTimeout(() => {
-    if (!drag || drag.mode || !AT.drag) return;
-    drag.mode = 'time'; drag.held = true; wakeArc();
-    if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
-  }, HOLD);
 });
-stage.addEventListener('contextmenu', ev => { if (canRewind()) ev.preventDefault(); }); // a long press is the rewind's, not the menu's
 stage.addEventListener('pointermove', ev => {
   if (!drag || ev.pointerId !== drag.id) return;
   const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
   if (!drag.mode && Math.hypot(dx, dy) > 8) {
-    clearTimeout(drag.holdT);
     drag.mode = Math.abs(dx) > Math.abs(dy) ? (AT.drag ? 'time' : 'h') : 'v';
     if (drag.mode === 'h') stage.setPointerCapture(ev.pointerId);
     if (drag.mode === 'v') AT.drag = null;
@@ -1106,9 +1092,7 @@ stage.addEventListener('pointermove', ev => {
 });
 function endDrag(ev) {
   if (!drag || ev.pointerId !== drag.id) return;
-  clearTimeout(drag.holdT);
   if (rwEnd(ev)) { drag = null; return; }
-  if (drag.held) { restArc(400); drag = null; return; }
   const dx = ev.clientX - drag.x;
   if (drag.mode === 'h') { disp.style.transform = ''; if (Math.abs(dx) > 50) go(state.index + (dx < 0 ? 1 : -1)); }
   if (!drag.mode && ev.type === 'pointerup') openTimeline();
@@ -1142,10 +1126,10 @@ function goToday() {
 }
 for (const b of ['brand', 'homeBtn']) $(b).addEventListener('click', goToday);
 $('viewBtn').addEventListener('click', () => { if (AT.min == null && tl.hidden && !state.pastDate) openTimeline(); else goToday(); });
-$('backBtn').addEventListener('click', () => { if (tl.hidden) backToList(); else leaveToToday(); });
+$('backBtn').addEventListener('click', backToList);
 
 
-/* ================= rewind: drag the building, or the time in the top line, back through today (README 2.5.3 "倒轉今天") =================
+/* ================= rewind: drag the building, or along the arc under it, back through today (README 2.5.3 "倒轉今天") =================
    Today's home page only, from 00:00 to now: what has not happened yet cannot be seen. Everything that follows the sun
    (the sky, the page, the building's light and shadow) is worked out from the minute shown (minuteMs), so the
    rewind only moves that minute; the real time (state.minute) stays as it is.
@@ -1154,21 +1138,16 @@ $('backBtn').addEventListener('click', () => { if (tl.hidden) backToList(); else
    - Slow fingers move a minute at a time, fast ones up to GAIN_MAX minutes a pixel. Dawn, sunrise, sunset and dusk are
      detents: the time stops there until the finger pulls on PULL px. Let go while moving and it glides on, slows down,
      and a detent nearby catches it.
-   - A first-time visitor sees it once (tease): the time rolls back a little and returns. */
+   - Leaving the page (the timeline, a past day, a work, a note) brings the time back to now (resetAt). */
 const SUN_MARKS = [['dawn', -4, 1], ['sunrise', 0, 1], ['sunset', 0, -1], ['dusk', -4, -1]];
 const SNAP = 8;          // minutes either side of a mark that catch the time
 const PULL = 10;         // px a finger pulls past a detent to leave it
 const GAIN_MAX = 8;      // minutes a pixel for the fastest drag (the slowest: 1)
 const FLING_MAX = .9;    // minutes a millisecond, the fastest glide after letting go
 const IDLE_BACK = 60e3;  // left alone this long, the time rolls back to now
-const whenCard = $('whenCard');
 const canRewind = () => tl.hidden && reader.hidden && !state.pastDate && !!$('clockRoll');
-// a slider (focusable, the sideways cursor) on today's home page only
-function syncCardRole() {
-  const on = canRewind(); whenCard.tabIndex = on ? 0 : -1;
-  if (on) { whenCard.setAttribute('role', 'slider'); whenCard.setAttribute('aria-label', 'Time of day. Drag sideways, or use the arrow keys, to see earlier today'); syncSlider(); }
-  else for (const a of [...whenCard.getAttributeNames()]) if (a === 'role' || a.startsWith('aria-')) whenCard.removeAttribute(a);
-  stage.setAttribute('aria-label', on ? "Today's building. Drag sideways to see it earlier today. Tap to open the timeline."
+function stageLabel() {
+  stage.setAttribute('aria-label', canRewind() ? "Today's building. Drag sideways to see it earlier today. Tap to open the timeline."
     : 'The building. Swipe left or right for other years. Tap to open the timeline.');
 }
 const shownMin = () => AT.min == null ? state.minute : AT.min;
@@ -1186,10 +1165,10 @@ const markNear = (m, r) => sunDay().list.find(k => Math.abs(k.m - m) <= r && k.m
 const cardSub = () => AT.min == null || !AT.mark ? todayWd() : `${todayWd()} · ${AT.mark}`;
 function syncSlider() {
   if (!canRewind()) return;
-  whenCard.setAttribute('aria-valuemin', 0);
-  whenCard.setAttribute('aria-valuemax', state.minute);
-  whenCard.setAttribute('aria-valuenow', shownMin());
-  whenCard.setAttribute('aria-valuetext', AT.min == null ? `${hm(state.minute)}, now` : `${hm(AT.min)}${AT.mark ? ', ' + AT.mark : ''}`);
+  arcTrack.setAttribute('aria-valuemin', 0);
+  arcTrack.setAttribute('aria-valuemax', state.minute);
+  arcTrack.setAttribute('aria-valuenow', shownMin());
+  arcTrack.setAttribute('aria-valuetext', AT.min == null ? `${hm(state.minute)}, now` : `${hm(AT.min)}${AT.mark ? ', ' + AT.mark : ''}`);
 }
 
 /* the day's arc, under the building: today from 00:00 on the left to 24:00 on the right, a mark every two hours, noon in
@@ -1204,7 +1183,7 @@ const arcAt = (t, up = 0) => { const a = (t * 2 - 1) * ARC.half, r = ARC.R - up;
 const arcT = x => (Math.asin(cl((x - ARC.W / 2) / ARC.R, -1, 1)) / ARC.half + 1) / 2;
 const arcPath = (a, b) => `M${arcAt(a)}A${ARC.R} ${ARC.R} 0 0 0 ${arcAt(b)}`;
 const arc = $('arc');
-arc.innerHTML = `<div class="arc-track"><svg viewBox="0 0 ${ARC.W} ${ARC.H}" aria-hidden="true"><g class="been"><path/><path class="ticks"/></g><g class="later"><path/><path class="ticks"/></g><path class="hand"/><circle class="head" r="4"/></svg></div>
+arc.innerHTML = `<div class="arc-track" role="slider" tabindex="0" aria-label="Time of day. Drag, or use the arrow keys, to see earlier today"><svg viewBox="0 0 ${ARC.W} ${ARC.H}" aria-hidden="true"><g class="been"><path/><path class="ticks"/></g><g class="later"><path/><path class="ticks"/></g><path class="hand"/><circle class="head" r="4"/></svg></div>
   <div class="arc-words"><span class="arc-hint" aria-hidden="true">← Drag to rewind light →</span><div class="arc-marks"></div></div>`;
 const arcTrack = arc.firstChild, arcMarks = arc.querySelector('.arc-marks');
 const [beenLine, beenTicks, laterLine, laterTicks, hand] = arc.querySelectorAll('path'), handHead = arc.querySelector('.head');
@@ -1244,7 +1223,7 @@ function scrubTo(ev) {
 }
 arcTrack.addEventListener('pointerdown', ev => {
   if (!canRewind() || ev.button > 0) return;
-  ev.preventDefault(); AT.user = true; AT.teasing = false; clearTimeout(AT.teaseT); stopMotion();
+  ev.preventDefault(); stopMotion();
   scrub = { id: ev.pointerId };
   arcTrack.setPointerCapture(ev.pointerId); wakeArc(); scrubTo(ev);
 });
@@ -1254,7 +1233,6 @@ arcTrack.addEventListener('pointerup', scrubEnd); arcTrack.addEventListener('poi
 arcMarks.addEventListener('click', ev => {
   const b = ev.target.closest('.arc-m');
   if (!b || b.disabled || !canRewind()) return;
-  AT.user = true; AT.teasing = false; clearTimeout(AT.teaseT);
   const from = shownMin(), to = +b.dataset.m;
   wakeArc(); glide(from, to, cl(Math.abs(from - to) * 1.2, 300, 800));
 });
@@ -1265,14 +1243,11 @@ function showAt(min) {
   const next = min >= state.minute ? null : min, prev = shownMin();
   if (next === AT.min) return;
   AT.min = next;
-  // kept for this tab (sky.js keepAt): coming back from the timeline, a work or a note finds the sky at this minute
-  if (next == null) siteSky.keepAt(null); else if (!AT.teasing) siteSky.keepAt(minuteMs());
   const mark = next == null ? null : (sunDay().list.find(k => k.m === next) || {}).name || null;
   if (mark && mark !== AT.mark && navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
   AT.mark = mark;
   siteSky.rollClock($('clockRoll'), next == null ? Date.now() : minuteMs(), shownMin() < prev);
-  whenCard.classList.toggle('is-rewound', next != null);
-  if (next != null && !AT.teasing) { arc.classList.remove('hint'); try { localStorage.setItem('rewound', '1'); } catch (e) {} }
+  if (next != null) { arc.classList.remove('hint'); try { localStorage.setItem('rewound', '1'); } catch (e) {} }
   setView('Today');
   headerNow();
   syncSlider();
@@ -1286,16 +1261,16 @@ function settle() {
   clearTimeout(AT.idle);
   if (AT.min != null) AT.idle = setTimeout(backToNow, IDLE_BACK);
 }
-function stopMotion() { cancelAnimationFrame(AT.anim); AT.anim = 0; clearTimeout(AT.idle); AT.teasing = false; }
-// from one minute to another, easing out (Now, a detent catching a glide, the first-visit tease)
-function glide(from, to, ms, done) {
+function stopMotion() { cancelAnimationFrame(AT.anim); AT.anim = 0; clearTimeout(AT.idle); }
+// from one minute to another, easing out (Now, a detent catching a glide)
+function glide(from, to, ms) {
   stopMotion();
   if (still()) ms = 0;
   const t0 = performance.now();
   const step = now => {
     const p = ms ? cl((now - t0) / ms, 0, 1) : 1, e = 1 - Math.pow(1 - p, 3);
     showAt(from + (to - from) * e);
-    if (p < 1) AT.anim = requestAnimationFrame(step); else { AT.anim = 0; (done || settle)(); }
+    if (p < 1) AT.anim = requestAnimationFrame(step); else { AT.anim = 0; settle(); }
   };
   AT.anim = requestAnimationFrame(step);
 }
@@ -1322,37 +1297,22 @@ function backToNow() {
   wakeArc();
   glide(AT.min, state.minute, cl((state.minute - AT.min) * 1.2, 300, 900));
 }
-// leaving today's home page (the timeline, a past day, a work, a note): the rewind's controls go and the
-// time is the real one again, but the sky stays at the minute shown (sky.js keepAt). Back on today's page, resumeAt.
+// leaving today's home page (the timeline, a past day, a work, a note): the clock and the sky are at the real time there
 function resetAt() {
-  stopMotion();
-  AT.drag = null;
+  stopMotion(); cancelAnimationFrame(AT.raf); AT.raf = 0;
+  AT.drag = null; scrub = null;
   clearTimeout(arcRest); arc.classList.remove('on'); document.body.classList.remove('rewinding');
   if (AT.min == null) return;
-  whenCard.classList.remove('is-rewound');
-  if ($('clockRoll')) siteSky.rollClock($('clockRoll'));
-  renderText(); syncSlider();
-}
-// back on today's home page with the sky still rewound: the top line shows that minute again, Now brings it back, and
-// left alone it rolls back to now (IDLE_BACK)
-function resumeAt() {
-  if (AT.min == null || !canRewind()) return;
-  if (!whenCard.classList.contains('is-rewound')) {
-    whenCard.classList.add('is-rewound');
-    if ($('clockRoll')) siteSky.rollClock($('clockRoll'), minuteMs(), true);
-    setView('Today'); headerNow(); syncSlider();
-  }
-  paintArc();
-  clearTimeout(AT.idle); AT.idle = setTimeout(backToNow, IDLE_BACK);
+  AT.min = AT.mark = null;
+  siteSky.rollClock($('clockRoll'));
+  headerNow(); syncSlider(); relight(); paintArc();
 }
 
-/* by hand: drag (mouse, finger, pen), a sideways swipe on a trackpad, the keyboard */
-syncCardRole();
+/* by hand: drag (mouse, finger, pen), or the keyboard on the arc */
+stageLabel();
 try { if (!localStorage.getItem('rewound')) arc.classList.add('hint'); } catch (e) {}
-// The same drag on two surfaces: the building (the big one, where the shadow is: the stage's handlers below hand a
-// sideways drag over to these) and the time itself.
+// The drag on the building, where the shadow is: the stage's handlers above hand a sideways drag over to these.
 function rwStart(ev) {
-  AT.user = true; AT.teasing = false; clearTimeout(AT.teaseT);
   if (!canRewind() || ev.button > 0) { AT.drag = null; return; }
   AT.drag = { x: ev.clientX, y: ev.clientY, last: ev.clientX, t: ev.timeStamp, id: ev.pointerId, m: shownMin(), v: 0, moved: false, hold: null, pull: 0, left: null, glidingFrom: !!AT.anim };
   if (AT.anim) { stopMotion(); AT.drag.m = shownMin(); } // a touch stops a glide where it is
@@ -1391,47 +1351,18 @@ function rwEnd(ev) {
   else settle();
   return true;
 }
-whenCard.addEventListener('pointerdown', rwStart);
-whenCard.addEventListener('pointermove', ev => rwMove(ev, whenCard, 4));
-whenCard.addEventListener('pointerup', rwEnd); whenCard.addEventListener('pointercancel', rwEnd);
-// a trackpad's sideways swipe (fingers to the left: earlier, like dragging); the page's own swipe between years stays off it
-function rwWheel(ev) {
-  if (!canRewind() || Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
-  ev.preventDefault(); ev.stopPropagation();
-  stopMotion(); wakeArc();
-  AT.wm = cl((AT.wm == null ? shownMin() : AT.wm) - ev.deltaX * .6, 0, state.minute);
-  const k = markNear(AT.wm, 3);
-  queueAt(k ? k.m : AT.wm);
-  clearTimeout(AT.wheelT); AT.wheelT = setTimeout(() => { AT.wm = null; settle(); }, 260);
-}
-for (const el of [whenCard, stage]) el.addEventListener('wheel', rwWheel, { passive: false });
 // keyboard: ← → a quarter of an hour (with Shift an hour), Home midnight, End now
-whenCard.addEventListener('keydown', ev => {
+arcTrack.addEventListener('keydown', ev => {
   if (!canRewind()) return;
   const step = ev.shiftKey ? 60 : 15, cur = shownMin();
   const m = ev.key === 'ArrowLeft' ? Math.ceil(cur / step) * step - step : ev.key === 'ArrowRight' ? Math.floor(cur / step) * step + step
     : ev.key === 'Home' ? 0 : ev.key === 'End' ? state.minute : null;
   if (m == null) return;
-  ev.preventDefault(); ev.stopPropagation(); AT.user = true;
+  ev.preventDefault(); ev.stopPropagation();
   stopMotion(); wakeArc(); showAt(m);
   clearTimeout(AT.keyT); AT.keyT = setTimeout(settle, 900);
 });
-// first visit: once, a little after the page settles, the time rolls back 40 minutes and returns, so it reads as something
-// that moves. Not if the visitor has already done anything, or asks for less motion, or the browser keeps no memory
-// (then it would play on every visit).
-for (const t of ['scroll', 'keydown', 'pointerdown']) addEventListener(t, () => { AT.user = true; }, { once: true, passive: true });
-setTimeout(() => {
-  if (AT.user || still() || !canRewind() || AT.min != null || document.hidden) return;
-  try { if (localStorage.getItem('rewound') || localStorage.getItem('teased')) return; localStorage.setItem('teased', '1'); } catch (e) { return; }
-  const from = state.minute;
-  wakeArc();
-  glide(from, Math.max(0, from - 40), 700, () => { AT.teasing = true; AT.teaseT = setTimeout(() => {
-    if (!AT.teasing || AT.min == null || AT.drag) return; // the visitor took over
-    glide(AT.min, state.minute, 600, () => { AT.teasing = false; settle(); }); AT.teasing = true;
-  }, 500); });
-  AT.teasing = true;
-}, 2400);
-paintArc(); syncSlider(); resumeAt(); // a rewind kept from earlier in this tab
+paintArc(); syncSlider();
 
 /* light: follows the sun over the city at the real time */
 function minuteMs() { return state.day - CITY.tz * 3600e3 + (AT.min == null ? state.minute : AT.min) * 60e3; }
@@ -1460,7 +1391,7 @@ secondTick();
 setInterval(() => {
   const r = taipeiParts(Date.now()), day = dayMs(r.y, r.m, r.d);
   state.minute = r.h * 60 + r.min;
-  if (day !== state.day && tl.hidden && !state.pastDate) { state.day = day; AT.min = null; AT.marks = null; siteSky.keepAt(null); relight(); renderDay(); setView('Today'); } else { relight(); refreshToday(); }
+  if (day !== state.day && tl.hidden && !state.pastDate) { state.day = day; AT.min = null; AT.marks = null; relight(); renderDay(); setView('Today'); } else { relight(); refreshToday(); }
   syncSlider(); paintArc();
   if (r.min % 10 === 0) loadCheckin(); // a page left open hears of new check-ins
 }, 60e3);

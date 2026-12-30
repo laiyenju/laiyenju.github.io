@@ -66,9 +66,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .brand { font-weight: 600; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
 .back { display: inline-flex; align-items: center; gap: 10px; font: 15px/1 var(--mono); }
 .back svg { width: 15px; height: 15px; }
-.home-btn { grid-column: 3; justify-self: end; width: 44px; height: 44px; margin-right: -13px; display: grid; place-items: center; }
-.home-btn svg { width: 19px; height: 19px; }
-@media (hover: hover) { .brand:hover, .back:hover, .home-btn:hover { color: var(--accent-ink); } }
+.brand.at-right { grid-column: 3; justify-self: end; }
+@media (hover: hover) { .brand:hover, .back:hover { color: var(--accent-ink); } }
 /* the view you are in, in words only. Pointed at, it opens to the left and says where it leads: Today → Timeline, and
    back, Timeline → Today. No pointer to hover with: only the arrow, faint. Its column never grows (.top), so the time
    in the middle stays where it is. Today has a dot; rewound it says Now, in orange, and brings the time back */
@@ -146,11 +145,9 @@ body:has(#tl:not([hidden], .clear)) .when { opacity: 0; visibility: hidden; }
 .bld.out { transform: scale(.62); opacity: 0; }
 .bld.in { transform: scale(.62); opacity: 0; transition: none; }
 
-/* the rewind (day.js "rewind"): on today's page the time can be dragged back through today, by the building, the clock
+/* the rewind (day.js "rewind"): on today's page the time can be dragged back through today, by the building
    or the arc: today from 00:00 to 24:00, with a needle at the time shown. Under the arc, until the first rewind, the
    words that say so (.hint); while the time moves (.on) or is not now (.away), the day's four moments to tap. */
-.when[tabindex="0"] { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.when.is-rewound b, .when.is-rewound > span { color: var(--accent-ink); }
 .arc { position: relative; z-index: 2; width: min(440px, 100% - 24px); margin-top: clamp(-6px, .8svh, 8px); }
 .is-past .arc { display: none; }
 .arc-track { cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -203,13 +200,9 @@ body:has(#tl:not([hidden], .clear)) .when { opacity: 0; visibility: hidden; }
 .caption .note { margin-top: 10px; font-size: 17px; line-height: 1.55; max-width: 33em; color: color-mix(in srgb, var(--ink) 40%, var(--ink-soft)); text-wrap: balance; }
 .caption a, .reader-inner p a { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; }
 @media (hover: hover) { .caption a:hover, .reader-inner p a:hover { text-decoration-color: var(--accent); } }
-/* above the title: the city and its point, with the live dot (the clock runs: day.js capGeo), or, on a past day, when */
+/* above the title: the city and its point (day.js capGeo), or, on a past day, when */
 .geo-tag, .past-tag { font: 13.5px/1.5 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: .02em; text-transform: uppercase; }
-.geo-tag { display: flex; align-items: center; gap: 10px; color: var(--ink-soft); }
-.geo-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 calc(var(--night) * 10px) var(--accent); animation: live 2.4s ease-in-out infinite; }
-/* rewound, the page is not live: the dot is only a ring */
-body:has(.when.is-rewound) .geo-tag::before { background: none; box-shadow: inset 0 0 0 1.5px var(--accent); animation: none; }
-@keyframes live { 50% { opacity: .35; } }
+.geo-tag { color: var(--ink-soft); }
 .past-tag { color: var(--accent-ink); }
 @media (max-width: 700px) {
   .geo-tag, .past-tag { font-size: 12.5px; }
@@ -283,10 +276,6 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 .out-line { white-space: pre-wrap; font-size: 17px; line-height: 1.65; }
 .out-line.mono { font: 15px/1.8 var(--mono); }
 .out-line.err { color: var(--accent-ink); }
-/* cat works/<slug>: label | value, like the lists */
-.case { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); column-gap: 14px; row-gap: 8px; margin: 8px 0 4px; line-height: 1.6; }
-.case dt { color: var(--ink-soft); font: 14px/1.9 var(--mono); }
-.case dd { margin: 0; }
 /* notes and works: one list. Date or year | title, a quieter line under the title, a hairline between rows */
 .ls { display: grid; border-top: 1px solid var(--rule); margin-top: 6px; }
 .ls a, .ls button, .ls .wip { display: grid; grid-template-columns: 6.6em minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: baseline;
@@ -310,8 +299,6 @@ body.tl-in :is(.hero .caption, .hero .thumbs, .hero .arc) { opacity: 0; transiti
 @media (max-width: 520px) {
   .ls a, .ls button, .ls .wip { grid-template-columns: minmax(0, 1fr); }
   .ls .r { grid-column: 1; }
-  .case { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
-  .case dd { margin-bottom: 10px; }
 }
 
 /* ---------- over the page: the timeline, a work, a note ---------- */

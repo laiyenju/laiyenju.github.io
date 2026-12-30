@@ -80,14 +80,14 @@ html:not(.post-embed) .post-body::after { content: ''; position: fixed; z-index:
 }
 
 /* —— The top line, the same as on the home page (day.css .top): ← Notes on the left goes back to the list, the time in
-      the middle (rolling each second) with the weekday beside it, and the two views of the home page on the right. Then
+      the middle (rolling each second) with the weekday beside it, and whose page it is on the right, which leads to today. Then
       the title, the subtitle, the date and size in mono; (END) at the end. Framed in the home page (a note opened from
       the list) the home page's line is used, this one is left out (html.post-embed), and the words fade out before they
       reach the home page's dock. —— */
 :root { --top-h: calc(61px + env(safe-area-inset-top, 0px)); --side: max(18px, 3.4vw); }
 .post-top {
   position: fixed; z-index: 7; top: 0; left: 0; width: 100vw; height: var(--top-h);
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px;
   padding: env(safe-area-inset-top, 0px) var(--side) 0;
   background: var(--paper); border-bottom: 1px solid var(--rule-line);
   -webkit-tap-highlight-color: transparent;
@@ -104,19 +104,18 @@ html.post-embed .post { padding-bottom: 180px; }
 .post-when { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 9px; align-items: center; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .post-when b { grid-column: 2; font-size: 16px; font-weight: 400; line-height: 1.35; white-space: nowrap; }
 .post-when > span { font-size: 16px; line-height: 1.35; text-transform: uppercase; white-space: nowrap; }
-.post-seg { justify-self: end; display: flex; gap: 20px; font-size: 14.5px; }
-.post-seg a { min-height: 44px; display: flex; align-items: center; color: color-mix(in srgb, var(--ink) 20%, var(--ink-soft)); }
-@media (hover: hover) { .post-to-notes:hover { color: var(--accent-ink); } .post-seg a:hover { color: var(--ink); } }
+.post-home { justify-self: end; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+@media (hover: hover) { .post-top a:hover { color: var(--accent-ink); } }
 .post-top a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; text-decoration: none; }
 @media (max-width: 700px) {
-  .post-top { grid-template-columns: auto auto auto; justify-content: space-between; gap: 6px; }
-  .post-to-notes { font-size: 14px; }
+  .post-top { gap: 6px; }
+  .post-to-notes { font-size: 14px; gap: 7px; }
   .post-when { grid-template-columns: auto; justify-items: center; }
   .post-when b, .post-when > span { grid-column: 1; }
   .post-when b { font-size: 14px; } .post-when > span { font-size: 11.5px; color: var(--text-faint); }
-  .post-seg { gap: 14px; font-size: 13.5px; }
+  .post-home { font-size: 13.5px; letter-spacing: .06em; }
 }
-@media (max-width: 360px) { :root { --side: 14px; } .post-seg { gap: 10px; font-size: 12.5px; } }
+@media (max-width: 360px) { :root { --side: 14px; } .post-home { font-size: 13px; letter-spacing: 0; } }
 /* the live time in the top line: HH:MM:SS, each digit rolls (sky.js rollClock) */
 .roll { display: inline-flex; font-variant-numeric: tabular-nums; vertical-align: bottom; }
 .roll .rg { display: inline-block; height: 1.35em; line-height: 1.35em; overflow: hidden; }
@@ -793,45 +792,8 @@ body.has-rail .post-prose .footnotes {
   color: var(--text-faint);
 }
 
-/* Arrival, like `cat` in a terminal (see post.js): the title typed character by character behind a block cursor, the date
-   line typed out, and the first screen of prose streamed in line by line.
-   Everything below the first screen is simply there. A key, a scroll or a
-   tap finishes it at once (.stream-done). Should the script not run, a
-   safety reveal shows everything after 4s. */
-html.post-print .post-head > *,
-html.post-print .post-end {
-  opacity: 0;
-  animation: post-show 1ms 4s forwards;
-}
-html.post-print .post-prose > * {
-  clip-path: inset(0 0 100% 0);
-  animation: post-unclip 1ms 4s forwards;
-}
-/* Each part shows as its turn comes (post.js stream). */
-html.post-print .post-head > .is-shown,
-html.post-print .post-end.is-shown {
-  opacity: 1;
-  animation: none;
-}
-html.post-print .post-prose > .is-streaming {
-  animation: post-unclip var(--stream-dur, 1ms) steps(var(--stream-lines, 1), end) var(--stream-delay, 0ms) both;
-}
-/* The date line is mono, so stepping its clip one character at a time reads as typing. */
-html.post-print .post-meta.is-shown {
-  width: fit-content;
-  animation: post-type var(--type-dur, 1ms) steps(var(--type-chars, 1), end) both;
-}
-html.post-print.stream-done .post-head > *,
-html.post-print.stream-done .post-end {
-  opacity: 1 !important;
-  animation: none !important;
-}
-html.post-print.stream-done .post-prose > * {
-  clip-path: none !important;
-  animation: none !important;
-}
-/* From inside the site (the list): the page prints in from the top in about a quarter second,
-   the head line by line and then the first blocks of text, the same motion as a work on the home page. */
+/* Arrival: the page prints in from the top in about a quarter second, the head line by line and then the first blocks of
+   text, the same motion as a work on the home page. */
 html.post-rise .post-head > *,
 html.post-rise .post-prose > :nth-child(-n+8) {
   animation: post-rise-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -850,46 +812,6 @@ html.post-rise .post-prose > :nth-child(7) { animation-delay: 270ms; }
 html.post-rise .post-prose > :nth-child(8) { animation-delay: 295ms; }
 @keyframes post-rise-in {
   from { opacity: 0; transform: translateY(6px); }
-}
-/* Typed text keeps its full width from the start; the untyped rest is hidden. */
-.type-rest {
-  visibility: hidden;
-}
-/* A block cursor while the title types (no blink; it goes once the title is out). */
-.type-cursor {
-  display: inline-block;
-  width: 0.5em;
-  height: 0.95em;
-  margin-left: 0.06em;
-  vertical-align: -0.1em;
-  background: currentColor;
-}
-@keyframes post-show {
-  to {
-    opacity: 1;
-  }
-}
-@keyframes post-unclip {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes post-type {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes pr-safety {
-  to {
-    visibility: visible;
-  }
 }
 
 /* —— Links: pointed at, a link only deepens its colour — grey goes to ink,
