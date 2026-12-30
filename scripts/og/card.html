@@ -13,13 +13,16 @@
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400&family=JetBrains+Mono:wght@400&family=Noto+Sans+TC:wght@400&family=Noto+Serif+TC:wght@500&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=JetBrains+Mono:wght@400&family=Noto+Sans+TC:wght@400&family=Noto+Serif+TC:wght@500&display=block" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/css/iso.css">
 <style>
+  /* the title in the site's own serif (assets/css/type.css). In a Chinese title only its letters, figures and signs come from here */
+  @font-face { font-family: "Source"; src: url(../../assets/fonts/source-serif.woff2) format("woff2"); font-weight: 400 700; }
+  @font-face { font-family: "Source In Han"; src: url(../../assets/fonts/source-serif.woff2) format("woff2"); font-weight: 400 700; unicode-range: U+20-7E, U+A1-B6, U+B8-24F, U+2013, U+20AC, U+2212; }
   :root {
     --mono: "JetBrains Mono", "Noto Sans TC", monospace;
     --sans: Inter, "Noto Sans TC", sans-serif;
-    --serif: "Instrument Serif", "Noto Serif TC", serif;
+    --serif: "Source", "Noto Serif TC", serif;
     /* on a light sky; the dark sky's set is under .night */
     --ink: #1A1918; --soft: #1A1918; --accent: #E04F26; --line-ink: #1A1918; --line-a: .82;
   }
@@ -45,7 +48,7 @@
   .url, .note .tag { color: var(--soft); }
   .main { margin: auto 0; }
   h1 { font: 400 var(--size)/1.02 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
-  h1:lang(zh) { font: 500 var(--size)/1.32 "Noto Serif TC", serif; letter-spacing: 0; line-break: strict; word-break: keep-all; }
+  h1:lang(zh) { font: 500 var(--size)/1.32 "Source In Han", "Noto Serif TC", serif; letter-spacing: 0; line-break: strict; word-break: keep-all; }
   .sub { padding-top: 22px; font: 400 27px/1.5 var(--sans); text-wrap: balance; }
   .home .words { width: 640px; } .work .words { width: 600px; } .note .words { width: 780px; }
 </style>
@@ -74,7 +77,7 @@
   /* size: the title's (zh: a Chinese one's); it goes down to fit in `lines`. from: where the building may begin, beside
      the words. lit: where on the card a window is lit at night (the nearest small one is taken) */
   const KINDS = {
-    home: { size: 132, lines: 2, from: 680, lit: [[990, 80], [1170, 340]] },
+    home: { size: 124, lines: 2, from: 680, lit: [[990, 80], [1170, 340]] },
     work: { size: 120, lines: 2, from: 715, lit: [[1060, 150], [1130, 330]] },
     note: { size: 112, zh: 84, lines: 3, from: 868, lit: [[920, 520], [1060, 570]] },
   };
@@ -242,7 +245,8 @@
   }
   // a card in the wrong type must not be published: every face has to be there, for these letters
   async function loadFonts(card) {
-    const want = [[isZh(card.title) ? '500 90px "Noto Serif TC"' : '400 90px "Instrument Serif"', card.title], ['400 25px "JetBrains Mono"', $('tag').textContent + 'laiyenju.github.io']];
+    const want = [[isZh(card.title) ? '500 90px "Noto Serif TC"' : '400 90px "Source"', card.title], ['400 25px "JetBrains Mono"', $('tag').textContent + 'laiyenju.github.io']];
+    if (isZh(card.title) && /[A-Za-z0-9]/.test(card.title)) want.push(['500 90px "Source In Han"', card.title]);
     if (card.sub) want.push([isZh(card.sub) ? '400 27px "Noto Sans TC"' : '400 27px Inter', card.sub]);
     for (const [font, text] of want) if (!(await document.fonts.load(font, text)).length) throw new Error('font not loaded: ' + font);
     await document.fonts.ready;

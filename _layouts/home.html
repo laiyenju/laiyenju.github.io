@@ -6,9 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% if page.work %}{% assign work = site.data.works | where: "slug", page.work | first %}<title>{{ work.title }} · {{ site.title }}</title>{% else %}<title>{{ page.title | default: site.title }}</title>{% endif %}
 {% include seo.html %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+{% include fonts.html %}
+<link rel="stylesheet" href="{{ '/assets/css/type.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 <link rel="stylesheet" href="{{ '/assets/css/day.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 <link rel="stylesheet" href="{{ '/assets/css/iso.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 {% comment %}The sun's colours before the first paint, so the page never flashes its default paper and then fades.{% endcomment %}
@@ -18,29 +17,31 @@
 <body>
 {% comment %}Being in published/ is the publish signal (see README); `sitemap: false` keeps a page out of the list.
   Notes, works, places and small things go to the page as JSON; assets/js/day.js draws everything from it.
-  A work with `wip: true` goes in with its year, title and sub only, so its text is not in the page either.{% endcomment %}
+  A work with `wip: true` goes in with its year, title and sub only, so its text is not in the page either. The text of the others is
+  Markdown, made into one page here (its three parts, works.yml problem, did, result), so pictures and footnotes work as in a note.{% endcomment %}
 {% assign notes = site.pages | where_exp: "p", "p.path contains 'published/'" | where_exp: "p", "p.sitemap != false" | sort: "date" | reverse %}
 {% assign home = site.pages | where: "url", "/" | first %}
 <script type="application/json" id="site-data">
 {
   "title": {{ home.title | default: site.title | jsonify }},
   "notes": [{% for n in notes %}{ "date": {{ n.date | date: "%Y-%m-%d" | jsonify }}, "title": {{ n.title | jsonify }}, "sub": {{ n.subtitle | default: n.description | default: "" | jsonify }}, "lang": {{ n.lang | default: site.lang | jsonify }}, "url": {{ n.url | relative_url | jsonify }} }{% unless forloop.last %},{% endunless %}{% endfor %}],
-  "works": [{% for w in site.data.works %}{% if w.wip %}{ "slug": {{ w.slug | jsonify }}, "year": {{ w.year | jsonify }}, "title": {{ w.title | jsonify }}, "sub": {{ w.sub | jsonify }}, "wip": true }{% else %}{{ w | jsonify }}{% endif %}{% unless forloop.last %},{% endunless %}{% endfor %}],
+  "works": [{% for w in site.data.works %}{ "slug": {{ w.slug | jsonify }}, "lang": {{ w.lang | default: "en" | jsonify }}, "year": {{ w.year | jsonify }}, "title": {{ w.title | jsonify }}, "sub": {{ w.sub | jsonify }}, {% if w.wip %}"wip": true{% else %}{% capture text %}{% include work.md %}{% endcapture %}"role": {{ w.role | jsonify }}, "url": {{ w.url | jsonify }}, "url_label": {{ w.url_label | jsonify }}, "marginalia": {{ w.marginalia | jsonify }}, "panel": {{ w.panel | jsonify }}, "html": {{ text | markdownify | jsonify }}{% endif %} }{% unless forloop.last %},{% endunless %}{% endfor %}],
   "days": {{ site.data.days | jsonify }},
   "little": {{ site.data.little | jsonify }}
 }
 </script>
+{% comment %}What `whoami` prints (_includes/about.md).{% endcomment %}
+{% capture about %}{% include about.md %}{% endcapture %}<template id="about">{{ about | markdownify }}</template>
 
-
-{% comment %}The top line, on every view. Left: whose page it is (it leads to today), or from a work or a note the way back to the list.
-  Middle: the time where Yen is (not in the timeline: the only date there is the one over its ruler). Right: one button with
-  the view you are in, which leads to the other one (Today → Timeline, Timeline → Today); on a work or a note, whose page it is (day.js setView).{% endcomment %}
+{% comment %}The top line, on every view. Left: whose page it is (it leads to today); on a work or a note the way back, to the list it was
+  opened from or to today. Then the time where Yen is: in the middle, on a work or a note on the right, and not in the timeline (the
+  only date there is the one over its ruler). Right: one button with the view you are in, which leads to the other one (Today →
+  Timeline, Timeline → Today); not on a work or a note (day.js setView).{% endcomment %}
 <header class="top">
   <button type="button" class="brand" id="brand" aria-label="Yen Lai. Back to today">Yen Lai</button>
-  <button type="button" class="back" id="backBtn" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6h-9M4.5 3 1.5 6l3 3"/></svg><span id="backText">Work</span></button>
+  <button type="button" class="back" id="backBtn" hidden>{% include arrow.html %}<span id="backText">Today</span></button>
   <div class="when" id="whenCard"><b id="date">—</b><span id="clock">&nbsp;</span></div>
   <button type="button" class="view is-today" id="viewBtn" aria-label="Switch to Timeline"><span id="viewAt">Today</span><span class="view-go"><span>→<b id="viewTo">Timeline</b></span></span></button>
-  <button type="button" class="brand at-right" id="homeBtn" aria-label="Yen Lai. Back to today" hidden>Yen Lai</button>
 </header>
 {% comment %}The ground: from the horizon down, the page itself. Paper by day; after dark the lines of a drafting table
   (day.css .ground).{% endcomment %}
@@ -67,7 +68,7 @@
 </section>
 
 <section class="reader" id="tl" hidden aria-label="Timeline"><div class="tlm" id="tlBody"></div></section>
-<section class="reader wrap" id="reader" hidden tabindex="0" aria-label="Reading"><article class="reader-inner" id="readerBody"></article></section>
+<section class="reader wrap" id="reader" hidden tabindex="0" aria-label="Reading"></section>
 <div class="more" id="more" aria-hidden="true"></div>
 
 {% comment %}The command dock, on every view but the timeline, one row: the commands as buttons (day.js CHIPS), and the / key.
@@ -83,6 +84,7 @@
 
 <script src="{{ '/assets/js/iso-svg.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 <script src="{{ '/assets/js/scenes.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+<script src="{{ '/assets/js/read.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 <script src="{{ '/assets/js/day.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 </body>
 </html>

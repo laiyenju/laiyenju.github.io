@@ -1,0 +1,303 @@
+/* What the home page and a note's own page share, so they are one book: the typefaces, the sizes, the top line, and the sheet that
+   Notes and Works are read on. Loaded before day.css (home) and site.css (a note's own page). README 2.5.3, 2.5.4.
+   Three typefaces, one job each:
+     serif: what is read. Titles, lists of titles, text. English, figures and typed signs in Source Serif, Chinese in Noto Serif TC
+     sans:  what describes. Dates, captions, margin notes
+     mono:  the instruments. The clock, the ruler, the terminal, code */
+
+/* Source Serif 4, two files, each in two cuts. The plain one sets English. "In Han" sets the letters, figures and signs inside
+   Chinese (NT$1,280, 99.9%) and leaves the marks both languages use (quotes, the long dash, the ellipsis) to Noto Serif TC */
+@font-face { font-family: "Source"; src: url(../fonts/source-serif.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Source"; font-style: italic; src: url(../fonts/source-serif-italic.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Source In Han"; src: url(../fonts/source-serif.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+20-7E, U+A1-B6, U+B8-24F, U+2013, U+20AC, U+2212; }
+@font-face { font-family: "Source In Han"; font-style: italic; src: url(../fonts/source-serif-italic.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+20-7E, U+A1-B6, U+B8-24F, U+2013, U+20AC, U+2212; }
+
+:root {
+  --serif: "Source", "Noto Serif TC", Georgia, serif;
+  --serif-zh: "Source In Han", "Noto Serif TC", "Songti TC", PMingLiU, serif;
+  --sans: Inter, "Noto Sans TC", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace;
+  /* the text: how wide, how large, and how far apart its lines are */
+  --measure: max(62ch, 600px);
+  --read: 18.5px;    --read-lh: 1.75;
+  --read-zh: 18px;   --read-zh-lh: 1.7;
+  /* the margin note, one voice for notes beside the text, captions, dates, and on the home page a past day and a small thing */
+  --note: 400 .84375rem/1.6 var(--sans);
+  --note-gap: clamp(40px, 4vw, 56px);
+  --note-w: clamp(200px, calc((100vw - var(--col, 600px)) / 2 - var(--note-gap) - 20px), 240px); /* --col: read.js */
+  --top-h: calc(61px + env(safe-area-inset-top, 0px)); /* the top line */
+  --side: max(18px, 3.4vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+@media (max-width: 700px) { :root { --read: 18px; --read-zh: 17.5px; } }
+@media (max-width: 360px) { :root { --side: 14px; } }
+/* pale ink, 65%: the palest that still reads at this size (4.5 to 1) on every paper, and the hairline */
+body, .top, .reader { --faint: color-mix(in srgb, var(--ink) 65%, var(--bg)); --hair: color-mix(in srgb, var(--ink) 15%, transparent); }
+.mnote { font: var(--note); color: var(--faint); letter-spacing: 0; }
+
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font: 17px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  /* a thin space between Chinese and English or numbers, where the browser supports it */
+  text-autospace: ideograph-alpha ideograph-numeric;
+}
+/* the grain of the paper, over everything, hardly there */
+body::after { content: ''; position: fixed; z-index: 20; inset: 0; background: url("../paper.png"); opacity: .03; pointer-events: none; }
+a { color: inherit; }
+b { font-weight: 600; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+.wrap { padding-left: var(--side); padding-right: var(--side); }
+
+/* ---------- the top line, one tone on every view ---------- */
+.top {
+  position: fixed; z-index: 7; top: 0; left: 0; right: 0; height: var(--top-h);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px;
+  padding: env(safe-area-inset-top, 0px) var(--side) 0; color: var(--ink); border-bottom: 1px solid var(--hair);
+  transition: background-color .4s ease, border-color .4s ease;
+}
+.top.on-ground { background: var(--bg); }
+.back { grid-column: 1; justify-self: start; min-height: 44px; display: inline-flex; align-items: center; gap: 10px; font: 14px/1 var(--mono); white-space: nowrap; color: var(--ink-soft); text-decoration: none; }
+.back svg { width: 15px; height: 15px; }
+@media (hover: hover) { .back:hover { color: var(--ink); } }
+/* the live time, HH:MM:SS, each digit rolls (sky.js rollClock) */
+.when { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.roll { display: inline-flex; font-variant-numeric: tabular-nums; vertical-align: bottom; }
+.roll .rg { display: inline-block; height: 1.35em; line-height: 1.35em; overflow: hidden; }
+.roll .rs { display: grid; transition: transform .42s cubic-bezier(.25, .9, .3, 1); }
+.roll .rs span, .roll > span { height: 1.35em; line-height: 1.35em; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- reading: a note or a work ---------- */
+/* its own paper: warm, with a little of the sky in it (sky.js paintReading), never the dusk's plum. Paper and ink turn together,
+   so the text never crosses its own ground */
+body.reading { --bg: var(--read-bg); --ink: var(--read-ink); --ink-soft: var(--read-soft); }
+/* one way back on the left, the time on the right, no line until the text has moved under it (.moved), and no seconds:
+   nothing moves while someone reads */
+body.reading .top { border-bottom-color: transparent; transition: border-color .4s ease; }
+body.reading .top.moved { border-bottom-color: var(--hair); }
+body.reading .when { grid-column: 3; justify-self: end; display: flex; align-items: center; min-height: 44px; }
+body.reading .when b { font-size: 14px; font-weight: 400; line-height: 1.35; color: var(--ink-soft); }
+body.reading .roll > :nth-last-child(-n+3) { display: none; }
+
+.read { position: relative; width: min(var(--measure), 100%); margin: 0 auto; padding: calc(var(--top-h) + clamp(4rem, 9svh, 7rem)) 0 6.5rem; font: 400 var(--read)/var(--read-lh) var(--serif); color: var(--ink); overflow-wrap: break-word; }
+.read-head { margin-bottom: 3.6rem; }
+.read-head h1 { margin: 0; font: 400 clamp(2.3rem, 4.2vw, 3.35rem)/1.1 var(--serif); letter-spacing: -.014em; text-wrap: balance; }
+.read:lang(zh) .read-head h1 { font: 500 clamp(1.75rem, 3.1vw, 2.3rem)/1.45 var(--serif-zh); letter-spacing: .03em; }
+.read-meta { margin: 1.1rem 0 0; font: var(--note); color: var(--faint); }
+.read-meta a, .read-foot a { color: inherit; text-decoration: none; }
+.read-meta a { text-decoration: underline; text-decoration-color: var(--hair); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) { .read-meta a:hover, .read-foot a:hover { color: var(--ink); } }
+.read-foot { display: flex; justify-content: space-between; gap: 32px; margin-top: 5.5rem; padding-top: 1.1rem; border-top: 1px solid var(--hair); font: var(--note); color: var(--faint); }
+.read-foot a { padding: 12px 0; margin: -12px 0; }
+.read-foot [data-back] { flex: none; }
+.read-foot a:last-child:not(:first-child) { text-align: right; }
+
+/* prose */
+.post-prose:lang(zh) { font: 400 var(--read-zh)/var(--read-zh-lh) var(--serif-zh); letter-spacing: .02em; line-break: strict; }
+.post-prose > :first-child { margin-top: 0; }
+.post-prose p { margin: 0 0 1.4em; text-wrap: pretty; } /* no last line of one word */
+.post-prose:lang(zh) p { margin-bottom: 1.35em; }
+.post-prose .lede { font-style: italic; }
+.post-prose ::selection { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.post-prose :is(h1, h2, h3, h4, h5, h6) { margin: 2.6em 0 .7em; font: inherit; font-weight: 500; letter-spacing: inherit; text-wrap: balance; }
+.post-prose :is(h1, h2) { font-size: 1.26em; line-height: 1.4; margin-top: 2.3em; }
+.post-prose:lang(zh) :is(h1, h2) { font-size: 1.17em; font-weight: 600; line-height: 1.6; }
+.post-prose h3 { font-size: 1em; font-style: italic; }
+.post-prose:lang(zh) h3 { font-style: normal; font-weight: 600; }
+.post-prose :is(h4, h5, h6) { font-size: .94em; color: var(--faint); margin-top: 1.8em; }
+.post-prose :is(h1, h2, h3, h4, h5, h6) + :is(h3, h4, h5, h6) { margin-top: .8em; }
+.post-prose a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent); text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color .2s ease; }
+@media (hover: hover) { .post-prose a:hover { text-decoration-color: var(--ink); } }
+.post-prose strong { font-weight: 600; }
+.post-prose del { color: var(--faint); }
+.post-prose mark { color: inherit; background: color-mix(in srgb, var(--ink) 9%, transparent); padding: 0 .15em; }
+.post-prose kbd { padding: 0 .35em; font: .78em var(--mono); border: 1px solid var(--hair); border-radius: 3px; }
+.post-prose :is(sub, sup) { font-size: .72em; line-height: 0; }
+.post-prose code { font-family: var(--mono); font-size: .82em; letter-spacing: 0; }
+.post-prose:lang(zh) code { font-size: .86em; }
+.post-prose pre { margin: 2em 0; padding: 1.1em 0; overflow-x: auto; border-block: 1px solid var(--hair); font-size: 14px; line-height: 1.75; letter-spacing: 0; }
+.post-prose pre code { font-size: inherit !important; }
+.post-prose .highlight :is(.c, .c1, .cm, .sd) { color: var(--faint); }
+.post-prose :is(ul, ol) { margin: 0 0 1.4em; padding-left: 1.5em; }
+.post-prose li { margin: .35em 0; }
+.post-prose li > :is(ul, ol) { margin: .2em 0; }
+.post-prose ::marker { color: color-mix(in srgb, var(--ink) 42%, var(--bg)); font-variant-numeric: tabular-nums; }
+.post-prose ul.task-list { padding-left: .1em; }
+.post-prose li.task-list-item { list-style: none; }
+.post-prose .task-list-item-checkbox { appearance: none; width: .68em; height: .68em; margin: 0 .75em 0 0; border: 1px solid var(--faint); border-radius: 50%; }
+.post-prose .task-list-item-checkbox:checked { background: var(--faint); }
+.post-prose blockquote { margin: 1.9em 0; padding-left: 1.5em; color: color-mix(in srgb, var(--ink) 80%, var(--bg)); }
+.post-prose:lang(en) blockquote { font-style: italic; }
+.post-prose blockquote > :last-child { margin-bottom: 0; }
+.post-prose blockquote blockquote { margin: 1em 0 0; }
+.post-prose table { width: 100%; margin: 2em 0; border-collapse: collapse; font-size: .88em; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.post-prose th { text-align: start; padding: 0 12px 8px 0; font: var(--note); color: var(--faint); border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+.post-prose td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--hair); }
+.post-prose :is(th, td):last-child { padding-right: 0; }
+.post-prose hr { width: 3em; margin: 3em auto; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+.post-prose dt { font-weight: 600; } .post-prose dd { margin: 0 0 1em 1.5em; }
+.post-prose summary { cursor: pointer; } .post-prose summary::marker { color: var(--faint); }
+
+/* two scripts on one page: read.js setScripts marks which is which, the writer marks nothing */
+.read { font-variant-numeric: lining-nums; }
+.post-prose :is(code, pre, kbd) { font-variant-ligatures: none; } /* === stays ===, not one long sign */
+.read:lang(zh) :is(h1, h2, h3, h4, h5, h6, p, li, dt, dd, td)[lang="en"], .read .la { font-family: var(--serif); letter-spacing: 0; }
+.post-prose:lang(en) :is(p, li, dt, dd)[lang|="zh"] { font: 400 var(--read-zh)/var(--read-zh-lh) var(--serif-zh); letter-spacing: .02em; line-break: strict; }
+.read span[lang|="zh"], .ls .t span[lang|="zh"], .say span[lang|="zh"] { font-family: var(--serif-zh); font-size: .95em; line-height: 1; letter-spacing: .02em; }
+.mn .hm, figcaption .hm { font-family: "Noto Sans TC", sans-serif; }
+
+/* pictures: as wide as the text, a hairline, no shadow. The caption stands in the margin beside it, or under it */
+.post-fig { margin: 2.4em 0; }
+.post-prose img { max-width: 100%; height: auto; }
+.post-fig img { display: block; width: 100%; border: 1px solid var(--hair); cursor: zoom-in; }
+.post-fig.is-tall { max-width: 62%; }
+.post-fig figcaption { margin-top: 10px; font: var(--note); color: var(--faint); letter-spacing: 0; }
+.post-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 2.4em 0; }
+.post-gallery .post-fig { margin: 0; }
+
+/* ---------- the margin note ---------- */
+.post-prose sup { letter-spacing: 0; }
+.post-prose a.footnote { margin: 0 -.35em 0 -.2em; padding: .9em .45em .7em; font: 500 .9em/0 var(--sans); color: var(--faint); text-decoration: none; }
+.post-prose:lang(en) a.footnote { margin-left: -.42em; }
+.post-prose a.footnote:is(:hover, .lit) { color: var(--ink); }
+/* read.js puts each note beside its paragraph (.has-notes); without scripts the list at the end stays */
+.post-prose .footnotes { margin-top: 3.5em; padding-top: 1.2em; border-top: 1px solid var(--hair); font: var(--note); color: var(--faint); }
+.has-notes .footnotes { display: none; }
+.mn { font: var(--note); color: var(--faint); letter-spacing: 0; text-align: left; transition: color .2s ease; }
+.mn p { display: inline; margin: 0; }
+.mn .n { font-variant-numeric: tabular-nums; }
+.mn a { text-underline-offset: 2px; }
+.mn b { display: block; font-weight: 500; }
+.mn.strong { color: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
+.mn.lit { color: var(--ink); }
+.mn code { font-size: .92em; }
+/* no room beside the text: a note opens under its paragraph */
+.read:not(.has-rail) .mn { margin: -.5em 0 1.6rem; padding-left: 1.5em; }
+.read:not(.has-rail) .mn.fn:not(.open) { display: none; }
+.read:not(.has-rail) .mn.cap { margin: 10px 0 0; padding: 0; }
+.read.has-rail .mn { position: absolute; left: calc(100% + var(--note-gap)); width: var(--note-w); margin: 0; }
+
+/* Enlarged: plain paper over the page. Wide screens: a side column with
+   close, the caption and prev · n / total · next, a hairline, then the image.
+   Phones: close and the arrows on top, the count and caption below. */
+.lb {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: 64px 192px 64px 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "close . . stage"
+    "cap cap cap stage"
+    "prev count next stage";
+  background: var(--bg);
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.lb[hidden] { display: none; }
+.lb.is-open { opacity: 1; }
+.lb button {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.lb button svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.lb button:focus-visible { outline: 1px solid currentColor; outline-offset: -8px; }
+.lb-close { grid-area: close; }
+.lb-prev { grid-area: prev; }
+.lb-next { grid-area: next; justify-self: end; }
+.lb:focus { outline: none; }
+.lb-count {
+  grid-area: count;
+  align-self: center;
+  margin: 0;
+  line-height: 1.6;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.lb-cap {
+  grid-area: cap;
+  margin: 16px 0 0;
+  padding: 0 12px 0 16px;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-y: auto;
+}
+.lb-stage {
+  grid-area: stage;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 40px;
+  border-left: 1px solid var(--ink);
+  cursor: zoom-out;
+}
+.lb-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.lb.is-single .lb-prev,
+.lb.is-single .lb-next,
+.lb.is-single .lb-count { visibility: hidden; }
+@media (max-width: 767px) {
+  .lb {
+    grid-template-columns: 56px 1fr 56px 56px;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "close . prev next"
+      "stage stage stage stage"
+      "count cap cap cap";
+  }
+  .lb button { width: 56px; height: 56px; }
+  .lb button svg { width: 36px; height: 36px; }
+  .lb-next { justify-self: center; }
+  .lb-stage { padding: 0; border-left: 0; }
+  .lb-count { align-self: start; padding: 0 0 20px 12px; font-size: 14px; text-align: left; white-space: nowrap; }
+  .lb-cap { margin: 0; padding: 0 16px 20px 8px; max-height: 30vh; }
+  .lb.is-single .lb-count { display: none; }
+  .lb.is-single .lb-cap { grid-column: 1 / -1; padding-left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb { transition: none; }
+}
+html.lb-lock { overflow: hidden; }
+
+/* arrival: the sheet comes up out of the page it covers (home), or out of nothing (its own page) */
+.fade { animation: read-fade .5s ease both; }
+.fade .read { animation: read-up .7s var(--ease) both; }
+@keyframes read-fade { from { opacity: 0; } }
+@keyframes read-up { from { transform: translateY(12px); } }
+
+@media (max-width: 700px) {
+  .read { width: auto; margin: 0 22px; padding-top: calc(var(--top-h) + 3.2rem); padding-bottom: 6rem; }
+  .read-head { margin-bottom: 2.6rem; }
+  .post-gallery { grid-template-columns: 1fr; }
+  .post-fig.is-tall { max-width: 80%; }
+}
+
+/* less motion asked for: everything goes straight to its result, here and whatever a script sets on an element itself */
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

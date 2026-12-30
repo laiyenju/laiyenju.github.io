@@ -20,11 +20,11 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 分享一件作品、改分享卡片 | 3.2 |
 | 加一個去過的地方 | 2.3.2 |
 | 加一棟新的建築模型 | 3.6 |
-| 改自我介紹、社群連結 | 2.4 |
+| 改自我介紹（首頁兩句、`whoami` 的長版）、社群連結 | 2.4 |
 | 出國時改所在城市 | 2.4 |
 | 改顏色 | 2.5.1 |
 | 改字型、字級、按鈕、分頁圖示 | 2.5.3 |
-| 改文章的圖片、註腳排版 | 2.5.4 |
+| 改文章和作品的排版：欄寬、行距、圖片、邊註 | 2.5.4 |
 | 在本機看網站 | 3.4 |
 | 設定或修理打卡 | 3.5、[docs/checkin-setup.md](docs/checkin-setup.md) |
 
@@ -50,8 +50,8 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 檔案 | 處理什麼 |
 |---|---|
 | `index.md`、`_layouts/home.html` | 首頁。`home.html` 把文章清單和 `_data/` 寫成 JSON 放進頁面，畫面全部由 `day.js` 畫 |
-| `_layouts/default.html` | 文章頁。從首頁打開時放進首頁的閱讀畫面（2.4） |
-| `_includes/` | `head.html`（文章頁的 `<head>`：字型、樣式）、`seo.html`（SEO 標籤） |
+| `_layouts/default.html` | 文章頁。首頁的閱讀畫面也從這一頁拿文章（2.4「閱讀畫面」） |
+| `_includes/` | `about.md`（`whoami` 的自我介紹，2.4）、`head.html`（文章頁的 `<head>`）、`fonts.html`（首頁和文章頁共用的字型載入）、`seo.html`（SEO 標籤）、`work.md`（把一件作品的三段組成一篇）、`arrow.html`（返回的箭頭） |
 | `notes/index.html`、`works/index.html` | `/notes/`、`/works/` 轉到首頁的 `?view=notes`、`?view=works` |
 | `works/<slug>.html` | 每件作品自己的網址 `/works/<slug>/`：同一個首頁（`home.html`），一打開就是那件作品，有自己的標題和分享卡片（3.2） |
 | `sitemap.xml`、`robots.txt` | 給搜尋引擎 |
@@ -61,10 +61,12 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 檔案 | 處理什麼 |
 |---|---|
 | `assets/js/sky.js` | 全站共用：所在城市、太陽位置、天空和頁面的顏色、分頁圖示、翻牌時鐘 |
-| `assets/js/day.js`、`assets/css/day.css` | 首頁：今天的建築、弧形刻度、Timeline、指令盒、閱讀畫面。字型和由墨色混出來的線、邊寫在 `day.css` 開頭的 `:root` |
+| `assets/css/type.css`、`assets/js/read.js` | 首頁和文章頁共用的一套：字型和字級（`:root`）、頂部那一條的外框、閱讀畫面的樣式（`.read`、`.post-prose`）、邊註、放大圖片。`read.js` 分辨中英文、放邊註、算閱讀時間（2.5.4） |
+| `assets/js/day.js`、`assets/css/day.css` | 首頁：今天的建築、弧形刻度、Timeline、指令盒、terminal、作品清單。由墨色混出來的線、邊寫在 `day.css` 開頭 |
 | `assets/js/scenes.js` | 建築模型 `SCENES`、影子的方向（`lightFor`）。分享卡片也用它 |
 | `assets/js/iso-svg.js`、`assets/css/iso.css` | 等角向量畫法（墨線＋淡彩）：`iso-svg.js` 把模型畫成 SVG，`iso.css` 管白天、晚上、線稿三種狀態的顏色（3.3） |
-| `assets/js/post.js`、`assets/css/site.css` | 文章頁：圖片、註腳、頂部的時鐘、介面語言。Markdown 樣式在 `site.css` 的 `.post-prose` |
+| `assets/js/post.js`、`assets/css/site.css` | 只有獨立的文章頁才需要的：時鐘、每分鐘換紙色、列印 |
+| `assets/fonts/` | Source Serif 4 的正體和斜體（只含拉丁字母、數字、符號）和授權 `OFL.txt`。其他字型從 Google Fonts 載入 |
 | `assets/paper.png` | 紙紋：透明的細顆粒，可以無縫接續。全站以 3% 的濃度鋪在最上層 |
 | `assets/grid.svg` | 晚上地面的製圖方格線，當遮罩用（顏色由頁面給） |
 | `assets/favicon.svg` | 分頁圖示（等角屋頂和天空）的靜態版。程式跑起來後，`sky.js` 換成現在的天色（2.5.3「分頁圖示」） |
@@ -107,7 +109,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `#past-YYYY-MM-DD` | 首頁換成那天的建築 |
 | `/works/<slug>/` | 一件作品，連結預覽是這件作品的卡片（3.2） |
 | `#work-<slug>` | 舊的作品網址，仍可打開，會自動換成上面那個。已經貼出去的，預覽是首頁的卡片 |
-| `/published/<檔名>.html` | 一篇文章，連結預覽是這篇的卡片。從首頁點進來是首頁裡的閱讀畫面，直接打開或重新整理是獨立的文章頁 |
+| `/published/<檔名>.html` | 一篇文章，連結預覽是這篇的卡片。從首頁點進來是首頁裡的閱讀畫面，直接打開或重新整理是獨立的文章頁，兩個看起來一樣 |
 | `#note-<檔名>` | 舊的文章網址，仍可打開，會自動換成上面那個（`sitemap: false` 的文章不在清單裡，只能用上面那個） |
 | `?view=notes`、`?view=works` | 首頁打開 terminal 並執行 `ls notes`／`ls works` |
 
@@ -122,7 +124,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 設定 | 預設 | 說明 |
 |---|---|---|
 | `title` | `Yen Lai` | 文章頁標題的後半段（「標題 · Yen Lai」） |
-| `description` | 一句英文 + 一句中文 | 首頁的搜尋摘要。英文那句和 `BIO`（2.4）說同一件事 |
+| `description` | 一句英文 | 首頁的搜尋摘要。和 `whoami` 的第一段（2.4）說同一件事 |
 | `url` | `https://laiyenju.github.io` | 換網域時改 |
 | `author.name` | `Yen Lai` | 結構化資料的作者 |
 | `author.twitter` | `theYenLai` | X 分享卡片的帳號 |
@@ -134,46 +136,47 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 欄位 | 必填 | 預設 | 說明 |
 |---|---|---|---|
 | `title` | 是 | — | 標題 |
-| `subtitle` | 否 | 無 | 標題下方的副標題，也是 `ls notes` 清單的第二行（沒有就用 `description`） |
+| `subtitle` | 否 | 無 | 標題下面那一行（日期 · 副標題 · 閱讀時間），也是 `ls notes` 清單的第二行（兩個地方都是沒有就用 `description`） |
 | `date` | 是 | — | `YYYY-MM-DD`。決定排序和顯示的日期（不看檔名的日期） |
 | `description` | 否 | 內文前 120 字 | 搜尋摘要、分享連結時圖片下面的文字 |
-| `lang` | 否 | `zh-Hant` | 英文文章填 `en`。結構化資料的語言固定是 `zh-Hant`（`_includes/seo.html`） |
+| `lang` | 否 | `zh-Hant` | 英文文章填 `en`：換成英文的字級和行距。文章裡夾的另一種語言不用標，`read.js` 會自己分（2.5.4） |
 | `sitemap` | 否 | 無（公開） | 填 `false`：不列進 `ls notes`、`sitemap.xml`，不畫分享卡片，頁面加 `noindex`。檔案還在，網址仍可直接打開（測試頁用） |
 
 ### 2.3 資料：`_data/`
 
 #### 2.3.1 作品集：`works.yml`
 
-一件作品一筆。`ls works` 依檔案順序列出，檔案裡由新到舊排（看 `year`，範圍以結束年為準，例如 `"2024–25"` 算 2025；同年份的照原本順序）。新作品插在對應年份的最前面，**同時加一個 `works/<slug>.html`**（複製另一件的，改兩個 slug），沒有它 Share cards 會失敗、重新整理會是 404（3.2）。點了打開 `/works/<slug>/`。全部用英文寫。
+一件作品一筆。`ls works` 依檔案順序列出，檔案裡由新到舊排（看 `year`，範圍以結束年為準，例如 `"2024–25"` 算 2025；同年份的照原本順序）。新作品插在對應年份的最前面，**同時加一個 `works/<slug>.html`**（複製另一件的，改兩個 slug），沒有它 Share cards 會失敗、重新整理會是 404（3.2）。點了打開 `/works/<slug>/`。預設用英文寫；用中文寫的那件加 `lang: zh-Hant`，三段的標題會變成「問題、Yen 做了什麼、結果」。
 
 ```yaml
 - slug: design-lint          # 網址用，英文小寫和 -
   wip: true                  # 選填。施工中：網站上只看得到 year、title、sub。刪掉這一行就開放
   year: "2026"               # 文字，可以寫 "2024–25"
+  lang: zh-Hant              # 選填。這件用中文寫時才加，預設 en
   title: Design Lint
   sub: 一句話說明           # 分享卡片上也有
   role: Design and build
-  problem: 當時的問題
+  problem: 當時的問題        # 這三段是 Markdown：可以有連結、圖片、註腳，多段時用 |
   did: Yen 做了什麼
   result: 結果
   url: https://…             # 選填。只放公開的頁面
   url_label: open the presentation   # 選填。預設 open the portfolio
-  marginalia:                # 選填。右邊的眉批，沒有就是單欄置中
+  marginalia:                # 選填。右邊的邊註
     - label: Impact
       value: About 20% faster development
-      highlight: true        # 選填。放大、橘色，一件作品只用一次
+      highlight: true        # 選填。墨色深一點，一件作品只用一次
     - label: Scope
       value: Six subsidiaries, one design system.
   panel: …                   # 選填。畫出來的產品畫面，欄位照 design-lint 那一筆
 ```
 
 - **施工中**（`wip: true`）：內容還要打磨時用，一件一件開關。目前五件都是（第 4 節）。
-  - 網站只讓人知道有這件作品：清單和 `/works/<slug>/` 只有年份、標題、`sub`，加上一句 `Under construction. More on GitHub ↗`，連到 GitHub 個人頁。文字和連結在 `day.js` 的 `WIP`。
-  - 清單上那一列不能點。有其他作品開放時，它的標題變成灰色。
+  - 網站只讓人知道有這件作品：清單和 `/works/<slug>/` 只有年份、標題、`sub`，加上一句 `under construction. More on GitHub ↗`，連到 GitHub 個人頁。文字和連結在 `day.js` 的 `WIP`。
+  - 清單上標題後面有淡色的 `wip`，那一列不能點。有其他作品開放時，它的標題變成灰色。
   - 其他欄位不會寫進網頁（`home.html`）。但這個 repo 是公開的，`works.yml` 在 GitHub 上仍然讀得到：不能公開的內容不要寫進來。
-- **眉批**（`marginalia`）：第 1、2、3 則分別放在 The problem、What Yen did、The result 旁邊，多的都放在最後一段旁邊。編號 `[01]` 自動加。只寫上面的文字也說到的、或能證明的事實。
+- **邊註**（`marginalia`）：第 1、2、3 則分別放在 The problem、What Yen did、The result 旁邊，多的都放在最後一段旁邊。樣子和文章的邊註一樣（2.5.4）。只寫上面的文字也說到的、或能證明的事實。
 - **產品畫面**（`panel`）：`title`、`head`、`count`、`rows`（每列 `kind`、`found`）、`action`、`button`、`foot`、`caption`。內容是範例，`caption` 要說清楚不是截圖。
-- 樣子見 2.5.3「作品頁」。
+- 樣子見 2.5.4。
 
 #### 2.3.2 去過的地方：`days.yml`
 
@@ -204,14 +207,15 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
   text: Yen met a Shiba Inu on a walk this week.
 ```
 
-從 `date` 起七天，今天的建築旁出現這個角色，句子接在自我介紹後面。
+從 `date` 起七天，今天的建築旁出現這個角色，句子在自我介紹下面，用邊註的字。
 
 ### 2.4 首頁內容
 
 | 設定 | 位置 | 預設 | 要一起改 |
 |---|---|---|---|
 | 分頁標題 | `index.md` 的 `title` | `hey, I'm Yen` | |
-| 自我介紹 | `day.js` 的 `BIO`；`COMMANDS.whoami` | `Yen decides what gets built, then builds some of it. Writes about how those decisions get made.`（首頁標題下面，一句一行）。`whoami` 寫首頁沒有的：`Yen Lai, product manager in Taiwan.` 和社群連結；今天的建築是外出地點時，首頁沒有自我介紹，`whoami` 才補上這一段 | `scripts/og/build.js`（首頁卡片，第一人稱）、`_config.yml` 的 `description`、`seo.html` 的 `jobTitle` |
+| 自我介紹：首頁 | `day.js` 的 `BIO` | `Yen decides what gets built, then builds some of it. Writes about how those decisions get made.`（標題下面，一句一行）。外出地點的那天和過去某天沒有 | `scripts/og/build.js`（首頁卡片，第一人稱） |
+| 自我介紹：`whoami` | `_includes/about.md` | 第一人稱的五段：第一段自己就要說得清楚，後面是一本書怎麼影響設計、為什麼網站都是建築、對電腦的興趣從哪裡來、怎麼變成 UX 設計師。Markdown，空一行就是新的一段。連到去過的地方寫 `#past-YYYY-MM-DD`（那天第二棟加 `-2`） | `_config.yml` 的 `description`（和第一段說同一件事）。換工作時和上一列一起看 |
 | 社群連結 | `day.js` 的 `COMMANDS.whoami` | github、linkedin、x | `seo.html` 的 `sameAs`、`_config.yml` 的 `author.twitter` |
 | 所在城市 | `sky.js` 的 `HOME`、`TRIPS` | `HOME`：台北（緯度、經度、時區 +8）。`TRIPS`：新加坡，2026-11-15 到 11-22 | 出國時只在 `TRIPS` 加一列：`from`、`to`（第一天和最後一天，當地日期）、`name`、`short`、`lat`、`lon`、`tz`。那幾天的時間、天空、影子、標題上方的城市和座標用那個城市，隔天自動回 `HOME`。分享卡片也跟著換；天色圖一律用 `HOME` |
 | 假日 | `scenes.js` 的 `HOLIDAYS` | 元旦、228、兒童節、勞動節、教師節、國慶、光復節、行憲紀念日 | 分享卡片也用它 |
@@ -246,7 +250,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 #### 指令盒和 terminal
 
-指令盒（`home.html` 的 `#dock`）固定在畫面底部，每個畫面都在，只有 Timeline 沒有（`day.css` 的 `body.tl-in .dock`）：那一頁的 `/` 也不作用，用 `Timeline → Today` 或 Esc 離開。
+指令盒（`home.html` 的 `#dock`）固定在畫面底部，首頁和過去某天才有。Timeline（`day.css` 的 `body.tl-in .dock`）、作品、文章（`body.reading .dock`）沒有：那裡的 `/` 也不作用，用頂部左右的字或 Esc 離開。
 
 | 項目 | 規則 |
 |---|---|
@@ -254,24 +258,25 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | 打字 | 按 `/`，或點這一行按鈕以外的任何地方（包括鍵帽）：整行換成輸入框（`openDock`，`.dock.typing`），外框稍微變深，沒有橘色。點到別處、按 Esc 或鍵帽收回 |
 | 手機 | 鍵帽的可點範圍比看到的大，`Clear` 是 `×`。離左右邊緣至少 16px，不左右捲動，不會和返回手勢打架 |
 | `Clear` | terminal 有輸出時才出現（`.has-log`） |
-| 輸出 | 出現在首頁的下面（`.term`），第一次執行指令才打開（`openTerm`） |
-| 執行指令 | 三拍：捲到頂部那條線下方 → 一個字一個字打出指令 → 輸出一列一列淡入（`run`、`focusLine`、`reveal`）。在作品、文章裡執行時，先回到首頁 |
+| 輸出 | 出現在首頁的下面（`.term`），第一次執行指令才打開（`openTerm`）。沒有外框和底色，方格線到這裡淡出，就是一張紙 |
+| 誰用什麼字 | terminal 自己說的話（指令、回覆、紀錄、錯誤、`help`）是小而淡的等寬字，行距緊。只有「要讀的」用襯線字：清單的標題、`whoami` 的自我介紹（`.say`） |
+| 開過的紀錄 | 打開作品、文章後留兩行：`> open …`、`opened <標題>`（`.rec`）。連續打開同一篇只留一筆 |
+| 執行指令 | 三拍：捲到頂部那條線下方 → 一個字一個字打出指令 → 輸出一列一列淡入（`run`、`focusLine`、`reveal`） |
 | `help` | 只列 `whoami`、`ls notes`、`ls works`、`whereis yen`、`clear`。`timeline`、`cd ~`、`ls`、`open …` 也能用，但不列出來（畫面上有按鈕） |
-| 清單 | 點一列立刻打開，不打字（施工中的作品不能點，2.3.1）。⌘／Ctrl 點或中鍵點：在新分頁打開文章頁 |
-| `clear` | 清空、捲回頂端、收起來（`clearTerm`）。從其他畫面回到首頁時也清空；回到清單（`← Work`、`← Notes`、Esc、上一頁）時保留清單 |
+| 清單 | 像書目：年份或日期、標題、一行淡色的說明，中間只有留白。點一列立刻打開，不打字，清單還在出現時也可以點（施工中的作品不能點，2.3.1）。⌘／Ctrl 點或中鍵點：在新分頁打開 |
+| `clear` | 清空、捲回頂端、收起來（`clearTerm`）。從其他畫面回到首頁時也清空；從清單打開的，回來時（`← Work`、`← Notes`、Esc、上一頁）清單還在 |
 
 #### 閱讀畫面
 
-作品和文章共用（`day.js` 的 `openNote`、`openWork`、`backToList`）。
+作品和文章是同一張紙：同樣的欄寬、字、邊註（`day.js` 的 `openSheet`、`type.css` 的 `.read`；2.5.4）。畫面上只有內容、左上角一個返回、右上角安靜的時間，沒有指令盒。
 
-- 文章的內容是文章頁本身，用 `iframe` 放進來（`html.post-embed`）。所以文章的樣式只有 `site.css` 一份。
-- 放在裡面時：不顯示自己的頂部那一條；連結開在整個視窗；Esc 和放大圖片會通知首頁（`post.js` 的 `EMBED`、`tellHome`）。
-- 回清單：從清單打開的 → 關掉，剛讀的那一列反白再退掉。從連結打開的 → 執行一次 `ls notes`／`ls works`。Esc 和 `←` 一樣回清單；右上角的 YEN LAI 回首頁。
-- 從外部連結直接打開文章頁：同樣的頂部（`← Notes` 連到 `/?view=notes`，YEN LAI 連到首頁）和同樣的 0.25 秒浮現（`post-rise`），文末是 `(END)`。
+- 文章的內容只有一份：`openNote` 讀文章頁本身，把裡面的 `<article class="read">` 拿來用。讀不到時直接打開文章頁。作品由 `openWork` 用 `works.yml` 組成同樣的形狀。
+- 返回只有一個地方（`goBack`）：從清單打開的寫 `← Notes`、`← Work`，回去時清單還在，剛讀的那一列反白再退掉；從連結打開的寫 `← Today`，回到今天。文末的返回和 Esc 一樣。
+- 直接打開文章頁：同樣的紙、同樣的頂部（`← Today` 連到首頁）、同樣的浮現。
 
 ### 2.5 外觀
 
-**共同規則：系統設定「減少動態效果」時，所有動畫都直接跳到結果。**首頁寫在 `day.css` 最後一條規則，新加的動畫自動遵守；用 `day.js` 寫的動畫要自己先看 `still()`。文章頁寫在 `site.css` 各段。
+**共同規則：系統設定「減少動態效果」時，所有動畫都直接跳到結果。**寫在 `type.css` 最後一條規則，首頁和文章頁都適用，新加的動畫自動遵守；用 `day.js` 寫的動畫要自己先看 `still()`。
 
 #### 2.5.1 顏色：上面是天空，下面是地面
 
@@ -288,7 +293,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 └──────────────────────────────┘
 ```
 
-Timeline、作品、文章頁沒有天空，整頁都是地面。所有顏色只有一個來源：`sky.js` 依太陽高度算出來，寫成 CSS 變數（`paintPage`、`paintSky`）。
+Timeline 沒有天空，整頁都是地面。作品和文章有自己的紙（下面的「閱讀的紙」）。所有顏色只有一個來源：`sky.js` 依太陽高度算出來，寫成 CSS 變數（`paintPage`、`paintSky`）。
 
 | 變數 | 白天 | 深夜 | 用在 |
 |---|---|---|---|
@@ -301,9 +306,18 @@ Timeline、作品、文章頁沒有天空，整頁都是地面。所有顏色只
 | `--night` | 0 | 1 | 方格線的濃度：日落 0，太陽到 −8° 是 1 |
 | `--dusk`、`--lit`、`--sun` | 0、0、1 | 1、1、0 | 建築的顏色、燈、影子（④） |
 
-- 線、邊、底色不寫死，用 `color-mix()` 從 `--ink` 混出來：`--rule`（14%）、`--edge`（22%）、`--press-soft`（7%），在 `day.css`、`site.css` 的 `:root`。
+- 線、邊、底色不寫死，用 `color-mix()` 從 `--ink` 混出來：`--edge`（22%）、`--press-soft`（7%），在 `day.css` 的 `:root`；`--hair`（15%，髮絲線）、`--faint`（65%，淡色的字），在 `type.css`。
 - 字的顏色一律由 `colours` 檢查：任何太陽高度，對比都在 4.5 以上。
 - 兩個樣式檔 `:root` 裡的顏色只給還沒有程式時用（白天那一組）。改白天的顏色時一起改：`sky.js`、`day.css`、`site.css`、`seo.html` 的 `theme-color`。分享卡片的字有自己的顏色（3.2）。
+
+**閱讀的紙**（`sky.js` 的 `READING`、`paintReading`；`type.css` 的 `body.reading`）：作品和文章不用上面的 `--bg`，黃昏的紫色才不會跑到文字後面。
+
+| | 白天 | 天黑後 |
+|---|---|---|
+| 紙 `--read-bg` | 暖白 `(246, 242, 233)` | 墨色的紙 `(28, 27, 29)` |
+| 字 `--read-ink` | `(35, 32, 29)` | 暖灰 `(205, 197, 184)` |
+
+兩張紙都混進 6% 當時的天空。和首頁的字同一刻換（`colours` 的 `dark`），紙和字一起換。瀏覽器上方那一條也用這張紙的顏色（`setReading`）。
 
 唯一的輸入是所在城市（`sky.js` 的 `CITY`：`HOME`，或今天在 `TRIPS` 裡的城市）現在的太陽位置：
 
@@ -392,28 +406,31 @@ Timeline 的靜止版沒有柴犬和貓。
 
 | 設定 | 位置 | 預設 |
 |---|---|---|
-| 字型 | `day.css`、`site.css` 的 `--serif`、`--sans`、`--mono`；載入在 `home.html`、`head.html`（Google Fonts） | 見「字型」 |
-| 首頁字級 | `day.css` 的 `.name`、`.caption .note` | 標題 38–66px（360px 以下的手機 35px）；過去的地方 32–52px。說明 17px（手機 15.5px） |
+| 字型 | `type.css` 的 `--serif`、`--serif-zh`、`--sans`、`--mono`；載入在 `fonts.html`（Google Fonts）和 `assets/fonts/` | 見「字型」 |
+| 首頁字級 | `day.css` 的 `.name`、`.caption .note` | 標題 36–62px（360px 以下的手機 35px）；過去的地方小一點。自我介紹 18px 襯線字（手機 16.5px）；過去某天的那句話、小事用邊註的字（`.mnote`） |
 | 地名的中文 | `day.js` 的 `namesOf`；`day.css` 的 `.zh` | 在英文下面自己一行，不影響英文的字級和換行。16–21px、次要的灰色 |
 | 標題上方的城市 | `day.js` 的 `capGeo`；`day.css` 的 `.geo-tag` | `Taipei  25.03° N  121.56° E`。座標只到小數 2 位（約 1 公里） |
-| 往年今日的標籤 | `day.js` 的 `whenTag`；`day.css` 的 `.past-tag` | 橘色的「幾年前・日期」 |
-| 頂部那一條 | 首頁：`home.html` 的 `.top`、`day.css` 的 `.top`。文章頁：`default.html` 的 `.post-top`、`site.css` 的 `.post-top` | 高 61px（`--top-h`），下面一條 1px 的線。首頁在天空上時是透明的，捲過地平線或打開別的畫面時是頁面色（`.on-ground`）。兩份**要一起改** |
+| 往年今日的標籤 | `day.js` 的 `whenTag`；`day.css` 的 `.past-tag` | 淡色的「幾年前・日期」 |
+| 頂部那一條 | `type.css` 的 `.top`（外框，共用）、`day.css` 的 `.top`（天空上的顏色）；`home.html`、`default.html` 的 `.top` | 高 61px（`--top-h`），下面一條 1px 的線。首頁在天空上時是透明的，捲過地平線或打開別的畫面時是頁面色（`.on-ground`）。讀作品、文章時，捲動後才出現那條線（`.moved`） |
 | 右上角的 Today／Timeline | `day.css` 的 `.view`、`.view-go`；`day.js` 的 `setView` | 見「頂部那一條」 |
 | 弧形刻度 | `day.js` 的 `ARC`、`paintArc`；`day.css` 的 `.arc` | 見「倒轉今天」 |
 | 指令盒 | `day.css` 的 `.dock`；高度 `--dock-h`（盒子 58px 加上下留白） | 見 2.4「指令盒和 terminal」 |
 | 倒轉今天 | `day.js` 的 rewind 區段；`day.css` 的 `.arc` | 見「倒轉今天」 |
-| 轉場 | `day.js` 的 `lightRow`、`reveal`、`openTl`、`leaveTl`；`site.css` 的 `post-rise` | 見「轉場」 |
+| 轉場 | `day.js` 的 `lightRow`、`reveal`、`openTl`、`leaveTl`；`type.css` 的 `.fade` | 見「轉場」 |
 | Timeline | `day.js` 的 `TL`、`paintTl`、`turnTo`、`renderRuler`、`turnDate`、`handTl`、`glideTl`、`feel`、`click`、`MOVE`；`day.css` 的 `.tl-cap`、`.ruler` | 見「Timeline」 |
 | 分頁圖示 | `assets/favicon.svg`；`sky.js` 的 `iconSvg`、`ICON_MS`；掛載在 `seo.html` | 見「分頁圖示」 |
-| 作品頁 | `day.js` 的 `openWork`、`PARTS`、`marginFor`、`panelOf`；`day.css` 的 `.has-margin`、`.margin`、`.mg`、`.panel` | 見「作品頁」 |
+| 作品頁 | `day.js` 的 `openWork`、`panelOf`；`day.css` 的 `.panel`；其他和文章共用（`type.css`） | 見 2.5.4 |
 
 **字型**：三種字，各做一件事。
 
-| 用在 | 字型 |
-|---|---|
-| 標題：首頁大標、作品和文章的標題、Timeline 的地名 | Instrument Serif → Noto Serif TC |
-| 說明、內文、按鈕 | Inter → Noto Sans TC |
-| 時鐘、日期、座標、年份、編號、指令、眉批 | JetBrains Mono → Noto Sans TC（數字等寬） |
+| 用在 | 英文、數字 | 中文 |
+|---|---|---|
+| 要讀的：首頁大標和自我介紹、地名、清單的標題、作品和文章的標題與內文 | Source Serif 4（`assets/fonts/`） | Noto Serif TC |
+| 說明的：日期、副標題、圖說、邊註、按鈕 | Inter | Noto Sans TC |
+| 儀表：時鐘、座標、尺規、terminal、程式碼 | JetBrains Mono | Noto Sans TC |
+
+- Source Serif 有兩組名字：`Source` 給英文，`Source In Han` 給中文句子裡的英文和數字。後者只含字母、數字和一般符號，所以引號、破折號、刪節號在中文裡是全形的。
+- 斜體：英文用真的斜體，中文直接傾斜。
 
 **分頁圖示**：30° 的等角屋頂，上面是天空，下面是頁面。`viewBox` 64，圓角 12，線寬 3.6。
 
@@ -434,11 +451,11 @@ Timeline 的靜止版沒有柴犬和貓。
 | 倒轉今天時 | YEN LAI | 倒轉到的時間 | `● Now`（橘色）。點了回到現在 |
 | Timeline | YEN LAI | 空白（日期只在尺規的指針上） | `Timeline`，指到時 `Timeline → Today`。點了回到今天 |
 | 過去某天（`#past-`） | YEN LAI | 時間、星期 | `Past`，指到時 `Past → Today`。點了回到今天（點建築回 Timeline） |
-| 作品、文章 | `← Work`／`← Notes` | 時間、星期 | YEN LAI：回到今天 |
-| 文章頁（從外部連結打開） | `← Notes` | 時間、星期 | YEN LAI：回到今天 |
+| 作品、文章（首頁裡，或獨立的文章頁） | `← Work`／`← Notes`（從清單打開的），或 `← Today` | 空白 | 時間 `HH:MM`，不能點 |
 
 - 右上角只有一顆按鈕，純文字、沒有外框：平常寫現在的畫面，滑鼠指到或鍵盤移到時往左展開，寫出會去哪裡。觸控裝置沒有「指到」，所以一直留一個很淡的 `→`。左右兩欄的寬度固定，展開時中間的時鐘不會動。
-- YEN LAI、`→ Today` 都回到今天（`goToday`）。
+- YEN LAI、`→ Today` 都回到今天（`goToday`）。作品、文章的左上角用 `goBack`（2.4「閱讀畫面」）。
+- 右上角的按鈕在作品、文章沒有：讀的時候只留一個返回。
 - 數字像翻牌一樣捲到下一個（`sky.js` 的 `rollClock`）。首頁由 `day.js` 的 `secondTick` 呼叫，文章頁由 `post.js` 的 `tick`。
 - 時間旁邊的字換掉時交叉淡入淡出（`headerNow`、`.when .face`）。進 Timeline 時整塊淡出，離開時淡入。
 
@@ -446,8 +463,8 @@ Timeline 的靜止版沒有柴犬和貓。
 
 | 狀態 | 樣子 |
 |---|---|
-| 滑鼠指到 | 7% 墨色的底（`--press-soft`，只在有滑鼠的裝置） |
-| 清單選中 | 整列反白：墨色底、紙色字，左右多 10px（`.ls .lit`） |
+| 滑鼠指到 | 按鈕：7% 墨色的底（`--press-soft`，只在有滑鼠的裝置）。連結：底線變深 |
+| 清單選中 | 整列淡淡的底（`--press-soft`），左右多 14px（`.ls .lit`）。滑鼠指到只有標題出現底線 |
 | 鍵盤移到 | 橘色的框 |
 
 **倒轉今天**（只在今天的首頁，範圍是今天 00:00 到現在）
@@ -488,8 +505,8 @@ Timeline 的靜止版沒有柴犬和貓。
 | 動作 | 樣子 |
 |---|---|
 | terminal 的輸出 | 一列一列往上浮現 |
-| 清單點一列 | 那一列反白 0.11 秒再打開 |
-| 打開作品、文章 | 直接切過去，內容約 0.25 秒浮現 |
+| 清單點一列 | 那一列淡淡反白 0.11 秒再打開 |
+| 打開作品、文章 | 紙從首頁上面淡入 0.5 秒，內容往上浮 12px。換到下一篇時直接換 |
 | 進出 Timeline | 今天的文字先退開，Timeline 的文字才出現。建築從首頁移到 Timeline 的中間，0.48 秒（`MOVE`），一邊換成白天的顏色 |
 | Timeline 換一天 | 建築和尺規一起滑，約 0.3 秒彈到定位。舊的那棟離開指針時褪回線稿，新的那棟停下後從地面往上著色 0.8 秒（`inkDay`、`day.css` 的 `.ink.rise`） |
 
@@ -532,33 +549,43 @@ Timeline 的靜止版沒有柴犬和貓。
 - 過一筆震動 6 毫秒、換年 16 毫秒，加上 8 毫秒的錶冠聲（`click`、`wakeClick`）：過一筆是高的，換年是低的。聲音用程式合成，沒有音檔；瀏覽器規定要先點過或按過鍵才能出聲。iPhone 的 Safari 不支援網頁震動，只有聲音，靜音模式時沒有聲音。
 - 系統設定「減少動態」時：沒有慣性、彈跳、斷口、震動和聲音，直接切到那一筆。
 
-**作品頁**
+#### 2.5.4 文章頁和作品頁
 
-- 900px 以上：左邊 68% 是主文，右邊 26% 是眉批，中間一條從頂部到底的細線。最寬 960px。
-- 900px 以下：每則眉批變成一小塊，放在它說的那一段後面。
-- 沒有 `marginalia`，或是施工中（`wip`，2.3.1）：單欄置中，680px。
-
-#### 2.5.4 文章頁
+一份樣式，三個地方都一樣：首頁裡打開的文章、獨立的文章頁、作品頁。樣式在 `assets/css/type.css`，程式在 `assets/js/read.js`。改了以後用樣式測試頁看（第 1 節「注意事項」）。
 
 | 設定 | 位置 | 預設 |
 |---|---|---|
-| 文章欄寬 | `site.css` 的 `.post` | 680px |
-| 顏色 | `head.html`（打開時）、`post.js` 的 `repaint`（每分鐘） | 和首頁同一套，跟著太陽（2.5.1）。列印時一律白底深字 |
-| 單張圖片 | `site.css` 的 `.post-fig`；`post.js` 的 `buildFigures` | 和內文同寬。直式（高 > 寬 × 1.1）是 80% |
-| 並排圖片 | `site.css` 的 `.post-gallery` | 同一段有兩張以上時並排，總寬 960px，間距 20px。手機（≤ 640px）上下排 |
-| 圖片放大 | `site.css` 的 `.lb`；`post.js` 的 `buildLightbox` | 寬螢幕：左欄 320px 放關閉、圖說、張數。窄螢幕（≤ 767px）：上下排。Esc 關閉，左右鍵或滑動切換 |
-| 註腳放側欄的最小寬度 | `post.js` 的 `RAIL_MIN` | 1088px。較窄時放文末。要和欄寬一起算 |
-| 內文標題 | `post.js` 的 `runInHeadings` | 後面接一般段落時，併進段落開頭、用強調色。後面接清單、表格、圖片、標題時自己一行 |
+| 欄寬 | `type.css` 的 `--measure` | 一欄置中，62 個字元寬，至少 600px（中文一行約 33 字） |
+| 英文內文 | `--read`、`--read-lh` | 18.5px（手機 18px），行高 1.75 |
+| 中文內文 | `--read-zh`、`--read-zh-lh` | 18px（手機 17.5px），行高 1.7，字距 .02em |
+| 日期、圖說、邊註的字 | `--note` | 13.5px，65% 的墨色 |
+| 標題下面那一行 | 文章 `default.html`、作品 `openWork` 的 `.read-meta` | 文章：日期 · 副標題 · 閱讀時間。作品：年份 · 角色 · 外部連結。閱讀時間用 `read.js` 的 `RATE`：中文一分鐘 400 字，英文 230 字 |
+| 文末 | `.read-foot` | 一條髮絲線，左邊返回，右邊下一篇（清單的順序，最後一篇接回第一篇） |
+| 顏色 | `sky.js` 的 `READING` | 見 2.5.1「閱讀的紙」。列印時一律白底深字（`site.css`） |
+| 單張圖片 | `type.css` 的 `.post-fig`；`read.js` 的 `setPictures` | 和內文同寬。直式（高 > 寬 × 1.1）是 62%（手機 80%）。圖說站在旁邊，不夠寬時在下面 |
+| 並排圖片 | `type.css` 的 `.post-gallery` | 同一段有兩張以上時並排，合起來和內文同寬，間距 20px。手機（≤ 700px）上下排。圖說在各自的下面 |
+| 圖片放大 | `type.css` 的 `.lb`；`read.js` 的 `openLarge` | 寬螢幕：左欄 320px 放關閉、圖說、張數。窄螢幕（≤ 767px）：上下排。Esc 關閉，左右鍵或滑動切換 |
+
+**邊註**（`read.js` 的 `setFootnotes`、`place`；`type.css` 的 `.mn`）：文章的註腳、圖說、作品的 `marginalia` 是同一種東西，站在它說的那一段右邊。
+
+| 畫面寬度 | 樣子 |
+|---|---|
+| 1120px 以上（`RAIL`） | 在右邊，寬 200–240px（`--note-w`），離內文 40–56px（`--note-gap`），第一行和那一段對齊。兩則太近時，後一則往下讓 16px（`NOTE_GAP`） |
+| 比較窄 | 註腳收起來，點數字才在那一段下面打開；其他的直接放在段落下面 |
+
+改欄寬、邊註寬或間距時，三個要一起算：`1120 ≥ 欄寬 + 2 ×（間距 + 邊註寬）`。
+
+**中文和英文混排**（`read.js` 的 `setScripts`）：寫的時候什麼都不用標。每一段自己判斷是中文還是英文，換成那個語言的字、字級、行距和標點；英文句子裡的中文詞也會單獨處理。
 
 ### 2.6 介面語言
 
-首頁全部是英文（只有文章標題和地點的 `zh` 是中文）。文章頁依瀏覽器的第一語言：中文顯示中文，其他顯示英文。文章頁新增介面文字時，兩種都要寫：
+介面全部是英文，文章頁也是。文章和作品的內容用它自己的語言（`lang`，2.2、2.3.1）。只有三個例外：
 
-| 位置 | 寫法 |
+| 位置 | 規則 |
 |---|---|
-| HTML | `<span class="i-en">…</span><span class="i-zh">…</span>` |
-| JS | `t("English", "中文")` |
-| `aria-label`／`title` | 預設寫英文，中文寫在 `data-label-zh`／`data-title-zh` |
+| 文章的閱讀時間 | 跟著文章：`4 分鐘`／`4 min` |
+| 中文作品的三段標題 | `work.md` 裡寫好的中文 |
+| 放大圖片的按鈕（只給螢幕閱讀器） | 跟著瀏覽器的第一語言：`read.js` 的 `t("English", "中文")`，兩種都要寫 |
 
 ---
 
@@ -582,10 +609,9 @@ flowchart LR
 
 | 寫法 | 規則 |
 |---|---|
-| 內文標題 | 寫短一點，它會變成段落的開頭（2.5.4） |
+| 註腳 | 句子後面寫 `[^1]`，文末寫 `[^1]: 內容`。會站在那一段旁邊，所以寫短一點（2.5.4） |
 | 圖片 | `![替代文字](/assets/images/檔名.jpg "圖說")`。不寫引號就沒有圖說 |
 | 並排圖片 | 兩張以上放在同一段（連續幾行，中間不空行） |
-| 檔名 | `cat` 指令會去掉日期（`markdown-styles.md`） |
 
 ### 3.2 分享卡片（自動）
 
@@ -604,7 +630,7 @@ flowchart TD
 |---|---|---|---|
 | 首頁 | `/` | `home.png` | 城市和時間、`hey, I'm Yen.`、兩行自我介紹。建築在右邊約 45% |
 | 作品 | `/works/<slug>/` | `work-<slug>.png` | `WORK · 年份`、`title`、`sub`。建築更近，約 40% |
-| 文章 | 文章頁 | `<檔名>.png` | `NOTE · 年份`、標題（中文用 Noto Serif TC）。右下角只露出建築的上半部。`sitemap: false` 的文章用首頁那張 |
+| 文章 | 文章頁 | `<檔名>.png` | `NOTE · 年份`、標題（和網站同一種襯線字）。右下角只露出建築的上半部。`sitemap: false` 的文章用首頁那張 |
 
 - 作品和文章的網址不用 `/#work-…`、`/#note-…`，因為 `#` 後面的字不會送到伺服器，預覽只會是首頁的卡片。手機的分享選單讀的是 `<link rel="canonical">`，所以 `day.js` 的 `setView` 開關作品和文章時，標題和 canonical 也一起換。
 - 天空：和首頁同一套公式（2.5.1 的 `SKY_STOPS`），填滿整張。白天字是墨色；太陽低於地平線 3° 就直接換成深夜的天空、象牙色的字、很淡的星星。中間的顏色太暗也太亮，字讀不清楚，所以跳過。
@@ -619,9 +645,9 @@ flowchart TD
 | 設定 | 位置 | 預設 |
 |---|---|---|
 | 重畫的時間 | `og.yml` 的 `cron`（UTC，台北減 8 小時） | 如上圖 |
-| 字的大小、行數；建築從哪裡開始；哪個位置亮燈 | `card.html` 的 `KINDS` | 標題：首頁 132、作品 120、文章 112（中文 84）px，太長會自動縮小 |
+| 字的大小、行數；建築從哪裡開始；哪個位置亮燈 | `card.html` 的 `KINDS` | 標題：首頁 124、作品 120、文章 112（中文 84）px，太長會自動縮小 |
 | 一棟建築的取景 | `card.html` 的 `VIEWS`（`[放大倍數, 畫面中央在圖上的高度 0–1]`） | 自動算。自動的不好看才加一列，目前有 `studio`、`gardensbay`、`benesse`、`teshima`、`kushida`、`starbucks`、`karidono`、`kamado`、`shikaumi`、`uminonakamichi`、`mojiko`、`nisshin`、`akama`、`tochoji`、`hakata`、出雲那次的 13 棟（`bukeyashiki` 到 `adachi`，`tsunagarune` 除外）和京都那次的 28 棟（`hablamos` 到 `kaburenjo`） |
-| 顏色、字型 | `card.html` 的 `:root`、`.night` | 墨 `#1A1918`、象牙 `#F2ECE1`、強調色 `#E04F26`（晚上 `#E87442`）、晚上的線 `#9FB0C7` |
+| 顏色、字型 | `card.html` 的 `:root`、`.night`（字型和 `type.css` 的一樣，換字型時一起改） | 墨 `#1A1918`、象牙 `#F2ECE1`、強調色 `#E04F26`（晚上 `#E87442`）、晚上的線 `#9FB0C7` |
 
 在本機畫（存到 `scripts/og/out/`，不進 git）：
 

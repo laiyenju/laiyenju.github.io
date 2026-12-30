@@ -21,6 +21,7 @@ on:
       - "_data/works.yml"
       - "_data/days.yml"
       - "scripts/og/**"
+      - "assets/fonts/**"
       - "assets/js/scenes.js"
       - "assets/js/iso-svg.js"
       - "assets/css/iso.css"

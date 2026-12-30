@@ -1,10 +1,11 @@
-# Portfolio, newest first in the terminal's `ls works`. Each one opens as a page (#work-<slug>).
-# Fields (all text in English): slug (in the link, a-z and -), year, title, sub (one line),
-# role, problem, did (what Yen did), result, url (only public pages; leave empty for private repos),
+# Portfolio, newest first in the terminal's `ls works`. Each one opens as a page (/works/<slug>/).
+# Fields: slug (in the link, a-z and -), year, title, sub (one line), role, problem, did (what Yen did), result (these three are
+# Markdown), url (only public pages; leave empty for private repos),
 # url_label (link text; default "open the portfolio").
-# Optional, for the margin beside the text (README 2.4): marginalia, a list of label, value and highlight (true: large, in
-#   the accent; one per work). Notes 1, 2 and 3 stand beside the problem, what Yen did and the result. Only facts the
-#   text above also says, or that Yen can show. Leave it out and the page is one column.
+# Optional, lang: zh-Hant for a work written in Chinese (default: en).
+# Optional, for the margin beside the text (README 2.5.4): marginalia, a list of label, value and highlight (true: darker;
+#   one per work). Notes 1, 2 and 3 stand beside the problem, what Yen did and the result. Only facts the
+#   text above also says, or that Yen can show.
 # Optional, a drawing of the product's screen: panel (title, head, count, rows of kind and found, action, button, foot,
 #   caption). It is example data; the caption must say so.
 # Optional, wip: true while the text still needs work: the website shows only year, title and sub, with a link to Yen's
