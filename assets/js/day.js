@@ -214,7 +214,7 @@ function go(k) {
 }
 /* the homepage, but on a past day: only reached from the timeline (#past-YYYY-MM-DD).
    Same page as today, only the main building is swapped; the badge says which day it is,
-   the top button says Today and goes back, tapping the building opens the timeline there. */
+   the top button says Past → Today and goes back, tapping the building opens the timeline there. */
 function renderPast(date) {
   const x = tlEntries().find(e => e.id === date && !e.today);
   if (!x) { exitPast(); return; }
@@ -238,26 +238,25 @@ function renderPast(date) {
   setView('Today');
   scrollTo(0, 0);
 }
-/* The top line. Right: on today's page a pill with the view you are in, Today, which opens the timeline (rewound it says
-   Now and brings the time back). In the timeline, and on a past day, the pill opens into both views, Today | Timeline,
-   the one you are in raised (on a past day neither is, and both lead away). On a work or a note there is only Home.
+/* The top line. Right: one button, with the view you are in; pointed at, it says where it leads (day.css .view). Today →
+   Timeline; Timeline → Today; a past day: Past → Today. Rewound, it says Now and brings the time back. On a work or a
+   note there is only Home.
    Left: the name, or the way back: from the timeline to Home, from a work or a note to its list. */
 function setView(view) {
   const inTl = view === 'Timeline', read = view === 'Work' || view === 'Notes', today = view === 'Today' && !state.pastDate, now = today && AT.min != null;
-  const tlb = $('tlBtn');
+  const v = $('viewBtn');
   $('brand').hidden = read || inTl; $('backBtn').hidden = !(read || inTl);
   $('backText').textContent = inTl ? 'Home' : view;
   $('backBtn').setAttribute('aria-label', inTl ? 'Home' : view === 'Work' ? 'Back to all work' : 'Back to all notes');
-  $('seg').hidden = read; $('homeBtn').hidden = !read;
-  $('seg').classList.toggle('pill', today); $('todayBtn').hidden = today;
-  $('tlText').textContent = now ? 'Now' : today ? 'Today' : 'Timeline';
-  tlb.classList.toggle('now', now);
-  if (today || inTl) tlb.setAttribute('aria-current', 'page'); else tlb.removeAttribute('aria-current');
+  v.hidden = read; $('homeBtn').hidden = !read;
+  v.classList.toggle('is-today', today && !now); v.classList.toggle('is-now', now);
+  $('viewAt').textContent = now ? 'Now' : today ? 'Today' : inTl ? 'Timeline' : 'Past';
+  $('viewTo').textContent = today ? 'Timeline' : 'Today';
+  v.setAttribute('aria-label', now ? 'Back to now' : today ? 'Switch to Timeline' : 'Back to Today');
   // the title and the address that a phone's share sheet reads (it takes the canonical link, not the address bar)
   const p = read && pageOf(READ.kind, READ.slug), canon = document.querySelector('link[rel="canonical"]');
   document.title = p ? p.title + ' · Yen Lai' : SITE.title;
   if (canon) canon.href = new URL(p ? p.url : HOME_URL, canon.href).href;
-  if (today) tlb.setAttribute('aria-label', now ? 'Now. Back to the time now' : 'Today. Open the timeline'); else tlb.removeAttribute('aria-label');
 }
 function exitPast() {
   if (!state.pastDate) return;
@@ -449,9 +448,8 @@ logEl.addEventListener('click', ev => {
   const go = () => run(b.dataset.run, true);
   if (b.closest('.ls') && !still()) { lightRow(b); setTimeout(() => { go(); b.classList.remove('lit'); }, PICK); } else go();
 });
-/* The command dock, one row on every view but the timeline (day.css body.tl-in): the commands as buttons, and on the left the command itself, so pointing at a
-   button shows what it types. That little window, or the / key, turns the row into a line to type on (.typing); Esc, or
-   leaving it, turns it back. run() brings the output into view. */
+/* The command dock, one row on every view but the timeline (day.css body.tl-in): the commands as buttons, and the / key.
+   The key, or a tap anywhere else in the row, turns it into a line to type on (.typing); Esc, or leaving it, turns it back. run() brings the output into view. */
 $('cmdForm').addEventListener('submit', ev => {
   ev.preventDefault(); const v = $('cmd').value; $('cmd').value = '';
   if (matchMedia('(pointer: coarse)').matches) $('cmd').blur(); // the phone's keyboard would cover the output
@@ -459,16 +457,19 @@ $('cmdForm').addEventListener('submit', ev => {
 });
 const dock = $('dock');
 function openDock() { dock.classList.add('typing'); $('cmd').focus({ preventScroll: true }); }
-$('cmd').addEventListener('focus', () => dock.classList.add('typing'));
-$('cmd').addEventListener('blur', () => { dock.classList.remove('typing'); $('cmd').value = ''; });
-$('peek').addEventListener('click', openDock);
-dock.querySelector('.key').addEventListener('mousedown', ev => { ev.preventDefault(); if (dock.classList.contains('typing')) $('cmd').blur(); else openDock(); });
-const peek = cmd => { $('peekText').textContent = cmd || CHIPS[0][1]; };
+$('cmd').addEventListener('focus', () => { dock.classList.add('typing'); $('dockKey').setAttribute('aria-label', 'Close the command line'); });
+$('cmd').addEventListener('blur', () => { dock.classList.remove('typing'); $('dockKey').setAttribute('aria-label', 'Type a command'); $('cmd').value = ''; });
+// one tap, one action: pressing anywhere in the row leaves the focus where it is, and the click opens the line (or, on the
+// key while typing, closes it)
+const ownTap = ev => ev.target.closest('.cmdbar button, input');
+dock.addEventListener('mousedown', ev => { if (!ownTap(ev)) ev.preventDefault(); });
+dock.addEventListener('click', ev => {
+  if (ownTap(ev)) return;
+  if (!dock.classList.contains('typing')) openDock(); else if (ev.target.closest('.key')) $('cmd').blur();
+});
 CHIPS.forEach(([label, c]) => {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.cmd = c;
   b.addEventListener('click', () => run(c, true));
-  for (const t of ['pointerenter', 'focus']) b.addEventListener(t, () => peek(c));
-  for (const t of ['pointerleave', 'blur']) b.addEventListener(t, () => peek());
   $('cmdbar').append(b);
 });
 // the terminal empty, as on a fresh page: what the home page looks like whenever it is come back to from another view
@@ -583,6 +584,8 @@ const todayISO = () => { const d = fromDayMs(state.day); return `${d.y}-${pad(d.
 // today's id in the timeline: today's place in days.yml (the last one when there are several, as on the home page),
 // else the date
 function todayId() { const h = todayPlace(); return h ? h.id : todayISO(); }
+// the timeline's address: on today plain #timeline, on another day that day's
+const tlHash = id => id === todayId() ? '#timeline' : '#day-' + id;
 function timelineEntries() {
   const today = state.items[state.items.length - 1], here = todayPlace();
   // every place in days.yml up to today, newest first; today's building (the last of today's places) is the today entry,
@@ -804,7 +807,7 @@ function colourTl() {
 }
 function restTl() {
   colourTl(); drawSoon();
-  try { history.replaceState(null, '', '#day-' + TL.list[TL.idx].id); } catch (e) {}
+  try { history.replaceState(null, '', tlHash(TL.list[TL.idx].id)); } catch (e) {}
 }
 
 /* by hand: the row or the ruler, whichever is under the finger, goes exactly with it, and the other keeps to it */
@@ -1117,7 +1120,7 @@ function openTimeline() {
   wakeClick(); // this tap lets the ruler make its sound
   const it = state.items[state.index];
   TL.from = { rect: disp.getBoundingClientRect(), el: building.el, id: it.id && !it.about ? it.id : todayId() };
-  go2('#day-' + TL.from.id);
+  go2(tlHash(TL.from.id));
 }
 let wheelT = 0;
 addEventListener('wheel', ev => {
@@ -1137,8 +1140,8 @@ function goToday() {
   else if (!tl.hidden) leaveToToday();
   else { if (openOverlay() || state.pastDate) closeOverlays(); scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }); }
 }
-for (const b of ['todayBtn', 'brand', 'homeBtn']) $(b).addEventListener('click', goToday);
-$('tlBtn').addEventListener('click', () => { if (AT.min != null && canRewind()) backToNow(); else if (tl.hidden) openTimeline(); });
+for (const b of ['brand', 'homeBtn']) $(b).addEventListener('click', goToday);
+$('viewBtn').addEventListener('click', () => { if (AT.min == null && tl.hidden && !state.pastDate) openTimeline(); else goToday(); });
 $('backBtn').addEventListener('click', () => { if (tl.hidden) backToList(); else leaveToToday(); });
 
 

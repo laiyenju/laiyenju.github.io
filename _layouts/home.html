@@ -34,16 +34,13 @@
 
 
 {% comment %}The top line, on every view. Left: whose page it is, or the way back (from a work, a note, the timeline).
-  Middle: the time where Yen is (not in the timeline: the only date there is the one over its ruler). Right: on the home page the view you are in, Today,
-  which opens the timeline; in the timeline both views, Today | Timeline; on a work or a note, Home (day.js setView).{% endcomment %}
+  Middle: the time where Yen is (not in the timeline: the only date there is the one over its ruler). Right: one button with
+  the view you are in, which leads to the other one (Today → Timeline, Timeline → Today); on a work or a note, Home (day.js setView).{% endcomment %}
 <header class="top">
   <button type="button" class="brand" id="brand" aria-label="Yen Lai. Back to today">Yen Lai</button>
   <button type="button" class="back" id="backBtn" hidden><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6h-9M4.5 3 1.5 6l3 3"/></svg><span id="backText">Work</span></button>
   <div class="when" id="whenCard"><b id="date">—</b><span id="clock">&nbsp;</span></div>
-  <nav class="seg" id="seg" aria-label="Views">
-    <button type="button" id="todayBtn" hidden>Today</button>
-    <button type="button" id="tlBtn" aria-label="Today. Open the timeline"><span id="tlText">Today</span></button>
-  </nav>
+  <button type="button" class="view is-today" id="viewBtn" aria-label="Switch to Timeline"><span id="viewAt">Today</span><span class="view-go"><span>→<b id="viewTo">Timeline</b></span></span></button>
   <button type="button" class="home-btn" id="homeBtn" aria-label="Home" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 8 2.2 13.5 7v6.8h-11zM6.3 13.8V9.6h3.4v4.2"/></svg></button>
 </header>
 {% comment %}The ground: from the horizon down, the page itself. Paper by day; after dark the lines of a drafting table
@@ -74,16 +71,15 @@
 <section class="reader wrap" id="reader" hidden tabindex="0" aria-label="Reading"><article class="reader-inner" id="readerBody"></article></section>
 <div class="more" id="more" aria-hidden="true"></div>
 
-{% comment %}The command dock, on every view but the timeline, one row: the command each button stands for (a tap on it, or /, turns the
-  row into a line to type on), the commands as buttons (day.js CHIPS), and the key that opens the line.{% endcomment %}
+{% comment %}The command dock, on every view but the timeline, one row: the commands as buttons (day.js CHIPS), and the / key.
+  The key, a tap on it, or a tap anywhere in the row that is not a button turns the row into a line to type on.{% endcomment %}
 <section class="dock" id="dock" aria-label="Command line">
-  <button type="button" class="peek" id="peek"><span class="sr">Type a command. </span><i aria-hidden="true">&gt;</i><span id="peekText">whoami</span></button>
   <div class="bar-slot" id="barSlot"><nav class="cmdbar" id="cmdbar" aria-label="Commands"></nav></div>
   <form class="input-row" id="cmdForm" autocomplete="off">
     <label for="cmd" aria-hidden="true">&gt;</label>
     <input id="cmd" name="cmd" type="text" aria-label="Command" enterkeyhint="go" autocapitalize="off" spellcheck="false" placeholder="Type a command, or help">
   </form>
-  <kbd class="key" aria-hidden="true"><span class="k-open">/</span><span class="k-close">esc</span></kbd>
+  <button type="button" class="key" id="dockKey" aria-label="Type a command"><span class="k-open">/</span><span class="k-close">esc</span></button>
 </section>
 
 <script src="{{ '/assets/js/iso-svg.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>

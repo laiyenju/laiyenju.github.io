@@ -102,7 +102,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 | 網址 | 畫面 |
 |---|---|
-| `#timeline` | Timeline |
+| `#timeline` | Timeline，停在今天 |
 | `#day-YYYY-MM-DD` | Timeline 停在那天。同一天第二棟以後加 `-2`、`-3` |
 | `#past-YYYY-MM-DD` | 首頁換成那天的建築 |
 | `/works/<slug>/` | 一件作品，連結預覽是這件作品的卡片（3.2） |
@@ -246,14 +246,13 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 
 #### 指令盒和 terminal
 
-指令盒（`home.html` 的 `#dock`）固定在畫面底部，每個畫面都在，只有 Timeline 沒有（`day.css` 的 `body.tl-in .dock`）：那一頁的 `/` 也不作用，用 `← Home`、Today 或 Esc 離開。
+指令盒（`home.html` 的 `#dock`）固定在畫面底部，每個畫面都在，只有 Timeline 沒有（`day.css` 的 `body.tl-in .dock`）：那一頁的 `/` 也不作用，用 `← Home`、`Timeline → Today` 或 Esc 離開。
 
 | 項目 | 規則 |
 |---|---|
-| 一行 | 左：指令預覽（`.peek`）。中：按鈕（`.cmdbar`）。右：`/` 鍵帽（`.key`） |
-| 指令預覽 | 平常是 `> whoami`。滑鼠指到或鍵盤移到按鈕時，換成那顆按鈕的指令（`day.js` 的 `peek`） |
-| 打字 | 按 `/`、點指令預覽或鍵帽：整行換成輸入框（`openDock`，`.dock.typing`）。點到別處、按 Esc 或鍵帽收回 |
-| 手機 | 指令預覽只剩 `>`，沒有鍵帽，`Clear` 是 `×`。離左右邊緣至少 16px，不左右捲動，不會和返回手勢打架 |
+| 一行 | 中：按鈕（`.cmdbar`）。右：`/` 鍵帽（`.key`） |
+| 打字 | 按 `/`，或點這一行按鈕以外的任何地方（包括鍵帽）：整行換成輸入框（`openDock`，`.dock.typing`），外框稍微變深，沒有橘色。點到別處、按 Esc 或鍵帽收回 |
+| 手機 | 鍵帽的可點範圍比看到的大，`Clear` 是 `×`。離左右邊緣至少 16px，不左右捲動，不會和返回手勢打架 |
 | `Clear` | terminal 有輸出時才出現（`.has-log`） |
 | 輸出 | 出現在首頁的下面（`.term`），第一次執行指令才打開（`openTerm`） |
 | 執行指令 | 三拍：捲到頂部那條線下方 → 一個字一個字打出指令 → 輸出一列一列淡入（`run`、`focusLine`、`reveal`）。在作品、文章裡執行時，先回到首頁 |
@@ -293,7 +292,7 @@ Timeline、作品、文章頁沒有天空，整頁都是地面。所有顏色只
 | 變數 | 白天 | 深夜 | 用在 |
 |---|---|---|---|
 | `--bg` | `#F4F1EA` | `#151920` | 頁面 |
-| `--sheet` | `--bg` 往白一半 | `--bg` 亮一點 | 指令盒、開關選中的那一格 |
+| `--sheet` | `--bg` 往白一半 | `--bg` 亮一點 | 指令盒、作品裡畫的產品畫面 |
 | `--ink` | `#1A1918` | `#EAE5DC` | 標題、內文 |
 | `--ink-soft` | `#6E6A63` | `#8A93A2` | 副標、日期、座標 |
 | `--accent` | `#E04F26` | `#E87442` | 記號：圓點、指針、選中的底線 |
@@ -398,7 +397,7 @@ Timeline 的靜止版沒有柴犬和貓。
 | 標題上方的城市 | `day.js` 的 `capGeo`；`day.css` 的 `.geo-tag` | `Taipei  25.03° N  121.56° E`，左邊 6px 的橘點會呼吸（倒轉時變成空心：現在不是即時）。座標只到小數 2 位（約 1 公里） |
 | 往年今日的標籤 | `day.js` 的 `whenTag`；`day.css` 的 `.past-tag` | 橘色的「幾年前・日期」 |
 | 頂部那一條 | 首頁：`home.html` 的 `.top`、`day.css` 的 `.top`。文章頁：`default.html` 的 `.post-top`、`site.css` 的 `.post-top` | 高 61px（`--top-h`），下面一條 1px 的線。首頁在天空上時是透明的，捲過地平線或打開別的畫面時是頁面色（`.on-ground`）。兩份**要一起改** |
-| 膠囊 Today、開關 Today \| Timeline | `day.css` 的 `.seg`、`.seg.pill`；文章頁 `site.css` 的 `.post-seg` | 見「頂部那一條」 |
+| 右上角的 Today／Timeline | `day.css` 的 `.view`、`.view-go`；`day.js` 的 `setView`。文章頁 `site.css` 的 `.post-seg` | 見「頂部那一條」 |
 | 弧形刻度 | `day.js` 的 `ARC`、`paintArc`；`day.css` 的 `.arc` | 見「倒轉今天」 |
 | 指令盒 | `day.css` 的 `.dock`；高度 `--dock-h`（盒子 58px 加上下留白） | 見 2.4「指令盒和 terminal」 |
 | 倒轉今天 | `day.js` 的 rewind 區段；`day.css` 的 `.when.is-rewound`、`.arc` | 見「倒轉今天」 |
@@ -430,14 +429,15 @@ Timeline 的靜止版沒有柴犬和貓。
 
 | 畫面 | 左 | 中間 | 右（`setView`） |
 |---|---|---|---|
-| 今天的首頁 | YEN LAI | 時間 `HH:MM:SS`、星期 | 膠囊 `● Today`。點了打開 Timeline（滑鼠指到時寫著 → Timeline） |
-| 倒轉今天時 | YEN LAI | 倒轉到的時間（橘色） | 膠囊 `● Now`（橘色）。點了回到現在 |
-| Timeline | `← Home` | 空白（日期只在尺規的指針上） | Today \| **Timeline** |
-| 過去某天（`#past-`） | YEN LAI | 時間、星期 | 兩格都沒選中 |
+| 今天的首頁 | YEN LAI | 時間 `HH:MM:SS`、星期 | `● Today`，指到時 `● Today → Timeline`。點了打開 Timeline |
+| 倒轉今天時 | YEN LAI | 倒轉到的時間（橘色） | `● Now`（橘色）。點了回到現在 |
+| Timeline | `← Home` | 空白（日期只在尺規的指針上） | `Timeline`，指到時 `Timeline → Today`。點了回到今天 |
+| 過去某天（`#past-`） | YEN LAI | 時間、星期 | `Past`，指到時 `Past → Today`。點了回到今天（點建築回 Timeline） |
 | 作品、文章 | `← Work`／`← Notes` | 時間、星期 | 小房子：回到今天 |
-| 文章頁（從外部連結打開） | `← Notes` | 時間、星期 | 兩格都沒選中 |
+| 文章頁（從外部連結打開） | `← Notes` | 時間、星期 | `Today`、`Timeline` 兩個文字連結 |
 
-- YEN LAI、開關裡的 Today、小房子都回到今天（`goToday`）。
+- 右上角只有一顆按鈕，純文字、沒有外框：平常寫現在的畫面，滑鼠指到或鍵盤移到時往左展開，寫出會去哪裡。觸控裝置沒有「指到」，所以一直留一個很淡的 `→`。左右兩欄的寬度固定，展開時中間的時鐘不會動。
+- YEN LAI、`→ Today`、小房子都回到今天（`goToday`）。
 - 數字像翻牌一樣捲到下一個（`sky.js` 的 `rollClock`）。首頁由 `day.js` 的 `secondTick` 呼叫，文章頁由 `post.js` 的 `tick`。
 - 時間旁邊的字換掉時交叉淡入淡出（`headerNow`、`.when .face`）。進 Timeline 時整塊淡出，離開時淡入。
 
