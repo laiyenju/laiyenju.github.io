@@ -42,7 +42,7 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 | `_data/works.yml` | 作品集（2.3.1） |
 | `_data/days.yml` | 去過的地方：往年今日、Timeline 的每一天（2.3.2） |
 | `_data/little.yml` | 小事，在今天的建築旁出現一週（2.3.3） |
-| `assets/images/` | 文章圖片 |
+| `assets/images/` | 文章的圖片、自我介紹的照片（`whoami-*.jpg`） |
 | `_config.yml` | 網站資訊、哪些檔案要建置（2.1） |
 
 **版面**
@@ -215,8 +215,8 @@ Yen Lai 的個人網站：<https://laiyenju.github.io>
 |---|---|---|---|
 | 分頁標題 | `index.md` 的 `title` | `hey, I'm Yen` | |
 | 自我介紹：首頁 | `day.js` 的 `BIO` | `Yen decides what gets built, then builds some of it. Writes about how those decisions get made.`（標題下面，一句一行）。外出地點的那天和過去某天沒有 | `scripts/og/build.js`（首頁卡片，第一人稱） |
-| 自我介紹：`whoami` | `_includes/about.md` | 第一人稱的五段：第一段自己就要說得清楚，後面是一本書怎麼影響設計、為什麼網站都是建築、對電腦的興趣從哪裡來、怎麼變成 UX 設計師。Markdown，空一行就是新的一段。連到去過的地方寫 `#past-YYYY-MM-DD`（那天第二棟加 `-2`） | `_config.yml` 的 `description`（和第一段說同一件事）。換工作時和上一列一起看 |
-| 社群連結 | `day.js` 的 `COMMANDS.whoami` | github、linkedin、x | `seo.html` 的 `sameAs`、`_config.yml` 的 `author.twitter` |
+| 自我介紹：`whoami` | `_includes/about.md` | 第一人稱的五段：第一段自己就要說得清楚，後面是一本書怎麼影響設計、為什麼網站都是建築、對電腦的興趣從哪裡來、怎麼走進人機互動。最後是兩張照片，寫法和文章一樣（2.5.4），兩張一起放，直式的最好；檔案先縮到長邊 1800px 以內，並去掉拍攝地點。Markdown，空一行就是新的一段。連到去過的地方寫 `#past-YYYY-MM-DD`（那天第二棟加 `-2`） | `_config.yml` 的 `description`（和第一段說同一件事）。換工作時和上一列一起看 |
+| 社群連結 | `day.js` 的 `LINKS` | github、linkedin、x，在 `whoami` 的第一段後面 | `seo.html` 的 `sameAs`、`_config.yml` 的 `author.twitter` |
 | 所在城市 | `sky.js` 的 `HOME`、`TRIPS` | `HOME`：台北（緯度、經度、時區 +8）。`TRIPS`：新加坡，2026-11-15 到 11-22 | 出國時只在 `TRIPS` 加一列：`from`、`to`（第一天和最後一天，當地日期）、`name`、`short`、`lat`、`lon`、`tz`。那幾天的時間、天空、影子、標題上方的城市和座標用那個城市，隔天自動回 `HOME`。分享卡片也跟著換；天色圖一律用 `HOME` |
 | 假日 | `scenes.js` 的 `HOLIDAYS` | 元旦、228、兒童節、勞動節、教師節、國慶、光復節、行憲紀念日 | 分享卡片也用它 |
 | 作息表 | `day.js` 的 `WEEKDAY`、`RESTDAY` | 見「Where's Yen」 | |
@@ -563,7 +563,7 @@ Timeline 的靜止版沒有柴犬和貓。
 | 文末 | `.read-foot` | 一條髮絲線，左邊返回，右邊下一篇（清單的順序，最後一篇接回第一篇） |
 | 顏色 | `sky.js` 的 `READING` | 見 2.5.1「閱讀的紙」。列印時一律白底深字（`site.css`） |
 | 單張圖片 | `type.css` 的 `.post-fig`；`read.js` 的 `setPictures` | 和內文同寬。直式（高 > 寬 × 1.1）是 62%（手機 80%）。圖說站在旁邊，不夠寬時在下面 |
-| 並排圖片 | `type.css` 的 `.post-gallery` | 同一段有兩張以上時並排，合起來和內文同寬，間距 20px。手機（≤ 700px）上下排。圖說在各自的下面 |
+| 並排圖片 | `type.css` 的 `.post-gallery` | 同一段有兩張以上時並排，合起來和內文同寬，間距 20px。手機（≤ 700px）上下排。圖說在各自的下面。`whoami` 的照片用同一套，但手機上也並排，並裁成一樣高的 3:4（`day.css` 的 `.result .post-gallery`），點開看得到整張 |
 | 圖片放大 | `type.css` 的 `.lb`；`read.js` 的 `openLarge` | 寬螢幕：左欄 320px 放關閉、圖說、張數。窄螢幕（≤ 767px）：上下排。Esc 關閉，左右鍵或滑動切換 |
 
 **邊註**（`read.js` 的 `setFootnotes`、`place`；`type.css` 的 `.mn`）：文章的註腳、圖說、作品的 `marginalia` 是同一種東西，站在它說的那一段右邊。
