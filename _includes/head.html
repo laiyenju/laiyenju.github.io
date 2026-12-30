@@ -9,4 +9,4 @@
 <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 {% comment %}The clock, and the page's colours from the sun, before the first paint (post.js keeps them going).{% endcomment %}
 <script src="{{ '/assets/js/sky.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
-<script>siteSky.paintPage(siteSky.sunAt(siteSky.shownMs()));</script>
+<script>siteSky.paintPage(siteSky.sunAt(Date.now()));</script>

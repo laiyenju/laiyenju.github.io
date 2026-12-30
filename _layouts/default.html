@@ -3,20 +3,13 @@
 <head>
   {% include head.html %}
   <script>
-    // Arrival. Framed in the home page's reader (a note opened from the list, day.js openNote): the page leaves out its
-    // own top line and prints in from the top in a quarter second, like a work (post-embed, post-rise). Opened on its own
-    // (a shared link), it types itself out (post.js), unless motion is reduced.
+    // Arrival: the page prints in from the top in a quarter second, like a work (site.css post-rise). Framed in the home
+    // page's reader (a note opened from the list, day.js openNote) it leaves out its own top line (post-embed).
     (function () {
-      var root = document.documentElement;
-      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      var framed = false;
+      var root = document.documentElement, framed = false;
       try { framed = window.self !== window.top && window.parent.location.origin === location.origin; } catch (e) {}
-      if (framed) {
-        root.classList.add("post-embed");
-        if (!reduce) root.classList.add("post-rise");
-        return;
-      }
-      if (!reduce) root.classList.add("post-print");
+      if (framed) root.classList.add("post-embed");
+      if (!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) root.classList.add("post-rise");
     })();
   </script>
 </head>
@@ -29,13 +22,13 @@
 
   {% assign chars = content | strip_html | strip_newlines | remove: " " | size %}
 
-  {% comment %}The same top line as the home page: ← Notes goes back to the list, then the time where Yen is, then the home
-     page's two views. Framed in the home page (a note opened from the list), the home page's own line is used and this
+  {% comment %}The same top line as the home page: ← Notes goes back to the list, then the time where Yen is, then whose page
+     it is, which leads to today. Framed in the home page (a note opened from the list), the home page's own line is used and this
      one is left out (site.css html.post-embed).{% endcomment %}
   <header class="post-top">
     <a class="post-to-notes" href="{{ '/' | relative_url }}?view=notes" aria-label="Back to all notes"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6h-9M4.5 3 1.5 6l3 3"/></svg>Notes</a>
     <div class="post-when"><b data-clock="time">&nbsp;</b><span data-clock="day">&nbsp;</span></div>
-    <nav class="post-seg" aria-label="Views"><a href="{{ '/' | relative_url }}">Today</a><a href="{{ '/' | relative_url }}#timeline">Timeline</a></nav>
+    <a class="post-home" href="{{ '/' | relative_url }}" aria-label="Yen Lai. Back to today">Yen Lai</a>
   </header>
 
   <main>
